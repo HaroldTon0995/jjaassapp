@@ -10,7 +10,12 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
+];
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -50,28 +55,26 @@ serve(async (req) => {
     const systemInstruction = String(payload.systemInstruction ?? "");
     const contents = payload.contents ?? [];
 
-    let lastError = "All Gemini models failed";
+    const errors: string[] = [];
 
     for (const model of GEMINI_MODELS) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-          geminiApiKey
-        )}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
         const bodyPayload: Record<string, unknown> = {
           system_instruction: { parts: [{ text: systemInstruction }] },
           contents,
           generationConfig: {
-            temperature: 0.35,
             maxOutputTokens: 700,
-            ...(model.startsWith("gemini-2.5")
-              ? { thinkingConfig: { thinkingBudget: 0 } }
-              : {}),
           },
         };
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiApiKey,
+          },
           body: JSON.stringify(bodyPayload),
+          signal: AbortSignal.timeout(10000),
         });
 
         if (res.ok) {
@@ -84,17 +87,18 @@ serve(async (req) => {
           if (reply) {
             return jsonResponse({ reply, model });
           }
-          lastError = `${model}: empty reply`;
+          errors.push(`${model}: empty reply`);
         } else {
           const errText = await res.text();
-          lastError = `${model} (${res.status}): ${errText.slice(0, 200)}`;
+          errors.push(`${model} (${res.status}): ${errText.slice(0, 180)}`);
         }
       } catch (modelErr) {
-        lastError = `${model}: ${String(modelErr)}`;
+        errors.push(`${model}: ${String(modelErr)}`);
       }
     }
 
-    return jsonResponse({ error: lastError }, 502);
+    console.error("aquabot-chat error:", errors.join(" | "));
+    return jsonResponse({ error: "AI service unavailable" }, 502);
   } catch (err) {
     return jsonResponse({ error: String(err) }, 500);
   }

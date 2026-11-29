@@ -11,9 +11,10 @@ import 'delivery_issue_service.dart';
 
 class AiSupportService {
   static const List<String> _geminiModels = [
+    'gemini-3.5-flash-lite',
     'gemini-2.5-flash',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash',
   ];
 
   // Multi-turn conversation memory per user role/session
@@ -67,14 +68,7 @@ class AiSupportService {
       return _sanitizeReply(aiReply);
     } catch (e) {
       debugPrint('AquaBot AI request failed: $e');
-      if (e is FunctionException) {
-        final details = e.details;
-        final errText = details is Map && details['error'] != null
-            ? details['error'].toString()
-            : details?.toString() ?? e.reasonPhrase ?? 'Edge Function error';
-        return 'AquaBot AI error (${e.status}): $errText';
-      }
-      return 'AquaBot AI is temporarily unavailable ($e). Please try again in a moment.';
+      return 'AquaBot AI is temporarily unavailable. Please try again in a moment.';
     }
   }
 
@@ -196,13 +190,16 @@ class AiSupportService {
     for (final model in _geminiModels) {
       try {
         final url = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$activeApiKey',
+          'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
         );
 
         final response = await http
             .post(
               url,
-              headers: {'Content-Type': 'application/json'},
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': activeApiKey,
+              },
               body: jsonEncode({
                 "system_instruction": {
                   "parts": [
