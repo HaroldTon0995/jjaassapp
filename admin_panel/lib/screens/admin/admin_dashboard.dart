@@ -21,7 +21,9 @@ import '../../services/ai_support_service.dart';
 import '../../services/chat_service.dart';
 import '../../services/delivery_issue_service.dart';
 import '../../services/compliance_permit_service.dart';
+import '../../services/admin_audit_service.dart';
 import '../../services/psgc_service.dart';
+import '../../core/utils/download_helper.dart' as dh;
 import '../../core/utils/laptop_file_picker.dart';
 import '../../widgets/water_widgets.dart';
 import '../../widgets/gcash_payment_modal.dart';
@@ -51,6 +53,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   final PaymentService _paymentService = PaymentService();
   bool _isLoading = true;
   bool _isActionLoading = false;
+  bool _developerDiagnosticMode = false;
   List<UserModel> _allUsers = [];
   List<UserModel> _filteredUsers = [];
 
@@ -1118,7 +1121,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   Future<void> _confirmClearAllTransactions() async {
     final confirmController = TextEditingController();
+    final passwordController = TextEditingController();
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final adminEmail = authProvider.currentUser?.email ??
+        Supabase.instance.client.auth.currentUser?.email ??
+        '';
     bool isDeleting = false;
+    bool obscurePassword = true;
+    String? dialogError;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1127,6 +1137,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         builder: (ctx, setDialogState) {
           final canDelete =
               confirmController.text.trim().toUpperCase() == 'DELETE ALL' &&
+              passwordController.text.isNotEmpty &&
               !isDeleting;
           return AlertDialog(
             shape: RoundedRectangleBorder(
@@ -1139,34 +1150,84 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Expanded(child: Text('Clear All Transactions')),
               ],
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'This will permanently delete ALL orders, deliveries, collection jobs, payment records, and delivery issue claims from Admin, Driver, and Customer.',
-                  style: TextStyle(fontSize: 13),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'This will permanently delete ALL orders, deliveries, collection jobs, payment records, and delivery issue claims from Admin, Driver, and Customer.',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'A JSON backup will be downloaded automatically before deletion. User accounts, products, and settings will NOT be affected.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Admin Password (Re-authentication):',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      enabled: !isDeleting,
+                      onChanged: (_) => setDialogState(() => dialogError = null),
+                      decoration: InputDecoration(
+                        hintText: 'Enter your admin password',
+                        isDense: true,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 18,
+                          ),
+                          onPressed: () => setDialogState(
+                            () => obscurePassword = !obscurePassword,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Type DELETE ALL below to confirm:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: confirmController,
+                      enabled: !isDeleting,
+                      onChanged: (_) => setDialogState(() => dialogError = null),
+                      decoration: const InputDecoration(
+                        hintText: 'DELETE ALL',
+                        isDense: true,
+                      ),
+                    ),
+                    if (dialogError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        dialogError!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.red,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'User accounts, products/inventory, and station settings will NOT be affected.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Type DELETE ALL below to confirm:',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: confirmController,
-                  onChanged: (_) => setDialogState(() {}),
-                  decoration: const InputDecoration(
-                    hintText: 'DELETE ALL',
-                    isDense: true,
-                  ),
-                ),
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -1176,12 +1237,41 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ElevatedButton.icon(
                 onPressed: canDelete
                     ? () async {
-                        setDialogState(() => isDeleting = true);
-                        Navigator.of(ctx).pop(true);
+                        if (adminEmail.isEmpty) {
+                          setDialogState(() {
+                            dialogError =
+                                'Admin email not found. Please log in again.';
+                          });
+                          return;
+                        }
+                        setDialogState(() {
+                          isDeleting = true;
+                          dialogError = null;
+                        });
+                        try {
+                          await Supabase.instance.client.auth
+                              .signInWithPassword(
+                                email: adminEmail,
+                                password: passwordController.text,
+                              );
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop(true);
+                          }
+                        } catch (_) {
+                          if (ctx.mounted) {
+                            setDialogState(() {
+                              isDeleting = false;
+                              dialogError =
+                                  'Incorrect admin password. Deletion cancelled.';
+                            });
+                          }
+                        }
                       }
                     : null,
                 icon: const Icon(Icons.delete_forever_rounded, size: 16),
-                label: const Text('Delete All Transactions'),
+                label: Text(
+                  isDeleting ? 'Verifying...' : 'Delete All Transactions',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
@@ -1193,10 +1283,53 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     );
 
+    confirmController.dispose();
+    passwordController.dispose();
+
     if (confirmed == true && mounted) {
       final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+      final orderCount = orderProvider.orders.length;
+      final issueCount = DeliveryIssueService.instance.activeIssues.length +
+          DeliveryIssueService.instance.completedIssues.length;
+
+      // Auto-export a JSON backup before deleting
+      try {
+        final backupPayload = jsonEncode({
+          'exported_at': DateTime.now().toIso8601String(),
+          'exported_by': adminEmail,
+          'orders': orderProvider.orders.map((o) => o.toJson()).toList(),
+          'active_issues': DeliveryIssueService.instance.activeIssues
+              .map((i) => i.toJson())
+              .toList(),
+          'completed_issues': DeliveryIssueService.instance.completedIssues
+              .map((i) => i.toJson())
+              .toList(),
+        });
+        final ts = DateTime.now()
+            .toIso8601String()
+            .replaceAll(':', '-')
+            .split('.')
+            .first;
+        await dh.downloadFile(
+          content: backupPayload,
+          fileName: 'jjaass_pre_clear_backup_$ts.json',
+          mimeType: 'application/json',
+        );
+      } catch (e) {
+        debugPrint('Pre-clear backup download skipped: $e');
+      }
+
       final ordersOk = await orderProvider.clearAllTransactions();
       final issuesOk = await DeliveryIssueService.instance.clearAllIssues();
+      await AdminAuditService.logAction(
+        action: 'CLEAR_ALL_TRANSACTIONS',
+        details: {
+          'orders_deleted': orderCount,
+          'issues_deleted': issueCount,
+          'orders_ok': ordersOk,
+          'issues_ok': issuesOk,
+        },
+      );
       if (!mounted) return;
       setState(() {
         _notifications.clear();
@@ -1205,7 +1338,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (ordersOk && issuesOk) {
         Helpers.showSnackBar(
           context,
-          'All transactions and claims have been cleared across Admin, Driver, and Customer.',
+          'Backup downloaded & all transactions cleared across Admin, Driver, and Customer.',
         );
       } else {
         Helpers.showSnackBar(

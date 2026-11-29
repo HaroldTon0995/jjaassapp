@@ -296,6 +296,18 @@ extension _AdminSettings on _AdminDashboardState {
                       return;
                     }
 
+                    if (pickedFile != null &&
+                        !AdminAuditService.isValidPermitImage(
+                          pickedFile!.bytes,
+                        )) {
+                      Helpers.showSnackBar(
+                        context,
+                        'Invalid permit file. Upload a valid PNG, JPG, or WebP image under 5 MB.',
+                        isError: true,
+                      );
+                      return;
+                    }
+
                     final fileName = pickedFile != null
                         ? pickedFile!.name
                         : permit.fileName;
@@ -311,6 +323,15 @@ extension _AdminSettings on _AdminDashboardState {
                       fileName: fileName,
                       imageData: imageData,
                       expiryDate: expiryDate,
+                    );
+                    await AdminAuditService.logAction(
+                      action: 'UPDATE_COMPLIANCE_PERMIT',
+                      details: {
+                        'permit_id': permit.id,
+                        'permit_title': permit.title,
+                        'file_name': fileName,
+                        'expiry_date': expiryDate,
+                      },
                     );
 
                     if (context.mounted) {
@@ -1346,7 +1367,12 @@ extension _AdminSettings on _AdminDashboardState {
                   isSuccess: _apiService.isSupabaseConfigured,
                 ),
                 const Divider(height: 24, color: Colors.white10),
-                _buildSettingRow('Database Endpoint', AppConstants.supabaseUrl),
+                _buildSettingRow(
+                  'Database Endpoint',
+                  AdminAuditService.maskSupabaseEndpoint(
+                    AppConstants.supabaseUrl,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1392,11 +1418,16 @@ extension _AdminSettings on _AdminDashboardState {
                     style: TextStyle(fontSize: 11),
                   ),
                   trailing: Switch(
-                    value: true,
+                    value: _developerDiagnosticMode,
                     onChanged: (val) {
+                      setState(() {
+                        _developerDiagnosticMode = val;
+                      });
                       Helpers.showSnackBar(
                         context,
-                        'Developer Diagnostic Mode Toggled!',
+                        val
+                            ? 'Developer Diagnostic Mode enabled.'
+                            : 'Developer Diagnostic Mode disabled.',
                       );
                     },
                     activeThumbColor: AppTheme.primaryColor,
@@ -1413,46 +1444,51 @@ extension _AdminSettings on _AdminDashboardState {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
             ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.delete_forever_rounded,
-                    color: Colors.red,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Danger Zone — Clear All Transactions',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red,
-                        ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 620;
+                final headerRow = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Permanently deletes all orders, deliveries, payments, and delivery issue claims from Admin, Driver, and Customer. Accounts and products remain intact.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
+                      child: const Icon(
+                        Icons.delete_forever_rounded,
+                        color: Colors.red,
+                        size: 22,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Danger Zone — Clear All Transactions',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Permanently deletes all orders, deliveries, payments, and delivery issue claims from Admin, Driver, and Customer. Accounts and products remain intact.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+                final actionButton = ElevatedButton.icon(
                   onPressed: _confirmClearAllTransactions,
                   icon: const Icon(Icons.delete_sweep_rounded, size: 16),
                   label: const Text('Clear All Transactions'),
@@ -1464,8 +1500,28 @@ extension _AdminSettings on _AdminDashboardState {
                       vertical: 12,
                     ),
                   ),
-                ),
-              ],
+                );
+                if (isCompact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      headerRow,
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: actionButton,
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: headerRow),
+                    const SizedBox(width: 12),
+                    actionButton,
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -1485,10 +1541,13 @@ extension _AdminSettings on _AdminDashboardState {
             fontWeight: FontWeight.w500,
           ),
         ),
+        const SizedBox(width: 12),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
