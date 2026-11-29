@@ -24,18 +24,13 @@ CREATE INDEX IF NOT EXISTS idx_delivery_issues_order ON public.delivery_issues (
 CREATE INDEX IF NOT EXISTS idx_delivery_issues_customer ON public.delivery_issues (customer_id);
 CREATE INDEX IF NOT EXISTS idx_delivery_issues_status ON public.delivery_issues (status);
 
--- Realtime
+-- Realtime & Row Level Security (hardened policies are defined in supabase_security_hardening.sql)
 ALTER TABLE public.delivery_issues REPLICA IDENTITY FULL;
 ALTER TABLE public.delivery_issues ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow all users to read delivery issues" ON public.delivery_issues;
-CREATE POLICY "Allow all users to read delivery issues" ON public.delivery_issues FOR SELECT USING (true);
-
 DROP POLICY IF EXISTS "Allow all users to insert delivery issues" ON public.delivery_issues;
-CREATE POLICY "Allow all users to insert delivery issues" ON public.delivery_issues FOR INSERT WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Allow all users to update delivery issues" ON public.delivery_issues;
-CREATE POLICY "Allow all users to update delivery issues" ON public.delivery_issues FOR UPDATE USING (true);
 
 DO $$
 BEGIN

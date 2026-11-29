@@ -46,3 +46,4 @@ app.*.map.json
 # Sensitive credentials
 recovery-codes.txt
 *recovery*
+client_secret_*.json

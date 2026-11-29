@@ -390,6 +390,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               },
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           side: BorderSide(color: Colors.grey.shade300),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -397,6 +398,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               width: 22,
@@ -418,12 +420,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Text(
-                              'Continue with Google (Verified Gmail)',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E293B),
+                            const Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Continue with Google (Verified Gmail)',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                ),
                               ),
                             ),
                           ],

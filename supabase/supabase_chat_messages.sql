@@ -26,23 +26,12 @@ CREATE INDEX IF NOT EXISTS idx_chat_messages_unread ON public.chat_messages (rec
 -- 3. Enable Full Replica Identity for Realtime Streaming
 ALTER TABLE public.chat_messages REPLICA IDENTITY FULL;
 
--- 4. Enable Row Level Security (RLS) with permissive read/write policies for authenticated and anon users
+-- 4. Enable Row Level Security (hardened policies are defined in supabase_security_hardening.sql)
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow all users to read chat messages" ON public.chat_messages;
-CREATE POLICY "Allow all users to read chat messages"
-    ON public.chat_messages FOR SELECT
-    USING (true);
-
 DROP POLICY IF EXISTS "Allow all users to insert chat messages" ON public.chat_messages;
-CREATE POLICY "Allow all users to insert chat messages"
-    ON public.chat_messages FOR INSERT
-    WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Allow all users to update chat messages" ON public.chat_messages;
-CREATE POLICY "Allow all users to update chat messages"
-    ON public.chat_messages FOR UPDATE
-    USING (true);
 
 -- 5. Add to supabase_realtime publication
 DO $$

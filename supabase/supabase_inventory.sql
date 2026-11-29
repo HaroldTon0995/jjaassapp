@@ -28,7 +28,7 @@ alter table public.inventory add column if not exists is_refill boolean not null
 alter table public.inventory add column if not exists is_active boolean default true;
 alter table public.inventory add column if not exists updated_at timestamptz not null default now();
 
--- Row Level Security policies
+-- Row Level Security (hardened policies are defined in supabase_security_hardening.sql)
 alter table public.inventory enable row level security;
 
 drop policy if exists "inventory read" on public.inventory;
@@ -36,13 +36,19 @@ drop policy if exists "inventory insert" on public.inventory;
 drop policy if exists "inventory update" on public.inventory;
 drop policy if exists "inventory delete" on public.inventory;
 
-create policy "inventory read" on public.inventory for select using (true);
-create policy "inventory insert" on public.inventory for insert with check (true);
-create policy "inventory update" on public.inventory for update using (true);
-create policy "inventory delete" on public.inventory for delete using (true);
-
 -- Enable Supabase Realtime broadcast for inventory changes
-alter publication supabase_realtime add table public.inventory;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'inventory'
+  ) then
+    alter publication supabase_realtime add table public.inventory;
+  end if;
+end
+$$;
 
 -- Ensure orders table has collection job and borrow return columns
 alter table if exists public.orders add column if not exists "isCollectionJob" boolean default false;
