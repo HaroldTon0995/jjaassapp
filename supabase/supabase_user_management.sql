@@ -76,5 +76,17 @@ GRANT EXECUTE ON FUNCTION delete_user_by_admin(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION delete_user_by_admin(UUID) TO service_role;
 
 -- 4. Enable Realtime on profiles table so admin dashboard syncs live without refreshing
-ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'profiles'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
+  END IF;
+END
+$$;
 
