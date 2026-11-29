@@ -120,7 +120,7 @@ extension _AdminSupport on _AdminDashboardState {
                         _supportMessages.add({
                           'sender': 'AquaBot',
                           'message':
-                              "Hello Administrator! I'm **AquaBot 💧**, your JJAASS Water Market management assistant.\n\nTap any topic in the **Quick Inquiry Guide** above, or type your question below for instant guidance on inventory, bulk reservoir levels, driver dispatches, or sales reports!",
+                              "Hello Administrator! I'm AquaBot 💧, your JJAASS Water Market management assistant.\n\nTap any topic in the Quick Inquiry Guide above, or type your question below for instant guidance on inventory, bulk reservoir levels, driver dispatches, or sales reports!",
                         });
                       });
                     },
