@@ -45,7 +45,7 @@ class AppConstants {
   // Hosted URL of recaptcha.html (used by Android WebView)
   static const String recaptchaBridgeUrl = String.fromEnvironment(
     'RECAPTCHA_BRIDGE_URL',
-    defaultValue: 'https://jjaassapp-adminpanel.vercel.app/recaptcha.html',
+    defaultValue: 'https://jjaassapp-adminpanel.vercel.app/recaptcha',
   );
   static bool get isRecaptchaConfigured => recaptchaSiteKey.trim().isNotEmpty;
 

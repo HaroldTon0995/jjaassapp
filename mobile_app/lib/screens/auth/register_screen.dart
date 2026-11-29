@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
@@ -7,6 +9,7 @@ import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/recaptcha_widget.dart';
 import '../../widgets/water_widgets.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -21,6 +24,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  String _recaptchaToken = '';
+  int _recaptchaResetCounter = 0;
 
   @override
   void dispose() {
@@ -30,8 +35,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _resetRecaptcha() {
+    _recaptchaToken = '';
+    _recaptchaResetCounter++;
+  }
+
+  Future<bool> _verifyRecaptchaToken() async {
+    if (!AppConstants.isRecaptchaConfigured) return true;
+    if (_recaptchaToken.isEmpty) {
+      Helpers.showSnackBar(
+        context,
+        'Please complete the reCAPTCHA human verification first.',
+        isError: true,
+      );
+      return false;
+    }
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'verify-recaptcha',
+        body: {'token': _recaptchaToken},
+      );
+      final data = res.data;
+      final ok = data is Map && data['success'] == true;
+      if (!ok && mounted) {
+        setState(_resetRecaptcha);
+        Helpers.showSnackBar(
+          context,
+          'reCAPTCHA verification failed. Please try again.',
+          isError: true,
+        );
+      }
+      return ok;
+    } catch (_) {
+      if (mounted) {
+        Helpers.showSnackBar(
+          context,
+          'Unable to verify reCAPTCHA. Please try again.',
+          isError: true,
+        );
+      }
+      return false;
+    }
+  }
+
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (AppConstants.isRecaptchaConfigured) {
+      final recaptchaOk = await _verifyRecaptchaToken();
+      if (!mounted || !recaptchaOk) return;
+    }
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final success = await authProvider.signUp(
@@ -215,7 +268,67 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 18),
+            if (AppConstants.isRecaptchaConfigured) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.borderColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_user_outlined,
+                          size: 18,
+                          color: AppTheme.navyColor,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Human Verification',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.navyColor,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'New challenge',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            setState(_resetRecaptcha);
+                          },
+                          icon: const Icon(
+                            Icons.refresh_rounded,
+                            size: 20,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    RecaptchaWidget(
+                      siteKey: AppConstants.recaptchaSiteKey,
+                      bridgeUrl: AppConstants.recaptchaBridgeUrl,
+                      resetTrigger: _recaptchaResetCounter,
+                      onTokenChanged: (token) {
+                        if (mounted) {
+                          setState(() => _recaptchaToken = token);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+            ] else
+              const SizedBox(height: 8),
             Consumer<AuthProvider>(
               builder: (context, auth, _) {
                 return Column(
