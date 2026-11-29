@@ -4211,7 +4211,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                               _supportMessages.add({
                                 'sender': 'AquaBot',
                                 'message':
-                                    "Hello! I'm **AquaBot 💧**, your JJAASS Water Market driver dispatch assistant.\n\nTap any topic in the **Quick Inquiry Guide** above, or type your question below for instant delivery, route, or gallon collection guidance!",
+                                    "Hello! I'm AquaBot, your JJAASS Water Market driver dispatch assistant.\n\nTap any topic in the Quick Inquiry Guide above, or type your question below for instant delivery, route, or gallon collection guidance!",
                               });
                             });
                           }

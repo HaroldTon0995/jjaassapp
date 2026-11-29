@@ -22,5 +22,32 @@ create policy "driver_locations update" on public.driver_locations for update us
 
 -- Enable realtime so customers/admins see the driver and orders update instantly.
 alter table public.orders add column if not exists "deliveryNote" text;
-alter publication supabase_realtime add table public.driver_locations;
-alter publication supabase_realtime add table public.orders;
+do $$
+begin
+  if exists (
+    select 1 from pg_tables
+    where schemaname = 'public'
+      and tablename = 'driver_locations'
+  ) and not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'driver_locations'
+  ) then
+    alter publication supabase_realtime add table public.driver_locations;
+  end if;
+
+  if exists (
+    select 1 from pg_tables
+    where schemaname = 'public'
+      and tablename = 'orders'
+  ) and not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'orders'
+  ) then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+end
+$$;

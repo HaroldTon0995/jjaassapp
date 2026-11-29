@@ -54754,7 +54754,7 @@ return A.t(null,r)}})
 return A.u($async$$0,r)},
 $S:7}
 A.t_.prototype={
-af(){var s,r,q,p=null,o=t.Ij,n=A.b([],o),m=A.b([],o),l=$.ap(),k=t.H7,j=A.b([A.G(["sender","AquaBot","message","Hello Administrator! I'm **AquaBot \ud83d\udca7**, your JJAASS Water Market management assistant.\n\nTap any topic in the **Quick Inquiry Guide** above, or type your question below for instant guidance on inventory, bulk reservoir levels, driver dispatches, or sales reports!"],t.N,t.z)],k),i=A.qR(0,p,p),h=A.qR(0,p,p),g=Date.now()
+af(){var s,r,q,p=null,o=t.Ij,n=A.b([],o),m=A.b([],o),l=$.ap(),k=t.H7,j=A.b([A.G(["sender","AquaBot","message","Hello Administrator! I'm AquaBot, your JJAASS Water Market management assistant.\n\nTap any topic in the Quick Inquiry Guide above, or type your question below for instant guidance on inventory, bulk reservoir levels, driver dispatches, or sales reports!"],t.N,t.z)],k),i=A.qR(0,p,p),h=A.qR(0,p,p),g=Date.now()
 k=A.b([],k)
 s=$.t5
 r=B.o.V($.hG,6)

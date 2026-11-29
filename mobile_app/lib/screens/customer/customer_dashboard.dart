@@ -104,7 +104,7 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
     {
       'sender': 'AquaBot',
       'message':
-          "Hello! I'm **AquaBot**, your JJAASS Water Market virtual assistant.\n\nTap any inquiry topic in the **Quick Inquiry Guide** above or type your question below for instant detailed assistance!",
+          "Hello! I'm AquaBot, your JJAASS Water Market virtual assistant.\n\nTap any inquiry topic in the Quick Inquiry Guide above or type your question below for instant detailed assistance!",
     },
   ];
   final TextEditingController _chatInputController = TextEditingController();
@@ -5778,7 +5778,7 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
                             _chatMessages.add({
                               'sender': 'AquaBot',
                               'message':
-                                  "Hello! I'm **AquaBot 💧**, your JJAASS Water Market assistant.\n\nChoose any topic from the **Quick Inquiry Guide** above, or type your question below for instant detailed guidance!",
+                                  "Hello! I'm AquaBot, your JJAASS Water Market assistant.\n\nChoose any topic from the Quick Inquiry Guide above, or type your question below for instant detailed guidance!",
                             });
                           });
                         },
