@@ -10,7 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -50,41 +50,51 @@ serve(async (req) => {
     const systemInstruction = String(payload.systemInstruction ?? "");
     const contents = payload.contents ?? [];
 
+    let lastError = "All Gemini models failed";
+
     for (const model of GEMINI_MODELS) {
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
           geminiApiKey
         )}`;
+        const bodyPayload: Record<string, unknown> = {
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 700,
+            ...(model.startsWith("gemini-2.5")
+              ? { thinkingConfig: { thinkingBudget: 0 } }
+              : {}),
+          },
+        };
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents,
-            generationConfig: {
-              temperature: 0.35,
-              maxOutputTokens: 700,
-            },
-          }),
+          body: JSON.stringify(bodyPayload),
         });
 
         if (res.ok) {
           const data = await res.json();
           const text =
-            data?.candidates?.[0]?.content?.[0]?.text ??
             data?.candidates?.[0]?.content?.parts?.[0]?.text ??
+            data?.candidates?.[0]?.content?.[0]?.text ??
             "";
           const reply = String(text).trim();
           if (reply) {
             return jsonResponse({ reply, model });
           }
+          lastError = `${model}: empty reply`;
+        } else {
+          const errText = await res.text();
+          lastError = `${model} (${res.status}): ${errText.slice(0, 200)}`;
         }
-      } catch (_) {
-        // Try next fallback model
+      } catch (modelErr) {
+        lastError = `${model}: ${String(modelErr)}`;
       }
     }
 
-    return jsonResponse({ error: "All Gemini models failed" }, 502);
+    return jsonResponse({ error: lastError }, 502);
   } catch (err) {
     return jsonResponse({ error: String(err) }, 500);
   }

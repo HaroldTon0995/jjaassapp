@@ -67,7 +67,14 @@ class AiSupportService {
       return _sanitizeReply(aiReply);
     } catch (e) {
       debugPrint('AquaBot AI request failed: $e');
-      return 'AquaBot AI is temporarily unavailable. Please try again in a moment.';
+      if (e is FunctionException) {
+        final details = e.details;
+        final errText = details is Map && details['error'] != null
+            ? details['error'].toString()
+            : details?.toString() ?? e.reasonPhrase ?? 'Edge Function error';
+        return 'AquaBot AI error (${e.status}): $errText';
+      }
+      return 'AquaBot AI is temporarily unavailable ($e). Please try again in a moment.';
     }
   }
 
@@ -152,7 +159,7 @@ class AiSupportService {
                 'contents': contents,
               },
             )
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 25));
         final data = fnRes.data;
         if (data is Map && data['reply'] != null) {
           final reply = data['reply'].toString().trim();
@@ -174,6 +181,7 @@ class AiSupportService {
         }
       } catch (e) {
         debugPrint('AquaBot Edge Function call failed: $e');
+        if (activeApiKey.isEmpty) rethrow;
       }
     }
 
@@ -208,7 +216,7 @@ class AiSupportService {
                 },
               }),
             )
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 25));
 
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
