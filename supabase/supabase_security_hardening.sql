@@ -196,8 +196,17 @@ BEGIN
       TO authenticated
       USING (
         public.is_admin()
-        OR public.is_driver()
         OR "customerId" = auth.uid()::text
+        OR (
+          public.is_driver()
+          AND (
+            "driverId" = auth.uid()::text
+            OR (
+              ("driverId" IS NULL OR "driverId" = '')
+              AND "orderStatus" IN ('pending', 'confirmed', 'assigned')
+            )
+          )
+        )
       );
 
     CREATE POLICY "orders_insert_policy"
