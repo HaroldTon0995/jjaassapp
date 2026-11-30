@@ -22,6 +22,20 @@ function getAuthHeader(secretKey: string): string {
   return "Basic " + btoa(`${secretKey}:`);
 }
 
+async function markOrderPaidServerSide(supabaseUrl: string, orderId: string) {
+  const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+  if (!serviceKey || !supabaseUrl || !orderId) return;
+  try {
+    const adminClient = createClient(supabaseUrl, serviceKey);
+    await adminClient
+      .from("orders")
+      .update({ paymentStatus: "Paid" })
+      .eq("id", orderId);
+  } catch (err) {
+    console.error("markOrderPaidServerSide error:", String(err));
+  }
+}
+
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -163,6 +177,7 @@ serve(async (req: Request) => {
 
     if (action === "check_status") {
       const identifier = String(payload.identifier ?? "");
+      const orderId = String(payload.orderId ?? "").trim();
       if (!identifier) {
         return jsonResponse({ paid: false });
       }
@@ -180,6 +195,9 @@ serve(async (req: Request) => {
         if (res.ok) {
           const json = await res.json();
           const paid = String(json?.status ?? "").toUpperCase() === "SUCCEEDED";
+          if (paid && orderId) {
+            await markOrderPaidServerSide(supabaseUrl, orderId);
+          }
           return jsonResponse({ paid });
         }
         return jsonResponse({ paid: false });
@@ -199,6 +217,9 @@ serve(async (req: Request) => {
           const json = await res.json();
           const status = String(json?.status ?? "").toUpperCase();
           const paid = status === "PAID" || status === "SETTLED";
+          if (paid && orderId) {
+            await markOrderPaidServerSide(supabaseUrl, orderId);
+          }
           return jsonResponse({ paid });
         }
         return jsonResponse({ paid: false });

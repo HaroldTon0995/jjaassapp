@@ -246,6 +246,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
     try {
       final isPaid = await widget.paymentService.checkPaymentStatus(
         widget.paymentResponse.paymentIntentId,
+        orderId: widget.order.id,
       );
 
       if (isPaid && mounted) {

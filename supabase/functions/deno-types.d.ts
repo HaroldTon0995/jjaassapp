@@ -21,6 +21,11 @@ declare module "https://esm.sh/@supabase/supabase-js@2" {
         error: unknown;
       }>;
     };
+    from(table: string): {
+      update(values: Record<string, unknown>): {
+        eq(column: string, value: unknown): Promise<unknown>;
+      };
+    };
   }
 
   export function createClient(

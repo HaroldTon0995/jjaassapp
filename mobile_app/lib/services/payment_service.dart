@@ -86,7 +86,7 @@ class PaymentService {
   }
 
   /// Polls Xendit status via Supabase Edge Function or checks the Supabase DB
-  Future<bool> checkPaymentStatus(String identifier) async {
+  Future<bool> checkPaymentStatus(String identifier, {String? orderId}) async {
     if (identifier.startsWith('mock_') || identifier.startsWith('src_mock_')) {
       return false;
     }
@@ -101,6 +101,7 @@ class PaymentService {
           body: {
             'action': 'check_status',
             'identifier': identifier,
+            if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
           },
         );
         final data = fnRes.data;

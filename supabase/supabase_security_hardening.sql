@@ -112,7 +112,12 @@ DROP POLICY IF EXISTS "profiles_delete_admin" ON public.profiles;
 CREATE POLICY "profiles_select_authenticated"
   ON public.profiles FOR SELECT
   TO authenticated
-  USING (true);
+  USING (
+    auth.uid() = id
+    OR public.is_admin()
+    OR (public.is_driver() AND role = 'customer')
+    OR role = 'driver'
+  );
 
 CREATE POLICY "profiles_insert_own_or_admin"
   ON public.profiles FOR INSERT
@@ -149,6 +154,7 @@ BEGIN
     DROP POLICY IF EXISTS "inventory_select_authenticated" ON public.inventory;
     DROP POLICY IF EXISTS "inventory_insert_admin" ON public.inventory;
     DROP POLICY IF EXISTS "inventory_update_authenticated" ON public.inventory;
+    DROP POLICY IF EXISTS "inventory_update_admin" ON public.inventory;
     DROP POLICY IF EXISTS "inventory_delete_admin" ON public.inventory;
 
     CREATE POLICY "inventory_select_authenticated"
@@ -161,11 +167,11 @@ BEGIN
       TO authenticated
       WITH CHECK (public.is_admin());
 
-    CREATE POLICY "inventory_update_authenticated"
+    CREATE POLICY "inventory_update_admin"
       ON public.inventory FOR UPDATE
       TO authenticated
-      USING (true)
-      WITH CHECK (true);
+      USING (public.is_admin())
+      WITH CHECK (public.is_admin());
 
     CREATE POLICY "inventory_delete_admin"
       ON public.inventory FOR DELETE
@@ -220,6 +226,116 @@ BEGIN
       ON public.orders FOR DELETE
       TO authenticated
       USING (public.is_admin());
+  END IF;
+END $$;
+
+-- 6b. Server-side Order Integrity & Automatic Inventory Deduction Triggers
+CREATE OR REPLACE FUNCTION public.enforce_order_integrity()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  min_catalog_price DOUBLE PRECISION := 0;
+  is_free_swap BOOLEAN := false;
+  is_collection BOOLEAN := false;
+BEGIN
+  -- Allow Admin accounts and backend service_role full control
+  IF auth.role() = 'service_role' OR public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF COALESCE(NEW.quantity, 0) <= 0 OR COALESCE(NEW."totalAmount", -1) < 0 THEN
+      RAISE EXCEPTION 'Invalid order quantity or totalAmount';
+    END IF;
+
+    is_free_swap := LOWER(COALESCE(NEW."waterType", '')) LIKE '%swap%';
+    is_collection := COALESCE(NEW."isCollectionJob", false);
+
+    IF NOT is_free_swap AND NOT is_collection THEN
+      SELECT COALESCE(MIN(price), 30) INTO min_catalog_price
+      FROM public.inventory
+      WHERE is_active = true AND price > 0;
+
+      IF NEW."totalAmount" < min_catalog_price THEN
+        RAISE EXCEPTION 'Order totalAmount (%) is below minimum catalog price (%)', NEW."totalAmount", min_catalog_price;
+      END IF;
+    END IF;
+
+    -- Force initial statuses server-side so customers cannot forge Paid/Completed on insert
+    NEW."customerId" := auth.uid()::text;
+    NEW."orderStatus" := 'pending';
+    NEW."paymentStatus" := 'Pending';
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    -- Drivers may update assigned/accepted delivery progress & COD payment status
+    IF public.is_driver() THEN
+      NEW."totalAmount" := OLD."totalAmount";
+      NEW."pricePerUnit" := OLD."pricePerUnit";
+      NEW.quantity := OLD.quantity;
+      NEW."customerId" := OLD."customerId";
+      RETURN NEW;
+    END IF;
+
+    -- Customers can only update delivery info or cancel their own pending order
+    NEW."totalAmount" := OLD."totalAmount";
+    NEW."pricePerUnit" := OLD."pricePerUnit";
+    NEW.quantity := OLD.quantity;
+    NEW."customerId" := OLD."customerId";
+    NEW."driverId" := OLD."driverId";
+    NEW."paymentStatus" := OLD."paymentStatus";
+
+    IF NEW."orderStatus" IS DISTINCT FROM OLD."orderStatus" THEN
+      IF NOT (OLD."orderStatus" = 'pending' AND NEW."orderStatus" = 'cancelled') THEN
+        RAISE EXCEPTION 'Customers can only cancel pending orders';
+      END IF;
+    END IF;
+
+    RETURN NEW;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.handle_order_inventory_deduction()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  liters_needed DOUBLE PRECISION;
+BEGIN
+  IF COALESCE(NEW."isCollectionJob", false) = false AND to_regclass('public.inventory') IS NOT NULL THEN
+    liters_needed := GREATEST(1, COALESCE(NEW.quantity, 1)) * 19.0;
+    UPDATE public.inventory
+    SET stock = GREATEST(0, stock - liters_needed),
+        updated_at = now()
+    WHERE id = 'prod_purified';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DO $$
+BEGIN
+  IF to_regclass('public.orders') IS NOT NULL THEN
+    DROP TRIGGER IF EXISTS trg_enforce_order_integrity ON public.orders;
+    CREATE TRIGGER trg_enforce_order_integrity
+      BEFORE INSERT OR UPDATE ON public.orders
+      FOR EACH ROW
+      EXECUTE FUNCTION public.enforce_order_integrity();
+
+    DROP TRIGGER IF EXISTS trg_order_inventory_deduction ON public.orders;
+    CREATE TRIGGER trg_order_inventory_deduction
+      AFTER INSERT ON public.orders
+      FOR EACH ROW
+      EXECUTE FUNCTION public.handle_order_inventory_deduction();
   END IF;
 END $$;
 
