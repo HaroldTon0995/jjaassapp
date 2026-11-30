@@ -44,7 +44,7 @@ serve(async (req: Request) => {
       return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
-    const secretKey = Deno.env.get("XENDIT_SECRET_KEY") ?? "";
+    const secretKey = (Deno.env.get("XENDIT_SECRET_KEY") ?? "").trim();
     if (!secretKey) {
       return jsonResponse({ error: "XENDIT_SECRET_KEY secret is not configured" }, 500);
     }
@@ -109,8 +109,12 @@ serve(async (req: Request) => {
               status,
             });
           }
+        } else {
+          const ewErr = await ewalletRes.text();
+          console.error("Xendit ewallet error:", ewalletRes.status, ewErr);
         }
-      } catch (_) {
+      } catch (ewEx) {
+        console.error("Xendit ewallet exception:", String(ewEx));
         // Fall through to Xendit Invoices API
       }
 
@@ -149,6 +153,9 @@ serve(async (req: Request) => {
             status,
           });
         }
+      } else {
+        const invErr = await invRes.text();
+        console.error("Xendit invoice error:", invRes.status, invErr);
       }
 
       return jsonResponse({ error: "Xendit GCash session creation failed" }, 502);
