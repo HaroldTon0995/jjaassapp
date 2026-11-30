@@ -45,40 +45,44 @@ class PaymentService {
         ? Uri.base.origin
         : 'io.supabase.jjaassapp://payment-cancel?order_id=$orderId';
 
-    if (AppConstants.isSupabaseConfigured) {
-      try {
-        final fnRes = await Supabase.instance.client.functions.invoke(
-          'xendit-checkout',
-          body: {
-            'action': 'initiate',
-            'orderId': orderId,
-            'amount': amount,
-            'role': role,
-            'successUrl': successUrl,
-            'cancelUrl': cancelUrl,
-          },
-        );
-        final data = fnRes.data;
-        if (data is Map<String, dynamic> &&
-            (data['redirect_url']?.toString().isNotEmpty ?? false)) {
-          final checkoutUrl = data['redirect_url'].toString();
-          return PaymentResponse(
-            orderId: orderId,
-            paymentIntentId: (data['payment_intent_id'] ?? '').toString(),
-            redirectUrl: checkoutUrl,
-            status: (data['status'] ?? 'PENDING').toString(),
-            qrCodeUrl: getQrCodeUrl(checkoutUrl),
-            isMock: false,
-          );
-        }
-      } catch (e) {
-        debugPrint('Xendit Edge Function initiate failed: $e');
-      }
+    if (!AppConstants.isSupabaseConfigured) {
+      throw Exception(
+        'GCash payment service is unavailable. Please try again or choose Cash on Delivery.',
+      );
     }
 
-    // Fallback to Safe In-App Test Mode if Edge Function is not yet deployed
-    debugPrint('Using local sandbox simulation mode for payment.');
-    return _mockInitiateGCashPayment(orderId, amount);
+    try {
+      final fnRes = await Supabase.instance.client.functions.invoke(
+        'xendit-checkout',
+        body: {
+          'action': 'initiate',
+          'orderId': orderId,
+          'amount': amount,
+          'role': role,
+          'successUrl': successUrl,
+          'cancelUrl': cancelUrl,
+        },
+      );
+      final data = fnRes.data;
+      if (data is Map<String, dynamic> &&
+          (data['redirect_url']?.toString().isNotEmpty ?? false)) {
+        final checkoutUrl = data['redirect_url'].toString();
+        return PaymentResponse(
+          orderId: orderId,
+          paymentIntentId: (data['payment_intent_id'] ?? '').toString(),
+          redirectUrl: checkoutUrl,
+          status: (data['status'] ?? 'PENDING').toString(),
+          qrCodeUrl: getQrCodeUrl(checkoutUrl),
+          isMock: false,
+        );
+      }
+    } catch (e) {
+      debugPrint('Xendit Edge Function initiate failed: $e');
+    }
+
+    throw Exception(
+      'GCash payment service is unavailable. Please try again or choose Cash on Delivery.',
+    );
   }
 
   /// Polls Xendit status via Supabase Edge Function or checks the Supabase DB
@@ -126,20 +130,6 @@ class PaymentService {
     }
 
     return false;
-  }
-
-  Future<PaymentResponse> _mockInitiateGCashPayment(String orderId, double amount) async {
-    await Future.delayed(AppConstants.apiMockDelay);
-    final mockId = 'mock_${DateTime.now().millisecondsSinceEpoch}';
-
-    return PaymentResponse(
-      orderId: orderId,
-      redirectUrl: '',
-      paymentIntentId: mockId,
-      status: 'pending',
-      qrCodeUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=JJAASS-GCASH-PAYMENT-ORDER-$orderId',
-      isMock: true,
-    );
   }
 
   /// Helper to generate a QR Code link for any checkout URL.
