@@ -124,14 +124,14 @@ extension _AdminHeader on _AdminDashboardState {
           const SizedBox(width: 24),
           Row(
             children: [
-              CircleAvatar(
+              ProfileAvatarView(
+                fallbackInitial: adminInitial,
                 radius: 19,
-                backgroundColor: AppTheme.navyColor,
-                child: Text(
-                  adminInitial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => ProfilePhotoDialog(
+                    fallbackInitial: adminInitial,
+                    isDark: isDark,
                   ),
                 ),
               ),

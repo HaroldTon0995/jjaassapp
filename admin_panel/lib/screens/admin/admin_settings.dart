@@ -637,8 +637,11 @@ extension _AdminSettings on _AdminDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Admin Profile Management
-          Text(
+          _buildSettingsSubNav(isDark),
+          const SizedBox(height: 20),
+          if (_selectedSettingsPage == 0) ...[
+            // 1. Admin Profile Management
+            Text(
             'Administrator Profile Information',
             style: TextStyle(
               fontSize: 15,
@@ -673,6 +676,74 @@ extension _AdminSettings on _AdminDashboardState {
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    ProfileAvatarView(
+                      fallbackInitial:
+                          (_adminNameController.text.trim().isNotEmpty
+                                  ? _adminNameController.text.trim()[0]
+                                  : 'A')
+                              .toUpperCase(),
+                      radius: 26,
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => ProfilePhotoDialog(
+                          fallbackInitial:
+                              (_adminNameController.text.trim().isNotEmpty
+                                      ? _adminNameController.text.trim()[0]
+                                      : 'A')
+                                  .toUpperCase(),
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Administrator Profile Photo',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppTheme.navyColor,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Upload an image from your computer to show in your header.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark
+                                  ? Colors.white60
+                                  : Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => ProfilePhotoDialog(
+                          fallbackInitial:
+                              (_adminNameController.text.trim().isNotEmpty
+                                      ? _adminNameController.text.trim()[0]
+                                      : 'A')
+                                  .toUpperCase(),
+                          isDark: isDark,
+                        ),
+                      ),
+                      icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                      label: const Text('Change Photo'),
                     ),
                   ],
                 ),
@@ -1057,10 +1128,99 @@ extension _AdminSettings on _AdminDashboardState {
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
-          // 2. Water Refilling Station Compliance & Business Permits
-          Text(
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(20.0),
+            decoration: BoxDecoration(
+              color: isDark ? AppTheme.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 560;
+                final infoRow = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.lock_reset_rounded,
+                        color: AppTheme.primaryColor,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Account Password & 30-Day Cooldown',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Update your administrator password. Once changed, the next password update is available after 30 days.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+                final btn = ElevatedButton.icon(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => ChangePasswordDialog(isDark: isDark),
+                  ),
+                  icon: const Icon(Icons.key_rounded, size: 16),
+                  label: const Text('Change Password'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.navyColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
+                );
+                if (isCompact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      infoRow,
+                      const SizedBox(height: 12),
+                      Align(alignment: Alignment.centerRight, child: btn),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: infoRow),
+                    const SizedBox(width: 12),
+                    btn,
+                  ],
+                );
+              },
+            ),
+          ),
+          ],
+          if (_selectedSettingsPage == 1) ...[
+            // 2. Water Refilling Station Compliance & Business Permits
+            Text(
             'Water Refilling Station Regulatory & Business Permits',
             style: TextStyle(
               fontSize: 15,
@@ -1317,10 +1477,10 @@ extension _AdminSettings on _AdminDashboardState {
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
-          // 3. Global Database & System Integration
-          Text(
+          ],
+          if (_selectedSettingsPage == 2) ...[
+            // 3. Global Database & System Integration
+            Text(
             'Global System & Database Configuration',
             style: TextStyle(
               fontSize: 15,
@@ -1524,7 +1684,88 @@ extension _AdminSettings on _AdminDashboardState {
               },
             ),
           ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsSubNav(bool isDark) {
+    final pages = [
+      (label: 'Profile & Station', icon: Icons.person_outline_rounded),
+      (label: 'Regulatory Permits', icon: Icons.verified_user_outlined),
+      (label: 'System & Security', icon: Icons.admin_panel_settings_outlined),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkSurface : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(pages.length, (index) {
+            final item = pages[index];
+            final isSelected = _selectedSettingsPage == index;
+            return Padding(
+              padding: EdgeInsets.only(right: index < pages.length - 1 ? 8 : 0),
+              child: InkWell(
+                onTap: () {
+                  if (_selectedSettingsPage != index) {
+                    setState(() => _selectedSettingsPage = index);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppTheme.navyColor
+                        : (isDark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : const Color(0xFFF8FAFC)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.icon,
+                        size: 18,
+                        color: isSelected
+                            ? Colors.white
+                            : (isDark ? Colors.white70 : AppTheme.navyColor),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? Colors.white
+                              : (isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF334155)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }

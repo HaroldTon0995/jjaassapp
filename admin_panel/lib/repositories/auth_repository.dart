@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
+import '../services/password_update_service.dart';
 
 abstract class AuthRepository {
   Future<UserModel> login({required String email, required String password});
@@ -362,5 +363,6 @@ class SupabaseAuthRepository implements AuthRepository {
     await _client.auth.updateUser(
       UserAttributes(password: newPassword),
     );
+    await PasswordUpdateService.recordPasswordUpdatedBestEffort();
   }
 }

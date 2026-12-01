@@ -27,7 +27,9 @@ import '../../core/utils/download_helper.dart' as dh;
 import '../../core/utils/laptop_file_picker.dart';
 import '../../widgets/water_widgets.dart';
 import '../../widgets/gcash_payment_modal.dart';
-import '../../widgets/app_download_qr_card.dart';
+import '../../widgets/change_password_dialog.dart';
+import '../../services/profile_avatar_service.dart';
+import '../../widgets/profile_avatar_widgets.dart';
 
 part 'admin_header.dart';
 part 'admin_overview.dart';
@@ -54,6 +56,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool _isLoading = true;
   bool _isActionLoading = false;
   bool _developerDiagnosticMode = false;
+  int _selectedSettingsPage = 0;
   List<UserModel> _allUsers = [];
   List<UserModel> _filteredUsers = [];
 
@@ -430,6 +433,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     ChatService.instance.init();
     DeliveryIssueService.instance.init();
     CompliancePermitService.instance.loadPermits();
+    ProfileAvatarService.loadAvatar();
     _loadAllDashboardData();
     _listenToSupabaseProfiles();
   }

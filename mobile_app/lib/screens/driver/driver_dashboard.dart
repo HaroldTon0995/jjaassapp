@@ -14,6 +14,9 @@ import '../../widgets/realtime_chat_modal.dart';
 import '../../widgets/water_widgets.dart';
 import '../../widgets/google_map_widget.dart';
 import '../../widgets/app_download_qr_card.dart';
+import '../../widgets/change_password_dialog.dart';
+import '../../services/profile_avatar_service.dart';
+import '../../widgets/profile_avatar_widgets.dart';
 import 'driver_styles.dart';
 
 class DriverDashboard extends StatefulWidget {
@@ -62,6 +65,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   void initState() {
     super.initState();
     ChatService.instance.init();
+    ProfileAvatarService.loadAvatar();
     _loadDashboardData();
   }
 
@@ -782,16 +786,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
               });
             },
             borderRadius: BorderRadius.circular(20),
-            child: CircleAvatar(
+            child: ProfileAvatarView(
+              fallbackInitial:
+                  (auth.currentUser?.name ?? 'D').substring(0, 1).toUpperCase(),
               radius: 19,
-              backgroundColor: AppTheme.navyColor,
-              child: Text(
-                (auth.currentUser?.name ?? 'D').substring(0, 1).toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
             ),
           ),
         ],
@@ -969,6 +967,40 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 );
               },
             ),
+          ),
+          _SidebarItemTile(
+            icon: Icons.photo_camera_outlined,
+            title: 'Profile Photo',
+            isSelected: false,
+            onTap: () {
+              if (isDrawer) {
+                Navigator.of(context).pop();
+              }
+              final auth = Provider.of<AuthProvider>(context, listen: false);
+              final initial =
+                  (auth.currentUser?.name ?? 'D').substring(0, 1).toUpperCase();
+              showDialog<void>(
+                context: context,
+                builder: (_) => ProfilePhotoDialog(
+                  fallbackInitial: initial,
+                  isDark: isDark,
+                ),
+              );
+            },
+          ),
+          _SidebarItemTile(
+            icon: Icons.lock_reset_rounded,
+            title: 'Change Password',
+            isSelected: false,
+            onTap: () {
+              if (isDrawer) {
+                Navigator.of(context).pop();
+              }
+              showDialog<void>(
+                context: context,
+                builder: (_) => ChangePasswordDialog(isDark: isDark),
+              );
+            },
           ),
           _SidebarItemTile(
             icon: Icons.logout_rounded,
