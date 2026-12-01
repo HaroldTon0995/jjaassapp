@@ -247,6 +247,79 @@ extension _AdminReports on _AdminDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Reports Sub-Tabs: Financial Reports vs Transaction Audit Log
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white10 : Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                for (final entry in const [
+                  (0, 'Financial Reports', Icons.analytics_rounded),
+                  (1, 'Transaction Audit Log', Icons.history_edu_rounded),
+                ])
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _reportsSubTab = entry.$1),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _reportsSubTab == entry.$1
+                              ? (isDark ? AppTheme.primaryColor : Colors.white)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: _reportsSubTab == entry.$1 && !isDark
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              entry.$3,
+                              size: 16,
+                              color: _reportsSubTab == entry.$1
+                                  ? (isDark ? Colors.white : AppTheme.navyColor)
+                                  : (isDark ? Colors.white60 : Colors.black54),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              entry.$2,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: _reportsSubTab == entry.$1
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: _reportsSubTab == entry.$1
+                                    ? (isDark
+                                        ? Colors.white
+                                        : AppTheme.navyColor)
+                                    : (isDark
+                                        ? Colors.white60
+                                        : Colors.black54),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (_reportsSubTab == 1)
+            TransactionAuditView(isDark: isDark)
+          else ...[
           // Header with Title and Date Picker
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -710,6 +783,7 @@ extension _AdminReports on _AdminDashboardState {
               ),
             ],
           ),
+          ],
         ],
       ),
     );

@@ -30,6 +30,7 @@ import '../../widgets/gcash_payment_modal.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../widgets/profile_avatar_widgets.dart';
+import '../../widgets/transaction_audit_view.dart';
 
 part 'admin_header.dart';
 part 'admin_overview.dart';
@@ -114,6 +115,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool _mapSatelliteMode = false;
 
   // Realtime Report States
+  int _reportsSubTab = 0; // 0: Financial Reports, 1: Transaction Audit Log
   String _reportInterval = 'Daily'; // 'Daily', 'Weekly', 'Monthly', 'Annually'
   DateTime _selectedReportDate = DateTime.now();
 
@@ -2059,17 +2061,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
+          Padding(
             padding: const EdgeInsets.only(
               left: 20,
               top: 24,
               right: 20,
               bottom: 18,
-            ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
             ),
             child: Row(
               children: [
