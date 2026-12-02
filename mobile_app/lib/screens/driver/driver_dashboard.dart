@@ -5201,55 +5201,65 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   width: 1.2,
                 ),
               ),
-              child: Row(
-                children: [
-                  ProfileAvatarView(
-                    fallbackInitial: initial,
-                    radius: 30,
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => ProfilePhotoDialog(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = constraints.maxWidth < 440;
+                  final infoRow = Row(
+                    children: [
+                      ProfileAvatarView(
                         fallbackInitial: initial,
-                        isDark: isDark,
+                        radius: 30,
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => ProfilePhotoDialog(
+                            fallbackInitial: initial,
+                            isDark: isDark,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          driverName,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : AppTheme.navyColor,
-                          ),
-                        ),
-                        if (driverEmail.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            driverEmail,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? Colors.white60 : Colors.black54,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              driverName,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: isDark
+                                    ? Colors.white
+                                    : AppTheme.navyColor,
+                              ),
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        Text(
-                          'Tap Change Photo to take a selfie or upload from gallery.',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: isDark ? Colors.white60 : Colors.black54,
-                          ),
+                            if (driverEmail.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                driverEmail,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? Colors.white60
+                                      : Colors.black54,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 4),
+                            Text(
+                              'Tap Change Photo to take a selfie or upload from gallery.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark
+                                    ? Colors.white60
+                                    : Colors.black54,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton.icon(
+                      ),
+                    ],
+                  );
+                  final actionBtn = OutlinedButton.icon(
                     onPressed: () => showDialog<void>(
                       context: context,
                       builder: (_) => ProfilePhotoDialog(
@@ -5259,8 +5269,25 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     ),
                     icon: const Icon(Icons.photo_camera_outlined, size: 16),
                     label: const Text('Change Photo'),
-                  ),
-                ],
+                  );
+                  if (isCompact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        infoRow,
+                        const SizedBox(height: 14),
+                        SizedBox(width: double.infinity, child: actionBtn),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: infoRow),
+                      const SizedBox(width: 12),
+                      actionBtn,
+                    ],
+                  );
+                },
               ),
             ),
           ] else if (_selectedSettingsPage == 1) ...[
@@ -5347,54 +5374,80 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   width: 1.2,
                 ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.lock_reset_rounded,
-                      color: AppTheme.primaryColor,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Password Management',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : AppTheme.navyColor,
-                          ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = constraints.maxWidth < 460;
+                  final infoRow = Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Update your password securely (allowed once every 30 days).',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.white60 : Colors.black54,
-                          ),
+                        child: const Icon(
+                          Icons.lock_reset_rounded,
+                          color: AppTheme.primaryColor,
+                          size: 24,
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton.icon(
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Password Management',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? Colors.white
+                                    : AppTheme.navyColor,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Update your password securely (allowed once every 30 days).',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark
+                                    ? Colors.white60
+                                    : Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                  final actionBtn = ElevatedButton.icon(
                     onPressed: () => showDialog<void>(
                       context: context,
                       builder: (_) => ChangePasswordDialog(isDark: isDark),
                     ),
                     icon: const Icon(Icons.lock_outline_rounded, size: 16),
                     label: const Text('Change Password'),
-                  ),
-                ],
+                  );
+                  if (isCompact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        infoRow,
+                        const SizedBox(height: 14),
+                        SizedBox(width: double.infinity, child: actionBtn),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: infoRow),
+                      const SizedBox(width: 12),
+                      actionBtn,
+                    ],
+                  );
+                },
               ),
             ),
           ],
