@@ -16,8 +16,11 @@ DECLARE
   is_collection BOOLEAN := false;
   allow_refund_request BOOLEAN := false;
 BEGIN
-  -- Allow Admin accounts and backend service_role full control
-  IF auth.role() = 'service_role' OR public.is_admin() THEN
+  -- Allow Admin accounts, backend service_role / secret key (auth.uid() IS NULL), and SQL editor full control
+  IF auth.role() = 'service_role'
+     OR auth.uid() IS NULL
+     OR current_user IN ('service_role', 'postgres', 'supabase_admin')
+     OR public.is_admin() THEN
     RETURN NEW;
   END IF;
 
@@ -27,7 +30,7 @@ BEGIN
     END IF;
 
     is_free_swap := LOWER(COALESCE(NEW."waterType", '')) LIKE '%swap%';
-    is_collection := COALESCE(NEW."isCollectionJob", false);
+    is_collection := COALESCE((to_jsonb(NEW)->>'isCollectionJob')::boolean, false);
 
     IF NOT is_free_swap AND NOT is_collection THEN
       SELECT COALESCE(MIN(price), 30) INTO min_catalog_price

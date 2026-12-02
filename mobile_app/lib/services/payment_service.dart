@@ -40,10 +40,10 @@ class PaymentService {
   }) async {
     final successUrl = kIsWeb
         ? Uri.base.origin
-        : 'https://jjaassapp.vercel.app/?payment=success&order_id=$orderId';
+        : 'https://jjaassapp-adminpanel.vercel.app/payment-result.html?status=success&order_id=$orderId';
     final cancelUrl = kIsWeb
         ? Uri.base.origin
-        : 'https://jjaassapp.vercel.app/?payment=cancel&order_id=$orderId';
+        : 'https://jjaassapp-adminpanel.vercel.app/payment-result.html?status=cancel&order_id=$orderId';
 
     if (!AppConstants.isSupabaseConfigured) {
       throw Exception(
@@ -106,6 +106,12 @@ class PaymentService {
         );
         final data = fnRes.data;
         if (data is Map && data['paid'] == true) {
+          if (data['dbUpdated'] == false) {
+            debugPrint(
+              'Xendit paid=true but DB update failed: ${data['dbError']}',
+            );
+            return false;
+          }
           return true;
         }
       } catch (e) {

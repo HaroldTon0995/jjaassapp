@@ -34,7 +34,14 @@ declare module "https://esm.sh/@supabase/supabase-js@2" {
         eq(
           column: string,
           value: unknown,
-        ): Promise<{ error: { message?: string } | null }>;
+        ): Promise<{ error: { message?: string } | null }> & {
+          select(columns?: string): {
+            maybeSingle(): Promise<{
+              data: Record<string, unknown> | null;
+              error: { message?: string } | null;
+            }>;
+          };
+        };
       };
     };
   }

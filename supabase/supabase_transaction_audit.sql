@@ -143,7 +143,7 @@ BEGIN
       'quantity', NEW.quantity,
       'oldDriverName', OLD."driverName",
       'newDriverName', NEW."driverName",
-      'cancellationReason', NEW."cancellationReason"
+      'cancellationReason', to_jsonb(NEW)->>'cancellationReason'
     );
 
     INSERT INTO public.transaction_audit_logs (

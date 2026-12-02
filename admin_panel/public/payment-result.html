@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Returning to JJAASSApp...</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 20px;
+    }
+    .card {
+      max-width: 380px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+    }
+    .ok { background: #ecfdf5; color: #059669; }
+    .cancel { background: #fef2f2; color: #dc2626; }
+    h1 { font-size: 19px; margin: 0 0 8px; }
+    p { font-size: 14px; color: #475569; margin: 0 0 18px; line-height: 1.5; }
+    .btn {
+      display: inline-block;
+      background: #0f2b5c;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 22px;
+      border-radius: 10px;
+    }
+    .order { font-size: 12px; color: #64748b; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="icon" class="badge ok">✓</div>
+    <h1 id="title">GCash Payment Submitted</h1>
+    <p id="desc">Returning to <strong>JJAASSApp</strong> automatically. If it doesn't open, tap the button below.</p>
+    <a id="appLink" class="btn" href="io.supabase.jjaassapp://payment-success">Open JJAASSApp</a>
+    <div id="order" class="order"></div>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const status = (params.get('status') || 'success').toLowerCase();
+    const orderId = params.get('order_id') || '';
+    const host = status === 'cancel' ? 'payment-cancel' : 'payment-success';
+    const deepLink = 'io.supabase.jjaassapp://' + host + (orderId ? '?order_id=' + encodeURIComponent(orderId) : '');
+    document.getElementById('appLink').href = deepLink;
+    if (status === 'cancel') {
+      const icon = document.getElementById('icon');
+      icon.className = 'badge cancel';
+      icon.textContent = '✕';
+      document.getElementById('title').textContent = 'GCash Payment Cancelled';
+      document.getElementById('desc').innerHTML =
+        'Your GCash payment was not completed. Tap below to return to <strong>JJAASSApp</strong>.';
+    }
+    if (orderId) {
+      document.getElementById('order').textContent = 'Order: ' + orderId;
+    }
+    window.location.replace(deepLink);
+  </script>
+</body>
+</html>

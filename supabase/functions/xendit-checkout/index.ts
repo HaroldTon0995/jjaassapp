@@ -47,27 +47,38 @@ async function markOrderPaidServerSide(
   supabaseUrl: string,
   orderId: string,
   identifier?: string
-): Promise<boolean> {
+): Promise<{ updated: boolean; error?: string }> {
   const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
-  if (!serviceKey || !supabaseUrl || !orderId) return false;
+  if (!serviceKey || !supabaseUrl || !orderId) {
+    return { updated: false, error: "Missing service key or orderId" };
+  }
   try {
     const adminClient = createClient(supabaseUrl, serviceKey);
     const updatePayload: Record<string, unknown> = { paymentStatus: "Paid" };
     if (identifier && identifier.trim().length > 0) {
       updatePayload.txnId = identifier.trim();
     }
-    const { error } = await adminClient
+    const { data, error } = await adminClient
       .from("orders")
       .update(updatePayload)
-      .eq("id", orderId);
+      .eq("id", orderId)
+      .select('id, "paymentStatus"')
+      .maybeSingle();
     if (error) {
       console.error("markOrderPaidServerSide error:", error.message);
-      return false;
+      return { updated: false, error: error.message };
     }
-    return true;
+    const resultingStatus = String(data?.paymentStatus ?? "");
+    if (resultingStatus !== "Paid") {
+      return {
+        updated: false,
+        error: `Database kept paymentStatus="${resultingStatus}". Please run supabase_refund_flow.sql in Supabase SQL Editor.`,
+      };
+    }
+    return { updated: true };
   } catch (err) {
     console.error("markOrderPaidServerSide exception:", String(err));
-    return false;
+    return { updated: false, error: String(err) };
   }
 }
 
@@ -234,10 +245,14 @@ serve(async (req: Request) => {
         if (res.ok) {
           const json = await res.json();
           const paid = String(json?.status ?? "").toUpperCase() === "SUCCEEDED";
+          let dbUpdated = false;
+          let dbError: string | undefined;
           if (paid && orderId) {
-            await markOrderPaidServerSide(supabaseUrl, orderId, identifier);
+            const resUpdate = await markOrderPaidServerSide(supabaseUrl, orderId, identifier);
+            dbUpdated = resUpdate.updated;
+            dbError = resUpdate.error;
           }
-          return jsonResponse({ paid });
+          return jsonResponse({ paid, dbUpdated, ...(dbError ? { dbError } : {}) });
         }
         return jsonResponse({ paid: false });
       }
@@ -256,10 +271,14 @@ serve(async (req: Request) => {
           const json = await res.json();
           const status = String(json?.status ?? "").toUpperCase();
           const paid = status === "PAID" || status === "SETTLED";
+          let dbUpdated = false;
+          let dbError: string | undefined;
           if (paid && orderId) {
-            await markOrderPaidServerSide(supabaseUrl, orderId, identifier);
+            const resUpdate = await markOrderPaidServerSide(supabaseUrl, orderId, identifier);
+            dbUpdated = resUpdate.updated;
+            dbError = resUpdate.error;
           }
-          return jsonResponse({ paid });
+          return jsonResponse({ paid, dbUpdated, ...(dbError ? { dbError } : {}) });
         }
         return jsonResponse({ paid: false });
       }

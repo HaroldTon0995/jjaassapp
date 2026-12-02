@@ -1908,6 +1908,8 @@ class OrderProvider extends ChangeNotifier {
       refilledChange: order.quantity,
     );
 
+    final prevStatus = order.orderStatus;
+    final prevPaymentStatus = order.paymentStatus;
     final bool wasPaid = order.paymentStatus == 'Paid';
     order.orderStatus = OrderStatus.cancelled;
     if (wasPaid) {
@@ -1938,6 +1940,10 @@ class OrderProvider extends ChangeNotifier {
         await fetchSupabaseOrders(silent: true);
       } catch (e) {
         debugPrint('Supabase cancel order error: $e');
+        order.orderStatus = prevStatus;
+        order.paymentStatus = prevPaymentStatus;
+        notifyListeners();
+        return false;
       }
     }
 
