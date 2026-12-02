@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
@@ -52,6 +53,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
   final ScrollController _adminChatScrollController = ScrollController();
 
   // Settings controller
+  int _selectedSettingsPage = 0;
+  DateTime? _lastBackPressed;
   final TextEditingController _plateNoController = TextEditingController(
     text: 'ABC-1234',
   );
@@ -449,14 +452,24 @@ class _DriverDashboardState extends State<DriverDashboard> {
     const isDark = false;
 
     return PopScope(
-      canPop: _selectedTab == 0,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectedTab != 0) {
+        if (didPop) return;
+        if (_selectedTab != 0) {
           setState(() {
             _selectedTab = 0;
             _activeSidebarMenu = 0;
           });
+          return;
         }
+        final now = DateTime.now();
+        if (_lastBackPressed == null ||
+            now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+          _lastBackPressed = now;
+          Helpers.showSnackBar(context, 'Press back again to exit');
+          return;
+        }
+        SystemNavigator.pop();
       },
       child: Scaffold(
         backgroundColor: AppTheme.lightBg,
@@ -472,29 +485,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 backgroundColor: AppTheme.navyColor,
                 foregroundColor: Colors.white,
                 elevation: 2,
-                leadingWidth: _selectedTab != 0 ? 96 : null,
-                leading: _selectedTab != 0
-                    ? Builder(
-                        builder: (ctx) => Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.menu_rounded),
-                              tooltip: 'Menu',
-                              onPressed: () => Scaffold.of(ctx).openDrawer(),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              tooltip: 'Back to Dashboard',
-                              onPressed: () => setState(() {
-                                _selectedTab = 0;
-                                _activeSidebarMenu = 0;
-                              }),
-                            ),
-                          ],
-                        ),
-                      )
-                    : null,
                 titleSpacing: 8,
                 title: Row(
                   children: [
@@ -526,66 +516,87 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   ],
                 ),
                 actions: [
-                  ListenableBuilder(
-                    listenable: ChatService.instance,
-                    builder: (context, _) {
-                      final auth = Provider.of<AuthProvider>(
-                        context,
-                        listen: false,
-                      );
-                      final userId = auth.currentUser?.id ?? '';
-                      final unread = ChatService.instance.getUnreadCount(
-                        userId,
-                        'driver',
-                      );
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          IconButton(
-                            tooltip: 'Dispatch & Customer Live Chat',
-                            icon: const Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              color: Colors.white,
-                            ),
-                            onPressed: () => RealtimeChatModal.show(context),
-                          ),
-                          if (unread > 0)
-                            Positioned(
-                              right: 6,
-                              top: 6,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: Colors.redAccent,
-                                  shape: BoxShape.circle,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    '$unread',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12.0),
+                    child: Consumer<AuthProvider>(
+                      builder: (context, auth, _) {
+                        final initial = (auth.currentUser?.name ?? 'D')
+                            .substring(0, 1)
+                            .toUpperCase();
+                        return Center(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.75),
+                                width: 1.5,
                               ),
                             ),
-                        ],
-                      );
-                    },
-                  ),
-                  IconButton(
-                    tooltip: 'Refresh',
-                    icon: const Icon(Icons.sync_rounded, color: Colors.white),
-                    onPressed: _loadDashboardData,
+                            child: ProfileAvatarView(
+                              fallbackInitial: initial,
+                              radius: 17,
+                              onTap: () {
+                                setState(() {
+                                  _selectedTab = 5;
+                                  _activeSidebarMenu = 5;
+                                });
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
+        floatingActionButton: ListenableBuilder(
+          listenable: ChatService.instance,
+          builder: (context, _) {
+            final auth = Provider.of<AuthProvider>(context, listen: false);
+            final userId = auth.currentUser?.id ?? '';
+            final unread =
+                ChatService.instance.getUnreadCount(userId, 'driver');
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                FloatingActionButton(
+                  heroTag: 'driver_chat_fab',
+                  tooltip: 'Dispatch & Customer Live Chat',
+                  backgroundColor: AppTheme.navyColor,
+                  foregroundColor: Colors.white,
+                  onPressed: () => RealtimeChatModal.show(context),
+                  child: const Icon(Icons.chat_bubble_rounded),
+                ),
+                if (unread > 0)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: const BoxDecoration(
+                        color: Colors.redAccent,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 20,
+                        minHeight: 20,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '$unread',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
         body: Row(
           children: [
             if (isWide) _buildSidebar(isDark),
@@ -630,28 +641,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
       ),
       child: Row(
         children: [
-          if (_selectedTab != 0) ...[
-            OutlinedButton.icon(
-              onPressed: () => setState(() {
-                _selectedTab = 0;
-                _activeSidebarMenu = 0;
-              }),
-              icon: const Icon(Icons.arrow_back_rounded, size: 16),
-              label: const Text('Back'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.navyColor,
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-          ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -967,40 +956,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 );
               },
             ),
-          ),
-          _SidebarItemTile(
-            icon: Icons.photo_camera_outlined,
-            title: 'Profile Photo',
-            isSelected: false,
-            onTap: () {
-              if (isDrawer) {
-                Navigator.of(context).pop();
-              }
-              final auth = Provider.of<AuthProvider>(context, listen: false);
-              final initial =
-                  (auth.currentUser?.name ?? 'D').substring(0, 1).toUpperCase();
-              showDialog<void>(
-                context: context,
-                builder: (_) => ProfilePhotoDialog(
-                  fallbackInitial: initial,
-                  isDark: isDark,
-                ),
-              );
-            },
-          ),
-          _SidebarItemTile(
-            icon: Icons.lock_reset_rounded,
-            title: 'Change Password',
-            isSelected: false,
-            onTap: () {
-              if (isDrawer) {
-                Navigator.of(context).pop();
-              }
-              showDialog<void>(
-                context: context,
-                builder: (_) => ChangePasswordDialog(isDark: isDark),
-              );
-            },
           ),
           _SidebarItemTile(
             icon: Icons.logout_rounded,
@@ -5175,78 +5130,274 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Widget _buildSettingsTab(bool isDark) {
+    final auth = Provider.of<AuthProvider>(context);
+    final driverName = auth.currentUser?.name ?? 'Driver';
+    final driverEmail = auth.currentUser?.email ?? '';
+    final initial =
+        (driverName.isNotEmpty ? driverName : 'D').substring(0, 1).toUpperCase();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Vehicle Profile Settings',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(20.0),
+            width: double.infinity,
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? Colors.white10 : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+              border: Border.all(
+                color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedVehicleType,
-                  isExpanded: true,
-                  decoration: _boxedDecoration('Registered Vehicle Type'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'Motorcycle with Rack',
-                      child: Text(
-                        'Motorcycle with Rack',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                for (final item in const [
+                  (0, 'Profile & Photo', Icons.person_outline_rounded),
+                  (1, 'Vehicle Details', Icons.local_shipping_outlined),
+                  (2, 'Account Security', Icons.lock_reset_rounded),
+                ])
+                  ChoiceChip(
+                    avatar: Icon(
+                      item.$3,
+                      size: 16,
+                      color: _selectedSettingsPage == item.$1
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : AppTheme.navyColor),
                     ),
-                    DropdownMenuItem(
-                      value: 'Sidecar / Tricycle',
-                      child: Text(
-                        'Sidecar / Tricycle',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    label: Text(item.$2),
+                    selected: _selectedSettingsPage == item.$1,
+                    selectedColor: AppTheme.navyColor,
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedSettingsPage == item.$1
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : AppTheme.navyColor),
                     ),
-                    DropdownMenuItem(
-                      value: 'Delivery Truck',
-                      child: Text(
-                        'Delivery Truck',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() => _selectedVehicleType = val);
-                    }
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _plateNoController,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
-                  decoration: _boxedDecoration('Plate Number'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Helpers.showSnackBar(
-                      context,
-                      'Vehicle registration updated.',
-                    );
-                  },
-                  child: const Text('Save Details'),
-                ),
+                    onSelected: (_) =>
+                        setState(() => _selectedSettingsPage = item.$1),
+                  ),
               ],
             ),
           ),
+          const SizedBox(height: 20),
+          if (_selectedSettingsPage == 0) ...[
+            const Text(
+              'Driver Profile & Photo',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? Colors.white12 : const Color(0xFFCBD5E1),
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                children: [
+                  ProfileAvatarView(
+                    fallbackInitial: initial,
+                    radius: 30,
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => ProfilePhotoDialog(
+                        fallbackInitial: initial,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          driverName,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : AppTheme.navyColor,
+                          ),
+                        ),
+                        if (driverEmail.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            driverEmail,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? Colors.white60 : Colors.black54,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tap Change Photo to take a selfie or upload from gallery.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => ProfilePhotoDialog(
+                        fallbackInitial: initial,
+                        isDark: isDark,
+                      ),
+                    ),
+                    icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                    label: const Text('Change Photo'),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (_selectedSettingsPage == 1) ...[
+            const Text(
+              'Vehicle Profile Settings',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedVehicleType,
+                    isExpanded: true,
+                    decoration: _boxedDecoration('Registered Vehicle Type'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'Motorcycle with Rack',
+                        child: Text(
+                          'Motorcycle with Rack',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Sidecar / Tricycle',
+                        child: Text(
+                          'Sidecar / Tricycle',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Delivery Truck',
+                        child: Text(
+                          'Delivery Truck',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _selectedVehicleType = val);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _plateNoController,
+                    style: const TextStyle(color: Color(0xFF0F172A)),
+                    decoration: _boxedDecoration('Plate Number'),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      Helpers.showSnackBar(
+                        context,
+                        'Vehicle registration updated.',
+                      );
+                    },
+                    child: const Text('Save Details'),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            const Text(
+              'Account Security',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? Colors.white12 : const Color(0xFFCBD5E1),
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.lock_reset_rounded,
+                      color: AppTheme.primaryColor,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Password Management',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : AppTheme.navyColor,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Update your password securely (allowed once every 30 days).',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => ChangePasswordDialog(isDark: isDark),
+                    ),
+                    icon: const Icon(Icons.lock_outline_rounded, size: 16),
+                    label: const Text('Change Password'),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

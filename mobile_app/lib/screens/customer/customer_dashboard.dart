@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
@@ -44,8 +45,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   final PaymentService _paymentService = PaymentService();
   bool _isLoading = true;
   bool _isVerifyingPendingGcash = false;
+  DateTime? _lastBackPressed;
   int _selectedTab = 0;
   int _activeSidebarMenu = 0;
+  int _selectedSettingsPage = 0;
 
   // Order Water Form States
   String _selectedWaterType = 'Purified Water';
@@ -1269,14 +1272,24 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     const isDark = false;
 
     return PopScope(
-      canPop: _selectedTab == 0,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectedTab != 0) {
+        if (didPop) return;
+        if (_selectedTab != 0) {
           setState(() {
             _selectedTab = 0;
             _activeSidebarMenu = 0;
           });
+          return;
         }
+        final now = DateTime.now();
+        if (_lastBackPressed == null ||
+            now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+          _lastBackPressed = now;
+          Helpers.showSnackBar(context, 'Press back again to exit');
+          return;
+        }
+        SystemNavigator.pop();
       },
       child: Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -1292,29 +1305,6 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               backgroundColor: AppTheme.navyColor,
               foregroundColor: Colors.white,
               elevation: 2,
-              leadingWidth: _selectedTab != 0 ? 96 : null,
-              leading: _selectedTab != 0
-                  ? Builder(
-                      builder: (ctx) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.menu_rounded),
-                            tooltip: 'Menu',
-                            onPressed: () => Scaffold.of(ctx).openDrawer(),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            tooltip: 'Back to Dashboard',
-                            onPressed: () => setState(() {
-                              _selectedTab = 0;
-                              _activeSidebarMenu = 0;
-                            }),
-                          ),
-                        ],
-                      ),
-                    )
-                  : null,
               titleSpacing: 8,
               title: Row(
                 children: [
@@ -1346,54 +1336,90 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ],
               ),
               actions: [
-                ListenableBuilder(
-                  listenable: ChatService.instance,
-                  builder: (context, _) {
-                    final auth = Provider.of<AuthProvider>(context, listen: false);
-                    final userId = auth.currentUser?.id ?? '';
-                    final unread = ChatService.instance.getUnreadCount(userId, 'customer');
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        IconButton(
-                          tooltip: 'Live Chat (Station & Driver)',
-                          icon: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white),
-                          onPressed: () => RealtimeChatModal.show(context),
-                        ),
-                        if (unread > 0)
-                          Positioned(
-                            right: 6,
-                            top: 6,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Colors.redAccent,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                              child: Center(
-                                child: Text(
-                                  '$unread',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12.0),
+                  child: Consumer<AuthProvider>(
+                    builder: (context, auth, _) {
+                      final initial = (auth.currentUser?.name ?? 'C')
+                          .substring(0, 1)
+                          .toUpperCase();
+                      return Center(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.75),
+                              width: 1.5,
                             ),
                           ),
-                      ],
-                    );
-                  },
-                ),
-                IconButton(
-                  tooltip: 'Refresh',
-                  icon: const Icon(Icons.sync_rounded, color: Colors.white),
-                  onPressed: _loadDashboardData,
+                          child: ProfileAvatarView(
+                            fallbackInitial: initial,
+                            radius: 17,
+                            onTap: () {
+                              setState(() {
+                                _profileNameController.text = _savedProfileName;
+                                _profilePhoneController.text =
+                                    _savedProfilePhone;
+                                _selectedTab = 5;
+                                _activeSidebarMenu = 5;
+                              });
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
+      floatingActionButton: ListenableBuilder(
+        listenable: ChatService.instance,
+        builder: (context, _) {
+          final auth = Provider.of<AuthProvider>(context, listen: false);
+          final userId = auth.currentUser?.id ?? '';
+          final unread =
+              ChatService.instance.getUnreadCount(userId, 'customer');
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              FloatingActionButton(
+                heroTag: 'customer_chat_fab',
+                tooltip: 'Live Chat (Station & Driver)',
+                backgroundColor: AppTheme.navyColor,
+                foregroundColor: Colors.white,
+                onPressed: () => RealtimeChatModal.show(context),
+                child: const Icon(Icons.chat_bubble_rounded),
+              ),
+              if (unread > 0)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 20,
+                      minHeight: 20,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$unread',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
       body: Row(
         children: [
           if (isWide) _buildSidebar(isDark),
@@ -1436,25 +1462,6 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       ),
       child: Row(
         children: [
-          if (_selectedTab != 0) ...[
-            OutlinedButton.icon(
-              onPressed: () => setState(() {
-                _selectedTab = 0;
-                _activeSidebarMenu = 0;
-              }),
-              icon: const Icon(Icons.arrow_back_rounded, size: 16),
-              label: const Text('Back'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.navyColor,
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-          ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1715,40 +1722,6 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 );
               },
             ),
-          ),
-          _SidebarItemTile(
-            icon: Icons.photo_camera_outlined,
-            title: 'Profile Photo',
-            isSelected: false,
-            onTap: () {
-              if (isDrawer) {
-                Navigator.of(context).pop();
-              }
-              final auth = Provider.of<AuthProvider>(context, listen: false);
-              final initial =
-                  (auth.currentUser?.name ?? 'C').substring(0, 1).toUpperCase();
-              showDialog<void>(
-                context: context,
-                builder: (_) => ProfilePhotoDialog(
-                  fallbackInitial: initial,
-                  isDark: isDark,
-                ),
-              );
-            },
-          ),
-          _SidebarItemTile(
-            icon: Icons.lock_reset_rounded,
-            title: 'Change Password',
-            isSelected: false,
-            onTap: () {
-              if (isDrawer) {
-                Navigator.of(context).pop();
-              }
-              showDialog<void>(
-                context: context,
-                builder: (_) => ChangePasswordDialog(isDark: isDark),
-              );
-            },
           ),
           _SidebarItemTile(
             icon: Icons.logout_rounded,
@@ -6726,95 +6699,198 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   // TAB 6: SETTINGS
   Widget _buildSettingsTab(bool isDark) {
     final isSmall = MediaQuery.of(context).size.width < 600;
+    final auth = Provider.of<AuthProvider>(context);
+    final initial =
+        (auth.currentUser?.name ?? 'C').substring(0, 1).toUpperCase();
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(isSmall ? 12.0 : 24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Profile Information',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.navyColor,
-            ),
-          ),
-          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(20.0),
+            width: double.infinity,
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurface : Colors.white,
+              color: isDark ? Colors.white10 : Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),
+                color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
               ),
             ),
-            child: Column(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                TextField(
-                  controller: _profileNameController,
-                  style: const TextStyle(color: AppTheme.navyColor),
-                  decoration: _boxedInputDecoration(label: 'Name'),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _profilePhoneController,
-                  style: const TextStyle(color: AppTheme.navyColor),
-                  decoration: _boxedInputDecoration(label: 'Phone Number'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () async {
-                    final newName = _profileNameController.text.trim();
-                    final newPhone = _profilePhoneController.text.trim();
-                    if (newName.isEmpty || newPhone.isEmpty) {
-                      Helpers.showSnackBar(
-                        context,
-                        'Name and Phone Number cannot be empty.',
-                        isError: true,
-                      );
-                      return;
-                    }
-                    setState(() {
-                      _savedProfileName = newName;
-                      _savedProfilePhone = newPhone;
-                    });
-                    final auth = Provider.of<AuthProvider>(
-                      context,
-                      listen: false,
-                    );
-                    await auth.updateProfile(name: newName, phone: newPhone);
-                    if (!mounted) return;
-                    Helpers.showSnackBar(
-                      context,
-                      'Profile information saved successfully!',
-                    );
-                  },
-                  child: const Text('Save Changes'),
-                ),
+                for (final item in const [
+                  (0, 'Profile & Photo', Icons.person_outline_rounded),
+                  (1, 'Delivery Location', Icons.location_on_outlined),
+                  (2, 'Account Security', Icons.lock_reset_rounded),
+                ])
+                  ChoiceChip(
+                    avatar: Icon(
+                      item.$3,
+                      size: 16,
+                      color: _selectedSettingsPage == item.$1
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : AppTheme.navyColor),
+                    ),
+                    label: Text(item.$2),
+                    selected: _selectedSettingsPage == item.$1,
+                    selectedColor: AppTheme.navyColor,
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedSettingsPage == item.$1
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : AppTheme.navyColor),
+                    ),
+                    onSelected: (_) =>
+                        setState(() => _selectedSettingsPage = item.$1),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          const Text(
-            'Permanent Delivery Location',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.navyColor,
+          const SizedBox(height: 20),
+          if (_selectedSettingsPage == 0) ...[
+            const Text(
+              'Profile Photo & Information',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.navyColor,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Your permanent pinned location is used automatically across all orders without having to re-enter your address.',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white70 : const Color(0xFF64748B),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      ProfileAvatarView(
+                        fallbackInitial: initial,
+                        radius: 28,
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => ProfilePhotoDialog(
+                            fallbackInitial: initial,
+                            isDark: isDark,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Profile Photo',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color:
+                                    isDark ? Colors.white : AppTheme.navyColor,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Take a photo with camera or upload from gallery.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color:
+                                    isDark ? Colors.white60 : Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => ProfilePhotoDialog(
+                            fallbackInitial: initial,
+                            isDark: isDark,
+                          ),
+                        ),
+                        icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                        label: const Text('Change'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _profileNameController,
+                    style: const TextStyle(color: AppTheme.navyColor),
+                    decoration: _boxedInputDecoration(label: 'Name'),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _profilePhoneController,
+                    style: const TextStyle(color: AppTheme.navyColor),
+                    decoration: _boxedInputDecoration(label: 'Phone Number'),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () async {
+                      final newName = _profileNameController.text.trim();
+                      final newPhone = _profilePhoneController.text.trim();
+                      if (newName.isEmpty || newPhone.isEmpty) {
+                        Helpers.showSnackBar(
+                          context,
+                          'Name and Phone Number cannot be empty.',
+                          isError: true,
+                        );
+                        return;
+                      }
+                      setState(() {
+                        _savedProfileName = newName;
+                        _savedProfilePhone = newPhone;
+                      });
+                      final auth = Provider.of<AuthProvider>(
+                        context,
+                        listen: false,
+                      );
+                      await auth.updateProfile(name: newName, phone: newPhone);
+                      if (!mounted) return;
+                      Helpers.showSnackBar(
+                        context,
+                        'Profile information saved successfully!',
+                      );
+                    },
+                    child: const Text('Save Changes'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Container(
+          ] else if (_selectedSettingsPage == 1) ...[
+            const Text(
+              'Permanent Delivery Location',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.navyColor,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Your permanent pinned location is used automatically across all orders without having to re-enter your address.',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.white70 : const Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkSurface : Colors.white,
@@ -6968,6 +7044,76 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               ],
             ),
           ),
+          ] else ...[
+            const Text(
+              'Account Security',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.navyColor,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.lock_reset_rounded,
+                      color: AppTheme.primaryColor,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Password Management',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : AppTheme.navyColor,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Update your password securely (allowed once every 30 days).',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => ChangePasswordDialog(isDark: isDark),
+                    ),
+                    icon: const Icon(Icons.lock_outline_rounded, size: 16),
+                    label: const Text('Change Password'),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
