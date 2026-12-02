@@ -15,7 +15,7 @@ extension _AdminPayments on _AdminDashboardState {
     int pendingCount = 0;
 
     for (var o in allOrders) {
-      if (o.paymentStatus == 'Paid') {
+      if (o.paymentStatus == 'Paid' && o.orderStatus != OrderStatus.cancelled) {
         totalPaidRevenue += o.totalAmount;
         if (o.paymentMethod.toLowerCase().contains('gcash')) {
           totalGcashRevenue += o.totalAmount;
@@ -24,7 +24,8 @@ extension _AdminPayments on _AdminDashboardState {
           totalCodRevenue += o.totalAmount;
           codPaidCount++;
         }
-      } else {
+      } else if (o.paymentStatus == 'Pending' ||
+          o.paymentStatus == 'Refund Pending') {
         pendingCount++;
       }
     }
@@ -47,7 +48,14 @@ extension _AdminPayments on _AdminDashboardState {
       } else if (_paymentsFilter == 'Paid') {
         matchesFilter = o.paymentStatus == 'Paid';
       } else if (_paymentsFilter == 'Pending') {
-        matchesFilter = o.paymentStatus != 'Paid';
+        matchesFilter = o.paymentStatus == 'Pending';
+      } else if (_paymentsFilter == 'Refund Pending') {
+        matchesFilter = o.paymentStatus == 'Refund Pending' ||
+            (o.orderStatus == OrderStatus.cancelled &&
+                o.paymentStatus == 'Paid');
+      } else if (_paymentsFilter == 'Refunded') {
+        matchesFilter = o.paymentStatus == 'Refunded' ||
+            o.paymentStatus == 'Refund Declined';
       }
 
       return matchesQuery && matchesFilter;
@@ -334,6 +342,8 @@ extension _AdminPayments on _AdminDashboardState {
                           'Cash on Delivery',
                           'Paid',
                           'Pending',
+                          'Refund Pending',
+                          'Refunded',
                         ].map((filter) {
                           final isSel = _paymentsFilter == filter;
                           return Padding(
@@ -394,12 +404,25 @@ extension _AdminPayments on _AdminDashboardState {
                     itemBuilder: (itemCtx, index) {
                       final pay = filtered[index];
                       final isSuccess = pay.paymentStatus == 'Paid';
+                      final isRefundPending =
+                          pay.paymentStatus == 'Refund Pending' ||
+                              (pay.orderStatus == OrderStatus.cancelled &&
+                                  pay.paymentStatus == 'Paid');
+                      final isRefunded = pay.paymentStatus == 'Refunded';
+                      final isRefundDeclined =
+                          pay.paymentStatus == 'Refund Declined';
                       final isGcash = pay.paymentMethod.toLowerCase().contains(
                         'gcash',
                       );
-                      final statusColor = isSuccess
-                          ? Colors.green
-                          : Colors.amber.shade700;
+                      final statusColor = isRefunded
+                          ? const Color(0xFF7C3AED)
+                          : (isRefundDeclined
+                              ? Colors.red
+                              : (isRefundPending
+                                  ? Colors.deepOrange
+                                  : (isSuccess
+                                      ? Colors.green
+                                      : Colors.amber.shade700)));
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -573,7 +596,9 @@ extension _AdminPayments on _AdminDashboardState {
                                         ],
                                       ),
                                     ),
-                                    if (!isSuccess) ...[
+                                    if (pay.paymentStatus == 'Pending' &&
+                                        pay.orderStatus !=
+                                            OrderStatus.cancelled) ...[
                                       const SizedBox(width: 6),
                                       InkWell(
                                         onTap: () async {
@@ -608,6 +633,72 @@ extension _AdminPayments on _AdminDashboardState {
                                         ),
                                       ),
                                     ],
+                                    if (isRefundPending) ...[
+                                      const SizedBox(width: 6),
+                                      InkWell(
+                                        onTap: () => _handleIssueRefund(
+                                          context,
+                                          pay,
+                                          orderProvider,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF7C3AED),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Issue Refund',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      InkWell(
+                                        onTap: () async {
+                                          await orderProvider
+                                              .declineOrderRefund(
+                                                pay.id,
+                                                reason: 'Declined by Admin',
+                                              );
+                                          if (!mounted) return;
+                                          Helpers.showSnackBar(
+                                            context,
+                                            'Refund declined for ${pay.id}.',
+                                            isError: true,
+                                          );
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.red,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Decline',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -621,5 +712,113 @@ extension _AdminPayments on _AdminDashboardState {
         ],
       ),
     );
+  }
+
+  Future<void> _handleIssueRefund(
+    BuildContext context,
+    OrderModel pay,
+    OrderProvider orderProvider,
+  ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Issue Refund for ${pay.id}'),
+        content: Text(
+          'Attempt automatic Xendit refund for ₱${pay.totalAmount.toStringAsFixed(2)} (${pay.customerName})?\n\nIf Xendit E-Wallet auto-refund is unavailable, you can enter a manual GCash reference number.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF7C3AED),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Proceed'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    final result = await PaymentService.issueXenditRefund(pay.id);
+    if (!mounted) return;
+
+    if (result.refunded) {
+      await orderProvider.fetchSupabaseOrders(silent: false);
+      if (!mounted) return;
+      Helpers.showSnackBar(
+        context,
+        'Refunded ${pay.id} automatically via Xendit${result.refundId != null ? ' (${result.refundId})' : ''}.',
+      );
+      return;
+    }
+
+    // Manual GCash reference fallback
+    final refController = TextEditingController();
+    final manualConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Manual GCash Refund Fallback'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (result.message.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  result.message,
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
+            Text(
+              'Send ₱${pay.totalAmount.toStringAsFixed(2)} to ${pay.customerName} (${pay.customerPhone}) via GCash/Xendit Dashboard, then enter the reference number below:',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: refController,
+              decoration: const InputDecoration(
+                labelText: 'GCash / Xendit Refund Reference #',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF7C3AED),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Mark Refunded'),
+          ),
+        ],
+      ),
+    );
+    final refText = refController.text.trim();
+    refController.dispose();
+
+    if (manualConfirmed == true && mounted) {
+      await orderProvider.markOrderRefunded(
+        pay.id,
+        referenceNote: refText.isEmpty ? 'Manual GCash Refund' : refText,
+      );
+      if (!mounted) return;
+      Helpers.showSnackBar(
+        context,
+        'Order ${pay.id} marked as Refunded.',
+      );
+    }
   }
 }

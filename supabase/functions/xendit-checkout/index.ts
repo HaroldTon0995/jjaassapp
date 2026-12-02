@@ -22,14 +22,22 @@ function getAuthHeader(secretKey: string): string {
   return "Basic " + btoa(`${secretKey}:`);
 }
 
-async function markOrderPaidServerSide(supabaseUrl: string, orderId: string) {
+async function markOrderPaidServerSide(
+  supabaseUrl: string,
+  orderId: string,
+  identifier?: string
+) {
   const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
   if (!serviceKey || !supabaseUrl || !orderId) return;
   try {
     const adminClient = createClient(supabaseUrl, serviceKey);
+    const updatePayload: Record<string, unknown> = { paymentStatus: "Paid" };
+    if (identifier && identifier.trim().length > 0) {
+      updatePayload.txnId = identifier.trim();
+    }
     await adminClient
       .from("orders")
-      .update({ paymentStatus: "Paid" })
+      .update(updatePayload)
       .eq("id", orderId);
   } catch (err) {
     console.error("markOrderPaidServerSide error:", String(err));
@@ -196,7 +204,7 @@ serve(async (req: Request) => {
           const json = await res.json();
           const paid = String(json?.status ?? "").toUpperCase() === "SUCCEEDED";
           if (paid && orderId) {
-            await markOrderPaidServerSide(supabaseUrl, orderId);
+            await markOrderPaidServerSide(supabaseUrl, orderId, identifier);
           }
           return jsonResponse({ paid });
         }
@@ -218,7 +226,7 @@ serve(async (req: Request) => {
           const status = String(json?.status ?? "").toUpperCase();
           const paid = status === "PAID" || status === "SETTLED";
           if (paid && orderId) {
-            await markOrderPaidServerSide(supabaseUrl, orderId);
+            await markOrderPaidServerSide(supabaseUrl, orderId, identifier);
           }
           return jsonResponse({ paid });
         }
@@ -226,6 +234,88 @@ serve(async (req: Request) => {
       }
 
       return jsonResponse({ paid: false });
+    }
+
+    if (action === "refund") {
+      const orderId = String(payload.orderId ?? "").trim();
+      if (!orderId) {
+        return jsonResponse({ error: "Missing orderId" }, 400);
+      }
+
+      const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+      if (!serviceKey) {
+        return jsonResponse({ error: "Missing SUPABASE_SERVICE_ROLE_KEY" }, 500);
+      }
+
+      const adminClient = createClient(supabaseUrl, serviceKey);
+      const { data: profile } = await adminClient
+        .from("profiles")
+        .select("role")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+
+      if (String(profile?.role ?? "").toLowerCase() !== "admin") {
+        return jsonResponse({ error: "Forbidden: admin role required" }, 403);
+      }
+
+      const { data: orderRow, error: orderErr } = await adminClient
+        .from("orders")
+        .select('id, "txnId", "totalAmount", "paymentStatus", "orderStatus"')
+        .eq("id", orderId)
+        .maybeSingle();
+
+      if (orderErr || !orderRow) {
+        return jsonResponse({ error: "Order not found" }, 404);
+      }
+
+      const txnId = String(orderRow.txnId ?? "").trim();
+      const amount = Number(orderRow.totalAmount ?? 0);
+
+      if (!txnId.startsWith("ewc:")) {
+        return jsonResponse({
+          refunded: false,
+          fallbackRequired: true,
+          reason:
+            "Order does not have a Xendit E-Wallet charge ID (ewc:). Issue refund manually via GCash/Xendit Dashboard.",
+        });
+      }
+
+      const chargeId = txnId.slice(4);
+      const refundRes = await fetch(
+        `https://api.xendit.co/ewallets/charges/${encodeURIComponent(chargeId)}/refunds`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: getAuthHeader(secretKey),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            amount: Math.max(1, Math.round(amount)),
+            reason: "REQUESTED_BY_CUSTOMER",
+          }),
+        }
+      );
+
+      if (refundRes.ok) {
+        const refundJson = await refundRes.json();
+        await adminClient
+          .from("orders")
+          .update({ paymentStatus: "Refunded" })
+          .eq("id", orderId);
+        return jsonResponse({
+          refunded: true,
+          method: "xendit",
+          refundId: refundJson?.id ?? null,
+        });
+      }
+
+      const errText = await refundRes.text();
+      console.error("Xendit refund error:", refundRes.status, errText);
+      return jsonResponse({
+        refunded: false,
+        fallbackRequired: true,
+        reason: `Xendit refund returned HTTP ${refundRes.status}. Use manual GCash transfer fallback.`,
+      });
     }
 
     return jsonResponse({ error: "Unknown action" }, 400);

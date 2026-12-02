@@ -12,7 +12,12 @@ extension _AdminReports on _AdminDashboardState {
           o.waterType.toLowerCase().contains('gallon collection')) {
         return false;
       }
-      // Only count completed or paid orders as income
+      // Only count active/completed paid orders as income (exclude cancelled & refunded)
+      if (o.orderStatus == OrderStatus.cancelled ||
+          o.paymentStatus == 'Refunded' ||
+          o.paymentStatus == 'Refund Pending') {
+        return false;
+      }
       if (o.orderStatus != OrderStatus.completed && o.paymentStatus != 'Paid') {
         return false;
       }

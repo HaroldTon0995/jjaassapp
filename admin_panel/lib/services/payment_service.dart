@@ -140,4 +140,57 @@ class PaymentService {
     }
     return 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${Uri.encodeComponent(redirectUrl)}';
   }
+
+  /// Calls the secure Supabase Edge Function to refund a Xendit E-Wallet charge.
+  /// Returns a [XenditRefundResult] indicating whether Xendit succeeded or
+  /// manual GCash fallback is required.
+  static Future<XenditRefundResult> issueXenditRefund(String orderId) async {
+    if (!AppConstants.isSupabaseConfigured) {
+      return const XenditRefundResult(
+        refunded: false,
+        fallbackRequired: true,
+        message: 'Supabase is not configured. Use manual GCash transfer.',
+      );
+    }
+    try {
+      final fnRes = await Supabase.instance.client.functions.invoke(
+        'xendit-checkout',
+        body: {'action': 'refund', 'orderId': orderId},
+      );
+      final data = fnRes.data;
+      if (data is Map) {
+        final refunded = data['refunded'] == true;
+        final fallback = data['fallbackRequired'] == true;
+        final reason =
+            (data['reason'] ?? data['error'] ?? '').toString().trim();
+        return XenditRefundResult(
+          refunded: refunded,
+          fallbackRequired: fallback,
+          refundId: data['refundId']?.toString(),
+          message: reason,
+        );
+      }
+    } catch (e) {
+      debugPrint('Xendit Edge Function refund failed: $e');
+    }
+    return const XenditRefundResult(
+      refunded: false,
+      fallbackRequired: true,
+      message: 'Could not reach Xendit refund API. Use manual GCash fallback.',
+    );
+  }
+}
+
+class XenditRefundResult {
+  final bool refunded;
+  final bool fallbackRequired;
+  final String? refundId;
+  final String message;
+
+  const XenditRefundResult({
+    required this.refunded,
+    required this.fallbackRequired,
+    this.refundId,
+    this.message = '',
+  });
 }

@@ -1941,6 +1941,53 @@ class OrderProvider extends ChangeNotifier {
     return true;
   }
 
+  Future<bool> requestCustomerRefund({
+    required String orderId,
+    String? reason,
+  }) async {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index == -1) return false;
+
+    final order = _orders[index];
+    if (order.orderStatus != OrderStatus.cancelled ||
+        order.paymentStatus != 'Paid') {
+      return false;
+    }
+
+    order.paymentStatus = 'Refund Pending';
+
+    if (_isSupabaseConfigured) {
+      try {
+        final client = Supabase.instance.client;
+        final updateMap = <String, dynamic>{
+          'paymentStatus': 'Refund Pending',
+        };
+        if (reason != null && reason.trim().isNotEmpty) {
+          final existingNote = order.deliveryNote;
+          updateMap['deliveryNote'] =
+              (existingNote != null && existingNote.isNotEmpty)
+                  ? '$existingNote | Refund Requested: ${reason.trim()}'
+                  : 'Refund Requested: ${reason.trim()}';
+        }
+        try {
+          await client.from('orders').update(updateMap).eq('id', orderId);
+        } catch (_) {
+          await client
+              .from('orders')
+              .update({'paymentStatus': 'Refund Pending'})
+              .eq('id', orderId);
+        }
+        await fetchSupabaseOrders(silent: true);
+      } catch (e) {
+        debugPrint('Supabase request refund error: $e');
+        return false;
+      }
+    }
+
+    notifyListeners();
+    return true;
+  }
+
   // Driver Actions
 
   Future<bool> acceptJob({

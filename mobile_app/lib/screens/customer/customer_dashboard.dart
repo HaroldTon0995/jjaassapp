@@ -991,6 +991,76 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
     }
   }
 
+  Future<void> _showRequestRefundDialog(OrderModel order) async {
+    final noteController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Request Money Refund',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Order ${order.id} (₱${order.totalAmount.toStringAsFixed(2)}) was paid via ${order.paymentMethod}. Send a refund request to Admin?',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteController,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'GCash number / note (optional)',
+                hintText: 'e.g. 09XX XXX XXXX or reason',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD97706),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Submit Refund Request'),
+          ),
+        ],
+      ),
+    );
+    final noteText = noteController.text.trim();
+    noteController.dispose();
+
+    if (confirmed != true || !mounted) return;
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final ok = await orderProvider.requestCustomerRefund(
+      orderId: order.id,
+      reason: noteText.isEmpty ? null : noteText,
+    );
+    if (!mounted) return;
+    if (ok) {
+      Helpers.showSnackBar(
+        context,
+        'Refund request sent for ${order.id}. Admin will process your refund.',
+      );
+    } else {
+      Helpers.showSnackBar(
+        context,
+        'Could not submit refund request. Please try again or contact Live Chat.',
+        isError: true,
+      );
+    }
+  }
+
   void _sendSupportMessage(String text) async {
     if (text.trim().isEmpty) return;
     if (_isChatLoading) return; // Prevent multiple requests at once
@@ -5043,6 +5113,77 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (isCancelled && order.paymentStatus == 'Paid') ...[
+                  InkWell(
+                    onTap: () => _showRequestRefundDialog(order),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFFCD34D)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.currency_exchange_rounded,
+                              size: 11, color: Color(0xFFD97706)),
+                          SizedBox(width: 3),
+                          Text(
+                            'Request Refund',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (isCancelled &&
+                    (order.paymentStatus == 'Refund Pending' ||
+                        order.paymentStatus == 'Refunded' ||
+                        order.paymentStatus == 'Refund Declined')) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: order.paymentStatus == 'Refunded'
+                          ? const Color(0xFFECFDF5)
+                          : (order.paymentStatus == 'Refund Declined'
+                              ? const Color(0xFFFEF2F2)
+                              : const Color(0xFFFFFBEB)),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: order.paymentStatus == 'Refunded'
+                            ? const Color(0xFF6EE7B7)
+                            : (order.paymentStatus == 'Refund Declined'
+                                ? const Color(0xFFFCA5A5)
+                                : const Color(0xFFFCD34D)),
+                      ),
+                    ),
+                    child: Text(
+                      order.paymentStatus,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: order.paymentStatus == 'Refunded'
+                            ? const Color(0xFF059669)
+                            : (order.paymentStatus == 'Refund Declined'
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFFD97706)),
                       ),
                     ),
                   ),

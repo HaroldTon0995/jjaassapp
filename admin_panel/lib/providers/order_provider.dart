@@ -2037,6 +2037,88 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> markOrderRefunded(
+    String orderId, {
+    String? referenceNote,
+  }) async {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    String? updatedNote;
+    if (index != -1) {
+      _orders[index].paymentStatus = 'Refunded';
+      if (referenceNote != null && referenceNote.trim().isNotEmpty) {
+        final existing = _orders[index].deliveryNote;
+        updatedNote = (existing != null && existing.isNotEmpty)
+            ? '$existing | Refund Ref: ${referenceNote.trim()}'
+            : 'Refund Ref: ${referenceNote.trim()}';
+      }
+      notifyListeners();
+    }
+
+    if (_isSupabaseConfigured) {
+      try {
+        final client = Supabase.instance.client;
+        final payload = <String, dynamic>{'paymentStatus': 'Refunded'};
+        if (updatedNote != null) {
+          payload['deliveryNote'] = updatedNote;
+        }
+        try {
+          await client.from('orders').update(payload).eq('id', orderId);
+        } catch (_) {
+          await client
+              .from('orders')
+              .update({'paymentStatus': 'Refunded'})
+              .eq('id', orderId);
+        }
+        await fetchSupabaseOrders(silent: false);
+      } catch (e) {
+        debugPrint('Supabase mark order refunded error: $e');
+      }
+    }
+
+    notifyListeners();
+  }
+
+  Future<void> declineOrderRefund(
+    String orderId, {
+    String? reason,
+  }) async {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    String? updatedNote;
+    if (index != -1) {
+      _orders[index].paymentStatus = 'Refund Declined';
+      if (reason != null && reason.trim().isNotEmpty) {
+        final existing = _orders[index].deliveryNote;
+        updatedNote = (existing != null && existing.isNotEmpty)
+            ? '$existing | Refund Declined: ${reason.trim()}'
+            : 'Refund Declined: ${reason.trim()}';
+      }
+      notifyListeners();
+    }
+
+    if (_isSupabaseConfigured) {
+      try {
+        final client = Supabase.instance.client;
+        final payload = <String, dynamic>{'paymentStatus': 'Refund Declined'};
+        if (updatedNote != null) {
+          payload['deliveryNote'] = updatedNote;
+        }
+        try {
+          await client.from('orders').update(payload).eq('id', orderId);
+        } catch (_) {
+          await client
+              .from('orders')
+              .update({'paymentStatus': 'Refund Declined'})
+              .eq('id', orderId);
+        }
+        await fetchSupabaseOrders(silent: false);
+      } catch (e) {
+        debugPrint('Supabase decline order refund error: $e');
+      }
+    }
+
+    notifyListeners();
+  }
+
   Future<void> assignDriver({
     required String orderId,
     required String driverId,
