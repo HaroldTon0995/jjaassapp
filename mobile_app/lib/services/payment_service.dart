@@ -40,10 +40,10 @@ class PaymentService {
   }) async {
     final successUrl = kIsWeb
         ? Uri.base.origin
-        : 'io.supabase.jjaassapp://payment-success?order_id=$orderId';
+        : 'https://jjaassapp.vercel.app/?payment=success&order_id=$orderId';
     final cancelUrl = kIsWeb
         ? Uri.base.origin
-        : 'io.supabase.jjaassapp://payment-cancel?order_id=$orderId';
+        : 'https://jjaassapp.vercel.app/?payment=cancel&order_id=$orderId';
 
     if (!AppConstants.isSupabaseConfigured) {
       throw Exception(

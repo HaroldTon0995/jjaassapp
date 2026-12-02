@@ -22,25 +22,52 @@ function getAuthHeader(secretKey: string): string {
   return "Basic " + btoa(`${secretKey}:`);
 }
 
+async function saveOrderTxnIdServerSide(
+  supabaseUrl: string,
+  orderId: string,
+  identifier: string
+) {
+  const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+  if (!serviceKey || !supabaseUrl || !orderId || !identifier) return;
+  try {
+    const adminClient = createClient(supabaseUrl, serviceKey);
+    const { error } = await adminClient
+      .from("orders")
+      .update({ txnId: identifier.trim() })
+      .eq("id", orderId);
+    if (error) {
+      console.error("saveOrderTxnIdServerSide error:", error.message);
+    }
+  } catch (err) {
+    console.error("saveOrderTxnIdServerSide exception:", String(err));
+  }
+}
+
 async function markOrderPaidServerSide(
   supabaseUrl: string,
   orderId: string,
   identifier?: string
-) {
+): Promise<boolean> {
   const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
-  if (!serviceKey || !supabaseUrl || !orderId) return;
+  if (!serviceKey || !supabaseUrl || !orderId) return false;
   try {
     const adminClient = createClient(supabaseUrl, serviceKey);
     const updatePayload: Record<string, unknown> = { paymentStatus: "Paid" };
     if (identifier && identifier.trim().length > 0) {
       updatePayload.txnId = identifier.trim();
     }
-    await adminClient
+    const { error } = await adminClient
       .from("orders")
       .update(updatePayload)
       .eq("id", orderId);
+    if (error) {
+      console.error("markOrderPaidServerSide error:", error.message);
+      return false;
+    }
+    return true;
   } catch (err) {
-    console.error("markOrderPaidServerSide error:", String(err));
+    console.error("markOrderPaidServerSide exception:", String(err));
+    return false;
   }
 }
 
@@ -124,9 +151,11 @@ serve(async (req: Request) => {
           );
           const status = String(ewJson?.status ?? "PENDING");
           if (chargeId && checkoutUrl) {
+            const intentId = `ewc:${chargeId}`;
+            await saveOrderTxnIdServerSide(supabaseUrl, orderId, intentId);
             return jsonResponse({
               order_id: orderId,
-              payment_intent_id: `ewc:${chargeId}`,
+              payment_intent_id: intentId,
               redirect_url: checkoutUrl,
               status,
             });
@@ -168,9 +197,11 @@ serve(async (req: Request) => {
         const invoiceUrl = String(invJson?.invoice_url ?? "");
         const status = String(invJson?.status ?? "PENDING");
         if (invoiceId && invoiceUrl) {
+          const intentId = `inv:${invoiceId}`;
+          await saveOrderTxnIdServerSide(supabaseUrl, orderId, intentId);
           return jsonResponse({
             order_id: orderId,
-            payment_intent_id: `inv:${invoiceId}`,
+            payment_intent_id: intentId,
             redirect_url: invoiceUrl,
             status,
           });
@@ -270,17 +301,45 @@ serve(async (req: Request) => {
 
       const txnId = String(orderRow.txnId ?? "").trim();
       const amount = Number(orderRow.totalAmount ?? 0);
+      let chargeId = txnId.startsWith("ewc:") ? txnId.slice(4) : "";
+      let xenditDashboardUrl = "https://dashboard.xendit.co/transactions";
 
-      if (!txnId.startsWith("ewc:")) {
+      // If paid via Invoice (inv:...), check invoice details for an underlying e-wallet charge ID
+      if (!chargeId && txnId.startsWith("inv:")) {
+        const invoiceId = txnId.slice(4);
+        xenditDashboardUrl = `https://dashboard.xendit.co/invoices/${encodeURIComponent(invoiceId)}`;
+        try {
+          const invRes = await fetch(
+            `https://api.xendit.co/v2/invoices/${encodeURIComponent(invoiceId)}`,
+            { headers: { Authorization: getAuthHeader(secretKey) } }
+          );
+          if (invRes.ok) {
+            const invJson = await invRes.json();
+            const candidate = String(
+              invJson?.ewallet_charge_id ??
+                invJson?.payment_id ??
+                invJson?.payments?.[0]?.payment_id ??
+                ""
+            ).trim();
+            if (candidate.startsWith("ewc_")) {
+              chargeId = candidate;
+            }
+          }
+        } catch (invEx) {
+          console.error("Xendit invoice lookup for refund failed:", String(invEx));
+        }
+      }
+
+      if (!chargeId) {
         return jsonResponse({
           refunded: false,
           fallbackRequired: true,
+          xenditDashboardUrl,
           reason:
-            "Order does not have a Xendit E-Wallet charge ID (ewc:). Issue refund manually via GCash/Xendit Dashboard.",
+            "This order does not have a direct Xendit E-Wallet charge ID (ewc:). Open Xendit Dashboard to issue the refund manually.",
         });
       }
 
-      const chargeId = txnId.slice(4);
       const refundRes = await fetch(
         `https://api.xendit.co/ewallets/charges/${encodeURIComponent(chargeId)}/refunds`,
         {
@@ -314,7 +373,8 @@ serve(async (req: Request) => {
       return jsonResponse({
         refunded: false,
         fallbackRequired: true,
-        reason: `Xendit refund returned HTTP ${refundRes.status}. Use manual GCash transfer fallback.`,
+        xenditDashboardUrl: `https://dashboard.xendit.co/ewallets/charges/${encodeURIComponent(chargeId)}`,
+        reason: `Xendit refund returned HTTP ${refundRes.status}. Open Xendit Dashboard or issue manual GCash refund.`,
       });
     }
 

@@ -79,18 +79,39 @@ class GCashPaymentModal extends StatefulWidget {
     );
 
     PaymentResponse? response;
+    bool alreadyPaid = false;
     try {
-      response = await paymentService.initiateGCashPayment(
-        orderId: order.id,
-        amount: order.totalAmount,
-        role: role,
-      );
+      if (order.txnId.startsWith('ewc:') || order.txnId.startsWith('inv:')) {
+        alreadyPaid = await paymentService.checkPaymentStatus(
+          order.txnId,
+          orderId: order.id,
+        );
+      }
+      if (!alreadyPaid) {
+        response = await paymentService.initiateGCashPayment(
+          orderId: order.id,
+          amount: order.totalAmount,
+          role: role,
+        );
+      }
     } catch (e) {
       debugPrint('Failed to initiate GCash payment: $e');
     }
 
     if (!context.mounted) return;
     Navigator.of(context, rootNavigator: true).pop(); // Dismiss loading
+
+    if (alreadyPaid) {
+      await Provider.of<OrderProvider>(context, listen: false)
+          .fetchSupabaseOrders(silent: false);
+      if (!context.mounted) return;
+      Helpers.showSnackBar(
+        context,
+        'GCash payment confirmed for ${order.id}!',
+      );
+      onPaymentSuccess?.call();
+      return;
+    }
 
     if (response == null) {
       Helpers.showSnackBar(
@@ -209,6 +230,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
       final launched = await launchUrl(
         uri,
         mode: LaunchMode.externalApplication,
+        webOnlyWindowName: '_blank',
       );
       if (!launched && mounted) {
         Helpers.showSnackBar(
@@ -291,7 +313,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
     });
 
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
-    await orderProvider.markOrderAsPaid(widget.order.id);
+    await orderProvider.fetchSupabaseOrders(silent: false);
   }
 
   @override

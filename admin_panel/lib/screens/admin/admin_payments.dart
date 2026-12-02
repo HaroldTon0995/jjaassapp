@@ -295,82 +295,70 @@ extension _AdminPayments on _AdminDashboardState {
           ),
           const SizedBox(height: 18),
 
-          // Search and Filter Bar
-          Row(
+          // Search Bar above Category Filter Chips
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                flex: 2,
-                child: Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: TextField(
-                    controller: _paymentsSearchController,
-                    textAlignVertical: TextAlignVertical.center,
-                    onChanged: (_) => setState(() {}),
-                    style: TextStyle(fontSize: 12, color: titleColor),
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      hintText: 'Search by Txn Ref, Order #, or Customer...',
-                      hintStyle: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF64748B),
-                      ),
-                      prefixIcon: Icon(Icons.search, size: 18),
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 12,
-                      ),
+              Container(
+                height: 40,
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: borderColor),
+                ),
+                child: TextField(
+                  controller: _paymentsSearchController,
+                  textAlignVertical: TextAlignVertical.center,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(fontSize: 12, color: titleColor),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    hintText: 'Search by Txn Ref, Order #, or Customer...',
+                    hintStyle: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
+                    prefixIcon: Icon(Icons.search, size: 18),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 12,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 3,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children:
-                        [
-                          'All',
-                          'GCash',
-                          'Cash on Delivery',
-                          'Paid',
-                          'Pending',
-                          'Refund Pending',
-                          'Refunded',
-                        ].map((filter) {
-                          final isSel = _paymentsFilter == filter;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: ChoiceChip(
-                              label: Text(filter),
-                              selected: isSel,
-                              selectedColor: AppTheme.primaryColor,
-                              labelStyle: TextStyle(
-                                color: isSel
-                                    ? Colors.white
-                                    : (isDark
-                                          ? Colors.white70
-                                          : Colors.black87),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                              ),
-                              onSelected: (val) {
-                                setState(() {
-                                  _paymentsFilter = filter;
-                                });
-                              },
-                            ),
-                          );
-                        }).toList(),
-                  ),
-                ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  'All',
+                  'GCash',
+                  'Cash on Delivery',
+                  'Paid',
+                  'Pending',
+                  'Refund Pending',
+                  'Refunded',
+                ].map((filter) {
+                  final isSel = _paymentsFilter == filter;
+                  return ChoiceChip(
+                    label: Text(filter),
+                    selected: isSel,
+                    selectedColor: AppTheme.primaryColor,
+                    labelStyle: TextStyle(
+                      color: isSel
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : Colors.black87),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                    onSelected: (val) {
+                      setState(() {
+                        _paymentsFilter = filter;
+                      });
+                    },
+                  );
+                }).toList(),
               ),
             ],
           ),
@@ -637,7 +625,6 @@ extension _AdminPayments on _AdminDashboardState {
                                       const SizedBox(width: 6),
                                       InkWell(
                                         onTap: () => _handleIssueRefund(
-                                          context,
                                           pay,
                                           orderProvider,
                                         ),
@@ -715,7 +702,6 @@ extension _AdminPayments on _AdminDashboardState {
   }
 
   Future<void> _handleIssueRefund(
-    BuildContext context,
     OrderModel pay,
     OrderProvider orderProvider,
   ) async {
@@ -744,8 +730,33 @@ extension _AdminPayments on _AdminDashboardState {
     );
     if (confirm != true || !mounted) return;
 
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+                SizedBox(width: 14),
+                Text('Connecting to Xendit...'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
     final result = await PaymentService.issueXenditRefund(pay.id);
     if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
 
     if (result.refunded) {
       await orderProvider.fetchSupabaseOrders(silent: false);
@@ -757,12 +768,14 @@ extension _AdminPayments on _AdminDashboardState {
       return;
     }
 
-    // Manual GCash reference fallback
+    // Manual GCash / Xendit Dashboard fallback
     final refController = TextEditingController();
+    final xenditUrl =
+        result.xenditUrl ?? 'https://dashboard.xendit.co/transactions';
     final manualConfirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Manual GCash Refund Fallback'),
+        title: const Text('Xendit / GCash Refund'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -776,8 +789,20 @@ extension _AdminPayments on _AdminDashboardState {
                 ),
               ),
             Text(
-              'Send ₱${pay.totalAmount.toStringAsFixed(2)} to ${pay.customerName} (${pay.customerPhone}) via GCash/Xendit Dashboard, then enter the reference number below:',
+              'Send ₱${pay.totalAmount.toStringAsFixed(2)} to ${pay.customerName} (${pay.customerPhone}) via Xendit Dashboard or GCash, then enter the reference number below:',
               style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () async {
+                await launchUrl(
+                  Uri.parse(xenditUrl),
+                  mode: LaunchMode.externalApplication,
+                  webOnlyWindowName: '_blank',
+                );
+              },
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: const Text('Open Xendit Dashboard'),
             ),
             const SizedBox(height: 12),
             TextField(

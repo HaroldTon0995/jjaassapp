@@ -167,6 +167,7 @@ class PaymentService {
           refunded: refunded,
           fallbackRequired: fallback,
           refundId: data['refundId']?.toString(),
+          xenditUrl: data['xenditDashboardUrl']?.toString(),
           message: reason,
         );
       }
@@ -176,6 +177,7 @@ class PaymentService {
     return const XenditRefundResult(
       refunded: false,
       fallbackRequired: true,
+      xenditUrl: 'https://dashboard.xendit.co/transactions',
       message: 'Could not reach Xendit refund API. Use manual GCash fallback.',
     );
   }
@@ -185,12 +187,14 @@ class XenditRefundResult {
   final bool refunded;
   final bool fallbackRequired;
   final String? refundId;
+  final String? xenditUrl;
   final String message;
 
   const XenditRefundResult({
     required this.refunded,
     required this.fallbackRequired,
     this.refundId,
+    this.xenditUrl,
     this.message = '',
   });
 }

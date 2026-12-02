@@ -991,6 +991,30 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
     }
   }
 
+  Future<void> _verifyPendingGcash(OrderModel order) async {
+    Helpers.showSnackBar(context, 'Checking GCash payment status...');
+    final paid = await _paymentService.checkPaymentStatus(
+      order.txnId,
+      orderId: order.id,
+    );
+    if (!mounted) return;
+    if (paid) {
+      await Provider.of<OrderProvider>(context, listen: false)
+          .fetchSupabaseOrders(silent: false);
+      if (!mounted) return;
+      Helpers.showSnackBar(
+        context,
+        'GCash payment confirmed for ${order.id}!',
+      );
+    } else {
+      Helpers.showSnackBar(
+        context,
+        'Payment not confirmed on Xendit yet. Complete payment in GCash and try again.',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _showRequestRefundDialog(OrderModel order) async {
     final noteController = TextEditingController();
     final confirmed = await showDialog<bool>(
@@ -5051,6 +5075,39 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
                 if (order.paymentStatus == 'Pending' &&
                     order.paymentMethod == 'GCash' &&
                     !isCancelled) ...[
+                  if (order.txnId.startsWith('ewc:') ||
+                      order.txnId.startsWith('inv:'))
+                    InkWell(
+                      onTap: () => _verifyPendingGcash(order),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFF6EE7B7)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.verified_outlined,
+                                size: 11, color: Color(0xFF059669)),
+                            SizedBox(width: 3),
+                            Text(
+                              'Verify GCash',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF059669),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   InkWell(
                     onTap: () => _showGcashPaymentDialog(order, isDark),
                     borderRadius: BorderRadius.circular(6),
@@ -5587,15 +5644,15 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
             ),
           ],
           const SizedBox(height: 14),
-          if (activeDelivery != null) ...[
-            _buildActiveDeliveryTracker(activeDelivery, isDark),
-            const SizedBox(height: 14),
-          ],
           Expanded(
-            child: myOrders.isEmpty
+            child: myOrders.isEmpty && activeDelivery == null
                 ? const Center(child: Text('No orders yet.'))
                 : ListView(
                     children: [
+                      if (activeDelivery != null) ...[
+                        _buildActiveDeliveryTracker(activeDelivery, isDark),
+                        const SizedBox(height: 14),
+                      ],
                       // Division 1: Active & In-Progress Orders
                       if (activeOrders.isNotEmpty) ...[
                         _buildDivisionHeader(
@@ -5711,7 +5768,7 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -5727,102 +5784,116 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
           ),
         ],
       ),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.08),
-          child: Icon(Icons.payment_rounded, color: color),
-        ),
-        title: Text(
-          tx.txnId,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
-            fontSize: 14.5,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withValues(alpha: 0.08),
+            child: Icon(Icons.payment_rounded, color: color),
           ),
-        ),
-        subtitle: Text(
-          'Order: ${tx.id} • ${tx.paymentMethod}\nDate: ${tx.createdAt.toString().split('.')[0]}',
-          style: const TextStyle(
-            color: Color(0xFF475569),
-            fontSize: 12,
-            height: 1.4,
-          ),
-        ),
-        isThreeLine: true,
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              tx.formattedTotal,
-              style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
-                color: Color(0xFF0F172A),
-              ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tx.txnId,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                    fontSize: 14.5,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Order: ${tx.id} • ${tx.paymentMethod}\nDate: ${tx.createdAt.toString().split('.')[0]}',
+                  style: const TextStyle(
+                    color: Color(0xFF475569),
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
-            if (tx.paymentStatus == 'Pending' && tx.paymentMethod == 'GCash') ...[
-              const SizedBox(height: 4),
-              InkWell(
-                onTap: () => _showGcashPaymentDialog(tx, isDark),
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF007DFE),
-                        Color(0xFF0056B3),
-                      ],
+          ),
+          const SizedBox(width: 10),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                tx.formattedTotal,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              if (tx.paymentStatus == 'Pending' &&
+                  tx.paymentMethod == 'GCash') ...[
+                const SizedBox(height: 4),
+                InkWell(
+                  onTap: () => _showGcashPaymentDialog(tx, isDark),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
                     ),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.bolt_rounded,
-                        size: 10,
-                        color: Colors.white,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFF007DFE),
+                          Color(0xFF0056B3),
+                        ],
                       ),
-                      SizedBox(width: 2),
-                      Text(
-                        '⚡ Pay GCash',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.bolt_rounded,
+                          size: 10,
                           color: Colors.white,
                         ),
-                      ),
-                    ],
+                        SizedBox(width: 2),
+                        Text(
+                          '⚡ Pay GCash',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  tx.paymentStatus,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                tx.paymentStatus,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
