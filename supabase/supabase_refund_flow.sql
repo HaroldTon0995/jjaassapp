@@ -71,14 +71,18 @@ BEGIN
       AND NEW."paymentStatus" = 'Refund Pending'
     );
 
-    IF NOT allow_refund_request THEN
-      NEW."paymentStatus" := OLD."paymentStatus";
-    END IF;
-
     IF NEW."orderStatus" IS DISTINCT FROM OLD."orderStatus" THEN
       IF NOT (OLD."orderStatus" = 'pending' AND NEW."orderStatus" = 'cancelled') THEN
         RAISE EXCEPTION 'Customers can only cancel pending orders';
       END IF;
+      -- Automatically move Paid orders to Refund Pending when cancelled by customer
+      IF OLD."paymentStatus" = 'Paid' THEN
+        NEW."paymentStatus" := 'Refund Pending';
+      ELSE
+        NEW."paymentStatus" := OLD."paymentStatus";
+      END IF;
+    ELSIF NOT allow_refund_request THEN
+      NEW."paymentStatus" := OLD."paymentStatus";
     END IF;
 
     RETURN NEW;

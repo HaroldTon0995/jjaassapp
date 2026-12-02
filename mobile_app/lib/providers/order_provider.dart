@@ -1908,7 +1908,11 @@ class OrderProvider extends ChangeNotifier {
       refilledChange: order.quantity,
     );
 
+    final bool wasPaid = order.paymentStatus == 'Paid';
     order.orderStatus = OrderStatus.cancelled;
+    if (wasPaid) {
+      order.paymentStatus = 'Refund Pending';
+    }
 
     if (_isSupabaseConfigured) {
       try {

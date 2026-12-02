@@ -38,10 +38,12 @@ class CustomerDashboard extends StatefulWidget {
   State<CustomerDashboard> createState() => _CustomerDashboardState();
 }
 
-class _CustomerDashboardState extends State<CustomerDashboard> {
+class _CustomerDashboardState extends State<CustomerDashboard>
+    with WidgetsBindingObserver {
   final ApiService _apiService = ApiService();
   final PaymentService _paymentService = PaymentService();
   bool _isLoading = true;
+  bool _isVerifyingPendingGcash = false;
   int _selectedTab = 0;
   int _activeSidebarMenu = 0;
 
@@ -142,6 +144,7 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     ChatService.instance.init();
     DeliveryIssueService.instance.init();
     CompliancePermitService.instance.loadPermits();
@@ -359,7 +362,52 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _autoVerifyPendingGcashOrders();
+    }
+  }
+
+  Future<void> _autoVerifyPendingGcashOrders() async {
+    if (_isVerifyingPendingGcash || !mounted) return;
+    _isVerifyingPendingGcash = true;
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+      final userId = auth.currentUser?.id ?? '';
+      final candidates = orderProvider
+          .getCustomerOrders(userId)
+          .where(
+            (o) =>
+                o.paymentStatus == 'Pending' &&
+                o.paymentMethod == 'GCash' &&
+                o.orderStatus != OrderStatus.cancelled &&
+                (o.txnId.startsWith('ewc:') || o.txnId.startsWith('inv:')),
+          )
+          .toList();
+      if (candidates.isEmpty) return;
+
+      var anyPaid = false;
+      for (final order in candidates) {
+        final paid = await _paymentService.checkPaymentStatus(
+          order.txnId,
+          orderId: order.id,
+        );
+        if (paid) anyPaid = true;
+      }
+      if (anyPaid && mounted) {
+        await orderProvider.fetchSupabaseOrders(silent: false);
+      }
+    } catch (e) {
+      debugPrint('Auto-verify GCash error: $e');
+    } finally {
+      _isVerifyingPendingGcash = false;
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     DeliveryIssueService.instance.removeListener(_onDeliveryIssuesChanged);
     _orderAddressController.dispose();
     _deliveryNoteController.dispose();
@@ -428,7 +476,9 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
       await Future.wait([
         _apiService.getCustomerDashboardData(),
         orderProvider.fetchSupabaseInventory(silent: true),
+        orderProvider.fetchSupabaseOrders(silent: true),
       ]);
+      await _autoVerifyPendingGcashOrders();
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -964,6 +1014,7 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
 
     if (action == null || !mounted) return;
 
+    final bool wasPaid = order.paymentStatus == 'Paid';
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
     final success = await orderProvider.cancelCustomerOrder(
       orderId: order.id,
@@ -974,7 +1025,9 @@ class _CustomerDashboardState extends State<CustomerDashboard> {
     if (success) {
       Helpers.showSnackBar(
         context,
-        'Order ${order.id} has been cancelled ($selectedReason).',
+        wasPaid
+            ? 'Order ${order.id} cancelled. Refund request sent to Admin.'
+            : 'Order ${order.id} has been cancelled ($selectedReason).',
       );
       if (action == 'reorder') {
         setState(() {
