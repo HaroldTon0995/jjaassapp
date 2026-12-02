@@ -57,7 +57,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
   final PaymentService _paymentService = PaymentService();
   bool _isLoading = true;
   bool _isActionLoading = false;
-  bool _developerDiagnosticMode = false;
   int _selectedSettingsPage = 0;
   List<UserModel> _allUsers = [];
   List<UserModel> _filteredUsers = [];
