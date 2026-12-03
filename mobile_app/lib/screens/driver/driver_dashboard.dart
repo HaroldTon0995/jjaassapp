@@ -18,6 +18,7 @@ import '../../widgets/app_download_qr_card.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../widgets/profile_avatar_widgets.dart';
+import '../../widgets/draggable_chat_fab.dart';
 import 'driver_styles.dart';
 
 class DriverDashboard extends StatefulWidget {
@@ -351,7 +352,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     final user = auth.currentUser;
 
     try {
-      final response = await AiSupportService.getChatResponse(
+      final res = await AiSupportService.getChatResponseWithEscalation(
         query: userQuery,
         isDriver: true,
         isAdmin: false,
@@ -360,18 +361,45 @@ class _DriverDashboardState extends State<DriverDashboard> {
         orderProvider: orderProvider,
       );
 
+      if (res.shouldEscalateToAdmin) {
+        final driverId = user?.id ?? 'driver';
+        final driverName = user?.name ?? 'Driver';
+        await ChatService.instance.sendMessage(
+          conversationId: 'support_$driverId',
+          senderId: driverId,
+          senderName: driverName,
+          senderRole: 'driver',
+          receiverId: 'admin',
+          receiverName: 'Station Admin',
+          receiverRole: 'admin',
+          text: '[Forwarded from AquaBot] $userQuery',
+        );
+      }
+
       if (mounted) {
         setState(() {
           if (_supportMessages.isNotEmpty &&
               _supportMessages.last['message'] == 'Thinking...') {
             _supportMessages.removeLast();
           }
-          _supportMessages.add({'sender': 'AquaBot', 'message': response});
+          _supportMessages.add({'sender': 'AquaBot', 'message': res.text});
           _isChatLoading = false;
         });
         _scrollToBottom();
       }
     } catch (e) {
+      final driverId = user?.id ?? 'driver';
+      final driverName = user?.name ?? 'Driver';
+      await ChatService.instance.sendMessage(
+        conversationId: 'support_$driverId',
+        senderId: driverId,
+        senderName: driverName,
+        senderRole: 'driver',
+        receiverId: 'admin',
+        receiverName: 'Station Admin',
+        receiverRole: 'admin',
+        text: '[Forwarded from AquaBot] $userQuery',
+      );
       if (mounted) {
         setState(() {
           if (_supportMessages.isNotEmpty &&
@@ -381,7 +409,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
           _supportMessages.add({
             'sender': 'AquaBot',
             'message':
-                'Sorry, I encountered an issue retrieving a response. Please check your connection and try again.',
+                'Your inquiry could not be processed automatically and has been forwarded directly to the Station Admin.',
           });
           _isChatLoading = false;
         });
@@ -549,56 +577,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   ),
                 ],
               ),
-        floatingActionButton: ListenableBuilder(
-          listenable: ChatService.instance,
-          builder: (context, _) {
-            final auth = Provider.of<AuthProvider>(context, listen: false);
-            final userId = auth.currentUser?.id ?? '';
-            final unread =
-                ChatService.instance.getUnreadCount(userId, 'driver');
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                FloatingActionButton(
-                  heroTag: 'driver_chat_fab',
-                  tooltip: 'Dispatch & Customer Live Chat',
-                  backgroundColor: AppTheme.navyColor,
-                  foregroundColor: Colors.white,
-                  onPressed: () => RealtimeChatModal.show(context),
-                  child: const Icon(Icons.chat_bubble_rounded),
-                ),
-                if (unread > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 20,
-                        minHeight: 20,
-                      ),
-                      child: Center(
-                        child: Text(
-                          '$unread',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        body: Row(
-          children: [
+        body: DraggableChatFab(
+          role: 'driver',
+          tooltip: 'Dispatch & Customer Live Chat',
+          child: Row(
+            children: [
             if (isWide) _buildSidebar(isDark),
             Expanded(
               child: _isLoading
@@ -624,6 +607,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -4469,6 +4453,15 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                       questions: [
                                         'How do I check my vehicle gallon loading capacity?',
                                         'How do I switch between Available and On Delivery status?',
+                                      ],
+                                    ),
+                                    _buildInquiryCategoryTile(
+                                      title: '🇵🇭 Mga Tanong sa Filipino',
+                                      color: const Color(0xFF0D9488),
+                                      questions: [
+                                        'Pakiayos po ang pinakamainam na ruta ng aking mga paghahatid.',
+                                        'Paano po magtala ng mga naibalik na galon mula sa kliyente?',
+                                        'Ano po ang dapat gawin kung wala ang kliyente sa tirahan ng paghahatid?',
                                       ],
                                     ),
                                     _buildInquiryCategoryTile(

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/helpers.dart';
 import '../models/chat_message_model.dart';
-import '../models/order_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/chat_service.dart';
@@ -41,8 +41,33 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
   final ScrollController _scrollController = ScrollController();
   late String _currentConversationId;
   String? _currentOrderId;
+  String? _currentPartnerId;
   String _currentPartnerName = 'Station Admin';
   String _currentPartnerRole = 'admin';
+  bool _isSelectionMode = false;
+  final Set<String> _selectedMessageIds = {};
+
+  static String _directConversationId(String customerId, String driverId) =>
+      'direct_${customerId.trim()}_${driverId.trim()}';
+
+  static String _formatChatDate(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final m = dt.minute.toString().padLeft(2, '0');
+    final ap = dt.hour >= 12 ? 'PM' : 'AM';
+    return '${months[dt.month - 1]} ${dt.day.toString().padLeft(2, '0')}, ${dt.year} $h:$m $ap';
+  }
+
+  static String _formatShortDate(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[dt.month - 1]} ${dt.day}';
+  }
 
   @override
   void initState() {
@@ -65,15 +90,22 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
         if (matched.isNotEmpty) {
           final order = matched.first;
           final role = user?.role.name ?? 'customer';
+          final driverId = (order.driverId ?? '').trim();
+          if (driverId.isNotEmpty && order.customerId.trim().isNotEmpty) {
+            _currentConversationId =
+                _directConversationId(order.customerId, driverId);
+          }
           if (role == 'driver') {
             _currentPartnerName = order.customerName;
             _currentPartnerRole = 'customer';
+            _currentPartnerId = order.customerId;
           } else {
             _currentPartnerName =
                 (order.driverName != null && order.driverName!.isNotEmpty)
                     ? order.driverName!
                     : 'Assigned Rider';
             _currentPartnerRole = 'driver';
+            _currentPartnerId = driverId.isNotEmpty ? driverId : null;
           }
         }
       }
@@ -81,6 +113,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
       _currentConversationId = 'support_$userId';
       _currentPartnerName = 'Station Admin';
       _currentPartnerRole = 'admin';
+      _currentPartnerId = 'admin';
     }
 
     _markRead();
@@ -129,7 +162,9 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
       senderId: senderId,
       senderName: senderName,
       senderRole: senderRole,
-      receiverId: _currentPartnerRole == 'admin' ? 'admin' : null,
+      receiverId: _currentPartnerRole == 'admin'
+          ? 'admin'
+          : _currentPartnerId,
       receiverName: _currentPartnerName,
       receiverRole: _currentPartnerRole,
       text: text,
@@ -164,26 +199,34 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
       'isDone': false,
     });
 
+    final seenDirectIds = <String>{};
+
     if (userRole == 'customer') {
       final customerOrders = orderProvider.orders.where((o) {
         return (o.customerId == userId || o.customerName == user?.name);
       }).toList();
 
       for (var o in customerOrders) {
+        final driverId = (o.driverId ?? '').trim();
         final driverLabel = o.driverName != null && o.driverName!.isNotEmpty
             ? o.driverName!
             : 'Assigned Driver';
-        final isDone = o.orderStatus == OrderStatus.completed ||
-            o.orderStatus == OrderStatus.cancelled;
+        if (driverId.isEmpty && (o.driverName == null || o.driverName!.isEmpty)) {
+          continue;
+        }
+        final convoId = driverId.isNotEmpty
+            ? _directConversationId(userId, driverId)
+            : 'direct_${userId}_${driverLabel.toLowerCase().replaceAll(' ', '_')}';
+        if (!seenDirectIds.add(convoId)) continue;
         channels.add({
-          'id': 'order_${o.id}',
-          'title': '${o.id}${isDone ? " (Done)" : ""}',
+          'id': convoId,
+          'title': driverLabel,
+          'partnerId': driverId,
           'partnerName': driverLabel,
           'partnerRole': 'driver',
           'orderId': o.id,
           'isOrder': true,
-          'isDone': isDone,
-          'order': o,
+          'isDone': false,
         });
       }
     } else if (userRole == 'driver') {
@@ -192,35 +235,25 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
       }).toList();
 
       for (var o in assignedJobs) {
-        final isDone = o.orderStatus == OrderStatus.completed ||
-            o.orderStatus == OrderStatus.cancelled;
+        final custId = o.customerId.trim();
+        final convoId = custId.isNotEmpty
+            ? _directConversationId(custId, userId)
+            : 'direct_${o.customerName.toLowerCase().replaceAll(' ', '_')}_$userId';
+        if (!seenDirectIds.add(convoId)) continue;
         channels.add({
-          'id': 'order_${o.id}',
-          'title': '${o.id}${isDone ? " (Done)" : ""}',
+          'id': convoId,
+          'title': o.customerName,
+          'partnerId': custId,
           'partnerName': o.customerName,
           'partnerRole': 'customer',
           'orderId': o.id,
           'isOrder': true,
-          'isDone': isDone,
-          'order': o,
+          'isDone': false,
         });
       }
     }
 
-    // Check if the current order channel is completed/cancelled (locked to read-only)
-    OrderModel? currentOrder;
-    if (_currentOrderId != null) {
-      for (var o in orderProvider.orders) {
-        if (o.id == _currentOrderId) {
-          currentOrder = o;
-          break;
-        }
-      }
-    }
-
-    final bool isTransactionLocked = currentOrder != null &&
-        (currentOrder.orderStatus == OrderStatus.completed ||
-            currentOrder.orderStatus == OrderStatus.cancelled);
+    // Unified direct threads stay open across orders
 
     final isNarrow = MediaQuery.of(context).size.width < 600;
 
@@ -277,27 +310,34 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                             Container(
                               width: 7,
                               height: 7,
-                              decoration: BoxDecoration(
-                                color: isTransactionLocked
-                                    ? Colors.amberAccent
-                                    : const Color(0xFF10B981),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF10B981),
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 5),
                             Expanded(
-                              child: Text(
-                                _currentOrderId != null
-                                    ? (isTransactionLocked
-                                        ? 'Delivery Chat • ${_currentOrderId!} (Completed)'
-                                        : 'Active Delivery Chat • ${_currentOrderId!}')
-                                    : 'Station Live Direct Channel',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFF93C5FD),
-                                  fontSize: 11,
-                                ),
+                              child: ListenableBuilder(
+                                listenable: ChatService.instance,
+                                builder: (context, _) {
+                                  final msgs = ChatService.instance
+                                      .getConversationMessages(
+                                          _currentConversationId);
+                                  final subtitle = msgs.isNotEmpty
+                                      ? 'Last chat: ${_formatChatDate(msgs.last.createdAt)}'
+                                      : (_currentPartnerRole == 'admin'
+                                          ? 'Station Live Direct Channel'
+                                          : 'Direct Message History');
+                                  return Text(
+                                    subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF93C5FD),
+                                      fontSize: 11,
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -305,6 +345,38 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                       ],
                     ),
                   ),
+                  if (_isSelectionMode) ...[
+                    IconButton(
+                      tooltip: 'Delete Selected (${_selectedMessageIds.length})',
+                      onPressed: _selectedMessageIds.isEmpty
+                          ? null
+                          : () => _confirmDeleteSelected(context),
+                      icon: const Icon(Icons.delete_rounded,
+                          color: Colors.redAccent),
+                    ),
+                    IconButton(
+                      tooltip: 'Cancel Selection',
+                      onPressed: () => setState(() {
+                        _isSelectionMode = false;
+                        _selectedMessageIds.clear();
+                      }),
+                      icon: const Icon(Icons.deselect_rounded,
+                          color: Colors.white),
+                    ),
+                  ] else ...[
+                    IconButton(
+                      tooltip: 'Select Messages',
+                      onPressed: () => setState(() => _isSelectionMode = true),
+                      icon: const Icon(Icons.checklist_rounded,
+                          color: Colors.white),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete All Messages',
+                      onPressed: () => _confirmDeleteAll(context),
+                      icon: const Icon(Icons.delete_sweep_rounded,
+                          color: Colors.white),
+                    ),
+                  ],
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded, color: Colors.white),
@@ -331,25 +403,33 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                   itemBuilder: (context, i) {
                     final ch = channels[i];
                     final isSelected = _currentConversationId == ch['id'];
-                    final isDone = ch['isDone'] == true;
 
                     return ChoiceChip(
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            ch['isOrder'] == true
-                                ? (isDone
-                                    ? Icons.lock_clock_rounded
-                                    : Icons.local_shipping_rounded)
-                                : Icons.support_agent_rounded,
-                            size: 14,
-                            color:
-                                isSelected ? Colors.white : AppTheme.navyColor,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(ch['title'] as String),
-                        ],
+                      label: ListenableBuilder(
+                        listenable: ChatService.instance,
+                        builder: (context, _) {
+                          final msgs = ChatService.instance
+                              .getConversationMessages(ch['id'] as String);
+                          final dateTag = msgs.isNotEmpty
+                              ? ' • ${_formatShortDate(msgs.last.createdAt)}'
+                              : '';
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                ch['isOrder'] == true
+                                    ? Icons.person_rounded
+                                    : Icons.support_agent_rounded,
+                                size: 14,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppTheme.navyColor,
+                              ),
+                              const SizedBox(width: 5),
+                              Text('${ch['title']}$dateTag'),
+                            ],
+                          );
+                        },
                       ),
                       selected: isSelected,
                       selectedColor: AppTheme.primaryColor,
@@ -364,60 +444,15 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                           _currentConversationId = ch['id'] as String;
                           _currentPartnerName = ch['partnerName'] as String;
                           _currentPartnerRole = ch['partnerRole'] as String;
+                          _currentPartnerId = ch['partnerId'] as String?;
                           _currentOrderId = ch['orderId'] as String?;
+                          _isSelectionMode = false;
+                          _selectedMessageIds.clear();
                         });
                         _markRead();
                       },
                     );
                   },
-                ),
-              ),
-
-            // Transaction Done & Read-Only Locking Banner
-            if (isTransactionLocked)
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFEF3C7),
-                  border: Border(
-                    bottom: BorderSide(color: Color(0xFFFDE68A)),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.lock_rounded,
-                        size: 15, color: Color(0xFFB45309)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Transaction ${currentOrder.orderStatus == OrderStatus.completed ? "Completed" : "Cancelled"} • Order chat is now locked to Read-Only for audit records.',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF92400E),
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: currentOrder.orderStatus.color
-                            .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        currentOrder.orderStatus.displayName,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          color: currentOrder.orderStatus.color,
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ),
 
@@ -481,40 +516,8 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
               ),
             ),
 
-            // Bottom Typing Bar or Transaction Locked Notice
-            if (isTransactionLocked)
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9),
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-                  borderRadius:
-                      BorderRadius.vertical(bottom: Radius.circular(16)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.lock_outline_rounded,
-                        size: 16, color: Color(0xFF64748B)),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'This order transaction is finished. Chat is closed & retained for receipt history.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF64748B),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              Container(
+            // Bottom Typing Bar
+            Container(
                 padding: const EdgeInsets.all(10),
                 decoration: const BoxDecoration(
                   color: Color(0xFFF8FAFC),
@@ -577,17 +580,55 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
   }
 
   Widget _buildMessageBubble(ChatMessageModel msg, bool isMe) {
-    final timeStr =
-        '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
+    final timeStr = _formatChatDate(msg.createdAt);
+    final isSelected = _selectedMessageIds.contains(msg.id);
 
-    return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+    return GestureDetector(
+      onLongPress: () {
+        setState(() {
+          _isSelectionMode = true;
+          _selectedMessageIds.add(msg.id);
+        });
+      },
+      onTap: _isSelectionMode
+          ? () {
+              setState(() {
+                if (isSelected) {
+                  _selectedMessageIds.remove(msg.id);
+                } else {
+                  _selectedMessageIds.add(msg.id);
+                }
+              });
+            }
+          : null,
+      child: Align(
+        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (_isSelectionMode)
+              Checkbox(
+                value: isSelected,
+                onChanged: (checked) {
+                  setState(() {
+                    if (checked == true) {
+                      _selectedMessageIds.add(msg.id);
+                    } else {
+                      _selectedMessageIds.remove(msg.id);
+                    }
+                  });
+                },
+              ),
+            Flexible(
+              child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         constraints: const BoxConstraints(maxWidth: 360),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isMe ? AppTheme.primaryColor : const Color(0xFFF1F5F9),
+          color: isSelected
+              ? const Color(0xFFDBEAFE)
+              : (isMe ? AppTheme.primaryColor : const Color(0xFFF1F5F9)),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(14),
             topRight: const Radius.circular(14),
@@ -596,7 +637,9 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
             bottomRight:
                 isMe ? const Radius.circular(2) : const Radius.circular(14),
           ),
-          border: isMe ? null : Border.all(color: const Color(0xFFCBD5E1)),
+          border: isSelected
+              ? Border.all(color: AppTheme.primaryColor, width: 1.5)
+              : (isMe ? null : Border.all(color: const Color(0xFFCBD5E1))),
         ),
         child: Column(
           crossAxisAlignment:
@@ -658,12 +701,111 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
               timeStr,
               style: TextStyle(
                 fontSize: 8.5,
-                color: isMe ? Colors.white60 : const Color(0xFF94A3B8),
+                color: isSelected
+                    ? const Color(0xFF475569)
+                    : (isMe ? Colors.white60 : const Color(0xFF94A3B8)),
               ),
             ),
           ],
         ),
       ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteSelected(BuildContext context) async {
+    final count = _selectedMessageIds.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text('System Warning', style: TextStyle(fontSize: 16)),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to permanently delete $count selected message(s)? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await ChatService.instance
+        .deleteMessagesByIds(_selectedMessageIds.toList());
+    if (!mounted) return;
+    setState(() {
+      _isSelectionMode = false;
+      _selectedMessageIds.clear();
+    });
+    Helpers.showSnackBar(
+      this.context,
+      ok ? 'Selected messages deleted.' : 'Could not delete messages.',
+      isError: !ok,
+    );
+  }
+
+  Future<void> _confirmDeleteAll(BuildContext context) async {
+    final msgs =
+        ChatService.instance.getConversationMessages(_currentConversationId);
+    if (msgs.isEmpty) {
+      Helpers.showSnackBar(context, 'No messages to delete.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text('System Warning', style: TextStyle(fontSize: 16)),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to permanently delete ALL messages with $_currentPartnerName? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete All'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await ChatService.instance
+        .deleteConversationMessages(_currentConversationId);
+    if (!mounted) return;
+    Helpers.showSnackBar(
+      this.context,
+      ok ? 'All messages deleted.' : 'Could not delete conversation.',
+      isError: !ok,
     );
   }
 }

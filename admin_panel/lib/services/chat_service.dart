@@ -58,6 +58,31 @@ class ChatService extends ChangeNotifier {
               }
             },
           )
+          .onBroadcast(
+            event: 'messages_deleted',
+            callback: (payload) {
+              try {
+                final rawIds = payload['ids'];
+                final convoId = payload['conversation_id']?.toString();
+                bool removed = false;
+                if (rawIds is List) {
+                  final idSet = rawIds.map((e) => e.toString()).toSet();
+                  final before = _messages.length;
+                  _messages.removeWhere((m) => idSet.contains(m.id));
+                  removed = _messages.length != before;
+                } else if (convoId != null && convoId.isNotEmpty) {
+                  final before = _messages.length;
+                  _messages.removeWhere((m) => m.conversationId == convoId);
+                  removed = _messages.length != before;
+                }
+                if (removed) {
+                  notifyListeners();
+                }
+              } catch (e) {
+                debugPrint('Chat delete broadcast parse error: $e');
+              }
+            },
+          )
           .subscribe();
     } catch (e) {
       debugPrint('Chat broadcast channel init error: $e');
@@ -236,6 +261,65 @@ class ChatService extends ChangeNotifier {
         } catch (_) {}
       }
     }
+  }
+
+  Future<bool> deleteMessagesByIds(List<String> ids) async {
+    if (ids.isEmpty) return true;
+    final idSet = ids.toSet();
+    final backup = List<ChatMessageModel>.from(_messages);
+    _messages.removeWhere((m) => idSet.contains(m.id));
+    notifyListeners();
+
+    if (isSupabaseConfigured) {
+      try {
+        final client = Supabase.instance.client;
+        await client.from('chat_messages').delete().inFilter('id', ids);
+        try {
+          _broadcastChannel?.sendBroadcastMessage(
+            event: 'messages_deleted',
+            payload: {'ids': ids},
+          );
+        } catch (_) {}
+      } catch (e) {
+        debugPrint('Supabase delete selected chat messages failed: $e');
+        _messages
+          ..clear()
+          ..addAll(backup);
+        notifyListeners();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<bool> deleteConversationMessages(String conversationId) async {
+    final backup = List<ChatMessageModel>.from(_messages);
+    _messages.removeWhere((m) => m.conversationId == conversationId);
+    notifyListeners();
+
+    if (isSupabaseConfigured) {
+      try {
+        final client = Supabase.instance.client;
+        await client
+            .from('chat_messages')
+            .delete()
+            .eq('conversation_id', conversationId);
+        try {
+          _broadcastChannel?.sendBroadcastMessage(
+            event: 'messages_deleted',
+            payload: {'conversation_id': conversationId},
+          );
+        } catch (_) {}
+      } catch (e) {
+        debugPrint('Supabase delete conversation messages failed: $e');
+        _messages
+          ..clear()
+          ..addAll(backup);
+        notifyListeners();
+        return false;
+      }
+    }
+    return true;
   }
 
   @override

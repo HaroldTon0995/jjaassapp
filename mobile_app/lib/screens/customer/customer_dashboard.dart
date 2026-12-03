@@ -22,6 +22,7 @@ import '../../widgets/gcash_payment_modal.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../widgets/profile_avatar_widgets.dart';
+import '../../widgets/draggable_chat_fab.dart';
 import '../../widgets/location_picker_modal.dart';
 import '../../services/chat_service.dart';
 import '../../widgets/realtime_chat_modal.dart';
@@ -122,15 +123,6 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
   // Station Admin Direct Chat States (Decoupled direct communication)
   int _supportSubTab = 0; // 0 = AquaBot AI, 1 = Station Admin Direct
-  final List<Map<String, dynamic>> _adminChatMessages = [
-    {
-      'sender': 'Station Admin',
-      'message':
-          'Hello! Welcome to JJAASS Water Market Station Help Desk. Our Bacacay, Albay branch is here to assist you. Send us any inquiry regarding your deliveries, scheduled refills, or container returns!',
-      'time': 'Station Desk',
-      'isMe': false,
-    },
-  ];
   final TextEditingController _adminChatInputController = TextEditingController();
   final ScrollController _adminChatScrollController = ScrollController();
 
@@ -1160,7 +1152,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     final user = auth.currentUser;
 
     try {
-      final response = await AiSupportService.getChatResponse(
+      final res = await AiSupportService.getChatResponseWithEscalation(
         query: userQuery,
         isDriver: false,
         isAdmin: false,
@@ -1169,18 +1161,45 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         orderProvider: orderProvider,
       );
 
+      if (res.shouldEscalateToAdmin) {
+        final custId = user?.id ?? 'customer';
+        final custName = user?.name ?? 'Customer';
+        await ChatService.instance.sendMessage(
+          conversationId: 'support_$custId',
+          senderId: custId,
+          senderName: custName,
+          senderRole: 'customer',
+          receiverId: 'admin',
+          receiverName: 'Station Admin',
+          receiverRole: 'admin',
+          text: '[Forwarded from AquaBot] $userQuery',
+        );
+      }
+
       if (mounted) {
         setState(() {
           if (_chatMessages.isNotEmpty &&
               _chatMessages.last['message'] == 'Thinking...') {
             _chatMessages.removeLast();
           }
-          _chatMessages.add({'sender': 'AquaBot', 'message': response});
+          _chatMessages.add({'sender': 'AquaBot', 'message': res.text});
           _isChatLoading = false;
         });
         _scrollToBottom();
       }
     } catch (e) {
+      final custId = user?.id ?? 'customer';
+      final custName = user?.name ?? 'Customer';
+      await ChatService.instance.sendMessage(
+        conversationId: 'support_$custId',
+        senderId: custId,
+        senderName: custName,
+        senderRole: 'customer',
+        receiverId: 'admin',
+        receiverName: 'Station Admin',
+        receiverRole: 'admin',
+        text: '[Forwarded from AquaBot] $userQuery',
+      );
       if (mounted) {
         setState(() {
           if (_chatMessages.isNotEmpty &&
@@ -1190,7 +1209,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           _chatMessages.add({
             'sender': 'AquaBot',
             'message':
-                'Sorry, I encountered an issue retrieving a response. Please check your connection and try again.',
+                'Your inquiry could not be processed automatically and has been forwarded directly to the Station Admin.',
           });
           _isChatLoading = false;
         });
@@ -1211,18 +1230,26 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     });
   }
 
-  void _sendAdminChatMessage(String text) {
+  void _sendAdminChatMessage(String text) async {
     if (text.trim().isEmpty) return;
     final msg = text.trim();
-    setState(() {
-      _adminChatMessages.add({
-        'sender': 'Customer',
-        'message': msg,
-        'time': 'Just now',
-        'isMe': true,
-      });
-      _adminChatInputController.clear();
-    });
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final user = auth.currentUser;
+    final custId = user?.id ?? 'customer';
+    final custName = user?.name ?? 'Customer';
+
+    _adminChatInputController.clear();
+
+    await ChatService.instance.sendMessage(
+      conversationId: 'support_$custId',
+      senderId: custId,
+      senderName: custName,
+      senderRole: 'customer',
+      receiverId: 'admin',
+      receiverName: 'Station Admin',
+      receiverRole: 'admin',
+      text: msg,
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_adminChatScrollController.hasClients) {
@@ -1232,29 +1259,6 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           curve: Curves.easeOut,
         );
       }
-    });
-
-    // Provide immediate acknowledgment from Station Administrator
-    Future.delayed(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      setState(() {
-        _adminChatMessages.add({
-          'sender': 'Station Admin',
-          'message':
-              'Thank you! Your message regarding "$msg" has been forwarded directly to our dispatch supervisor. We are on it!',
-          'time': 'Just now',
-          'isMe': false,
-        });
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_adminChatScrollController.hasClients) {
-          _adminChatScrollController.animateTo(
-            _adminChatScrollController.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-          );
-        }
-      });
     });
   }
 
@@ -1372,56 +1376,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ),
               ],
             ),
-      floatingActionButton: ListenableBuilder(
-        listenable: ChatService.instance,
-        builder: (context, _) {
-          final auth = Provider.of<AuthProvider>(context, listen: false);
-          final userId = auth.currentUser?.id ?? '';
-          final unread =
-              ChatService.instance.getUnreadCount(userId, 'customer');
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              FloatingActionButton(
-                heroTag: 'customer_chat_fab',
-                tooltip: 'Live Chat (Station & Driver)',
-                backgroundColor: AppTheme.navyColor,
-                foregroundColor: Colors.white,
-                onPressed: () => RealtimeChatModal.show(context),
-                child: const Icon(Icons.chat_bubble_rounded),
-              ),
-              if (unread > 0)
-                Positioned(
-                  right: -2,
-                  top: -2,
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: const BoxDecoration(
-                      color: Colors.redAccent,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 20,
-                      minHeight: 20,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$unread',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-      body: Row(
-        children: [
+      body: DraggableChatFab(
+        role: 'customer',
+        tooltip: 'Live Chat (Station & Driver)',
+        child: Row(
+          children: [
           if (isWide) _buildSidebar(isDark),
           Expanded(
             child: _isLoading
@@ -1445,6 +1404,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   ),
           ),
         ],
+        ),
       ),
     ),
     );
@@ -6259,6 +6219,16 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       'What can Customer, Driver, and Admin roles do in the system?',
                                     ],
                                   ),
+                                  _buildInquiryCategoryTile(
+                                    title: '🇵🇭 Mga Tanong sa Filipino',
+                                    color: const Color(0xFF0D9488),
+                                    questions: [
+                                      'Magkano po ang mga produkto ninyong tubig at ano ang pagkakaiba ng refill sa Set A?',
+                                      'Nasaan na po ang aking order sa kasalukuyan?',
+                                      'Paano po magbayad gamit ang GCash o Cash on Delivery?',
+                                      'Paano po mag-ulat ng sirang galon at humiling ng libreng palit?',
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
@@ -6487,58 +6457,128 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           ),
         ),
         Expanded(
-          child: ListView.builder(
-            controller: _adminChatScrollController,
-            padding: const EdgeInsets.all(14.0),
-            itemCount: _adminChatMessages.length,
-            itemBuilder: (context, index) {
-              final msg = _adminChatMessages[index];
-              final isMe = msg['isMe'] == true;
-              return Align(
-                alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width * 0.82,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isMe ? AppTheme.navyColor : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color:
-                          isMe ? AppTheme.navyColor : const Color(0xFFCBD5E1),
+          child: AnimatedBuilder(
+            animation: ChatService.instance,
+            builder: (context, _) {
+              final auth = Provider.of<AuthProvider>(context, listen: false);
+              final custId = auth.currentUser?.id ?? 'customer';
+              final messages = ChatService.instance.messages.where((m) {
+                if (m.conversationId.startsWith('direct_')) return false;
+                if (m.conversationId == 'support_$custId') return true;
+                final involvesCust =
+                    m.senderId == custId || m.receiverId == custId;
+                final involvesAdmin =
+                    m.senderRole == 'admin' || m.receiverRole == 'admin';
+                return involvesCust && involvesAdmin;
+              }).toList()
+                ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+              if (messages.isEmpty) {
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFDBEAFE),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.support_agent_rounded,
+                            size: 36,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Station Admin Support',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.navyColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Direct two-way chat with JJAASS Station Admin.\nSend a message below for order help, special requests, or gallon concerns.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: isMe
-                        ? CrossAxisAlignment.end
-                        : CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        msg['sender'] as String,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
+                );
+              }
+
+              return ListView.builder(
+                controller: _adminChatScrollController,
+                padding: const EdgeInsets.all(14.0),
+                itemCount: messages.length,
+                itemBuilder: (context, index) {
+                  final msg = messages[index];
+                  final isMe =
+                      msg.senderId == custId || msg.senderRole == 'customer';
+                  return Align(
+                    alignment:
+                        isMe ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.82,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isMe
+                            ? AppTheme.navyColor
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
                           color: isMe
-                              ? const Color(0xFF93C5FD)
-                              : AppTheme.primaryColor,
+                              ? AppTheme.navyColor
+                              : const Color(0xFFCBD5E1),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        msg['message'] as String,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color:
-                              isMe ? Colors.white : const Color(0xFF0F172A),
-                          height: 1.35,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: isMe
+                            ? CrossAxisAlignment.end
+                            : CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isMe ? 'You' : msg.senderName,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: isMe
+                                  ? const Color(0xFF93C5FD)
+                                  : AppTheme.primaryColor,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            msg.message,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: isMe
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               );
             },
           ),

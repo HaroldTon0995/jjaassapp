@@ -226,6 +226,15 @@ extension _AdminSupport on _AdminDashboardState {
                                   'What can Admin, Driver, and Customer roles do across the system?',
                                 ],
                               ),
+                              _buildInquiryCategoryTile(
+                                title: '🇵🇭 Mga Tanong sa Filipino',
+                                color: const Color(0xFF0D9488),
+                                questions: [
+                                  'Magkano po ang kabuuang kita ngayon mula sa GCash at Cash on Delivery?',
+                                  'Ilan po ang natitirang tubig sa imbakang tangke at mga lalagyang galon?',
+                                  'Pakiayos po ang pinakamainam na ruta ng mga nakatalagang paghahatid.',
+                                ],
+                              ),
                             ],
                           ),
                         ),

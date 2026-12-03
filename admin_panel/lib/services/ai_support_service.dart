@@ -38,22 +38,33 @@ class AiSupportService {
   }) async {
     final trimmed = query.trim();
     final cleanQuery = trimmed.toLowerCase();
+    final isFilipino = _isFilipinoQuery(cleanQuery);
 
     // Quick route optimization using live assigned/on-delivery orders and station GPS
     if ((isDriver || isAdmin) &&
         (cleanQuery.contains('optimize route') ||
             cleanQuery.contains('optimal route') ||
             cleanQuery.contains('route sequence') ||
+            cleanQuery.contains('ayusin ang ruta') ||
+            cleanQuery.contains('pinakamainam na ruta') ||
+            cleanQuery.contains('pagkakasunod-sunod ng ruta') ||
+            cleanQuery.contains('pagkakasunod-sunod') ||
             (isDriver &&
                 (cleanQuery == 'route' ||
+                    cleanQuery == 'ruta' ||
                     cleanQuery.contains('optimize') ||
-                    cleanQuery.contains('sequence'))))) {
+                    cleanQuery.contains('sequence') ||
+                    cleanQuery.contains('ruta'))))) {
       await Future.delayed(const Duration(milliseconds: 300));
-      return _sanitizeReply(_optimizeRouteResponse(userId, orderProvider));
+      return _sanitizeReply(
+        _optimizeRouteResponse(userId, orderProvider, isFilipino: isFilipino),
+      );
     }
 
     if (!hasConfiguredApiKey) {
-      return 'AquaBot AI is not configured yet. Please check the server Gemini configuration and try again.';
+      return isFilipino
+          ? 'Hindi pa po naisasaayos ang AquaBot AI. Pakisuri po ang pagsasaayos ng Gemini sa server at subukang muli.'
+          : 'AquaBot AI is not configured yet. Please check the server Gemini configuration and try again.';
     }
 
     try {
@@ -68,8 +79,18 @@ class AiSupportService {
       return _sanitizeReply(aiReply);
     } catch (e) {
       debugPrint('AquaBot AI request failed: $e');
-      return 'AquaBot AI is temporarily unavailable. Please try again in a moment.';
+      return isFilipino
+          ? 'Pansamantalang hindi magamit ang AquaBot AI sa ngayon. Pakisubukan po muli pagkalipas ng ilang sandali.'
+          : 'AquaBot AI is temporarily unavailable. Please try again in a moment.';
     }
+  }
+
+  /// Detects Filipino, Tagalog, or Taglish queries using common Filipino words/particles.
+  static bool _isFilipinoQuery(String cleanQuery) {
+    final pattern = RegExp(
+      r'\b(magkano|saan|paano|kailan|bakit|ano|anong|alin|sino|nasaan|po|opo|hindi|oo|wala|meron|mayroon|paki|pwede|puwede|tubig|galon|ruta|paghahatid|bayad|presyo|oras|bukas|sarado|tulong|kumusta|kamusta|salamat|gusto|bili|bibili|palit|sira|tagas|ayusin|sunod|pinakamalapit|estasyon|tagapamahala|kliyente|drayber|kailan|naka|nasa|akin|aking|ko|mo|niyo|ninyo|ito|iyan|iyon|ang|mga|sa|ng|na)\b',
+    );
+    return pattern.hasMatch(cleanQuery);
   }
 
   /// Removes all Markdown asterisks, hashtags, backticks, and emojis/icons so replies are clean plain text.
@@ -119,14 +140,18 @@ class AiSupportService {
 
     final String roleScopeRule = isAdmin
         ? "SECURITY RULE: You are assisting a Station Administrator ('$userName'). You may share station analytics, revenue, inventory, orders, driver dispatch, and claims from the live data below."
-        : "SECURITY RULE: You are assisting a $roleLabel ('$userName'). Only share data belonging to this $roleLabel and public catalog/station info from the live data below. You MUST NOT reveal station revenue, total sales, financial analytics, admin-only metrics, or any other customer's orders, phone numbers, or claims. If asked for Admin-only data, reply: 'Sorry, that information is restricted to Station Administrators only.'";
+        : "SECURITY RULE: You are assisting a $roleLabel ('$userName'). Only share data belonging to this $roleLabel and public catalog/station info from the live data below. You MUST NOT reveal station revenue, total sales, financial analytics, admin-only metrics, or any other customer's orders, phone numbers, or claims. If asked for Admin-only data in English, reply: 'Sorry, that information is restricted to Station Administrators only.' If asked in Filipino/Tagalog/Taglish, reply: 'Paumanhin po, ang impormasyong iyan ay para lamang sa mga Tagapamahala ng Estasyon.'";
 
     final String systemInstructions =
         "You are AquaBot, the AI support assistant for ${AppConstants.appName}.\n"
         "$roleScopeRule\n\n"
         "ALLOWED LIVE DATA FOR THIS ROLE:\n"
         "$contextData\n\n"
-        "GUIDELINES:\n"
+        "LANGUAGE & TONE GUIDELINES:\n"
+        "- Understand English, Filipino (Tagalog), and Taglish queries accurately.\n"
+        "- Auto-match the user's language:\n"
+        "  * If the user writes in Filipino, Tagalog, or Taglish, reply in PURE, FORMAL FILIPINO / TAGALOG ONLY using respectful 'po' and 'opo'. Avoid unnecessary English words and translate operational terms naturally into formal Filipino (keep only proper nouns like JJAASS Water Market, GCash, Xendit, or exact order IDs).\n"
+        "  * If the user writes in English, reply in clear, professional English.\n"
         "- Answer accurately, conversationally, and concisely using only the live data above.\n"
         "- Do not invent prices, addresses, phone numbers, hours, or order IDs that are not present in the live data.\n"
         "- Format currency in Philippine Pesos (₱).\n"
@@ -391,8 +416,9 @@ class AiSupportService {
   /// Nearest Neighbor TSP Algorithm to optimize route path from live station origin
   static String _optimizeRouteResponse(
     String driverId,
-    OrderProvider orderProvider,
-  ) {
+    OrderProvider orderProvider, {
+    bool isFilipino = false,
+  }) {
     final List<OrderModel> jobs = orderProvider.orders.where((o) {
       return (o.driverId == driverId || driverId.isEmpty) &&
           (o.orderStatus == OrderStatus.onDelivery ||
@@ -400,7 +426,9 @@ class AiSupportService {
     }).toList();
 
     if (jobs.isEmpty) {
-      return "Route Optimization Notice\n\nThere are currently no assigned or active delivery jobs to optimize. Accept jobs from the dispatch queue first.";
+      return isFilipino
+          ? "Abiso sa Pag-aayos ng Ruta\n\nSa kasalukuyan ay walang nakatalaga o aktibong paghahatid na maaaring ayusin. Mangyaring tumanggap muna ng mga paghahatid mula sa listahan."
+          : "Route Optimization Notice\n\nThere are currently no assigned or active delivery jobs to optimize. Accept jobs from the dispatch queue first.";
     }
 
     final List<Map<String, dynamic>> stops = [];
@@ -473,6 +501,57 @@ class AiSupportService {
     }
 
     final buffer = StringBuffer();
+    if (isFilipino) {
+      buffer.writeln("Pinakamainam na Ruta ng Paghahatid mula sa AquaBot");
+      buffer.writeln(
+        "Pinlano ang pinakamainam na pagkakasunod-sunod mula sa ${AppConstants.stationPlusCode}:\n",
+      );
+      buffer.writeln("1. Pinagmulang Estasyon (${AppConstants.stationPlusCode})");
+      buffer.writeln(
+        "   - Panimulang Lokasyon: (${AppConstants.stationLat}, ${AppConstants.stationLng})",
+      );
+
+      for (int i = 0; i < optimizedPath.length; i++) {
+        final stop = optimizedPath[i];
+        final OrderModel order = stop['order'] as OrderModel;
+        final distPrev = stop['distanceFromPrev'] as double;
+        final estTimeMins = (distPrev * 6).round() + 5;
+
+        buffer.writeln(
+          "\n${i + 2}. Hinto: Kliyente ${order.customerName} (Order: ${order.id})",
+        );
+        buffer.writeln("   - Tirahan: ${order.deliveryAddress}");
+        buffer.writeln(
+          "   - Dami: ${order.itemsSummary} (${order.formattedTotal})",
+        );
+        buffer.writeln(
+          "   - Layo mula sa naunang punto: ${distPrev.toStringAsFixed(2)} km",
+        );
+        buffer.writeln("   - Tinatayang oras ng biyahe: ~$estTimeMins minuto");
+      }
+
+      final double unoptimizedDistance = jobs.fold(0.0, (sum, o) {
+        final parsedDist =
+            double.tryParse(o.distance.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 1.5;
+        return sum + parsedDist;
+      });
+      final double savings = max(0.2, unoptimizedDistance - totalDistance);
+
+      buffer.writeln("\nBuod ng Pag-aayos ng Ruta");
+      buffer.writeln("- Kabuuang bilang ng hinto: ${optimizedPath.length}");
+      buffer.writeln(
+        "- Kabuuang layo ng inayos na ruta: ${totalDistance.toStringAsFixed(2)} km",
+      );
+      buffer.writeln(
+        "- Tinatayang kabuuang oras ng biyahe: ${(totalDistance * 6).round() + (optimizedPath.length * 5)} minuto",
+      );
+      buffer.writeln(
+        "- Natipid na distansya: Humigit-kumulang ${savings.toStringAsFixed(2)} km ang natipid sa pagmamaneho.",
+      );
+
+      return buffer.toString();
+    }
+
     buffer.writeln("AquaBot Optimal Delivery Route Dispatch");
     buffer.writeln(
       "Optimal sequence planned starting from ${AppConstants.stationPlusCode}:\n",

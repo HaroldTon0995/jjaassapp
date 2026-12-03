@@ -503,9 +503,12 @@ extension _AdminHeader on _AdminDashboardState {
     bool showUserPicker = false;
     String userSearchQuery = '';
     int lastThreadCount = -1;
+    bool isSelectionMode = false;
+    final Set<String> selectedMsgIds = <String>{};
     final TextEditingController replyController = TextEditingController();
     final TextEditingController userSearchController = TextEditingController();
     final ScrollController convoScrollController = ScrollController();
+    final ScrollController convoListScrollController = ScrollController();
 
     void scrollToBottom() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -529,10 +532,36 @@ extension _AdminHeader on _AdminDashboardState {
               builder: (context, _) {
                 final allMessages = ChatService.instance.messages;
 
-                // Group by conversationId
+                // Group Admin conversations into 1 merged thread per Customer/Driver
                 final Map<String, List<ChatMessageModel>> grouped = {};
                 for (var m in allMessages) {
-                  grouped.putIfAbsent(m.conversationId, () => []).add(m);
+                  if (m.conversationId.startsWith('direct_') &&
+                      m.senderRole != 'admin' &&
+                      m.receiverRole != 'admin') {
+                    continue;
+                  }
+                  String? pId;
+                  String pName = '';
+                  if (m.conversationId.startsWith('support_')) {
+                    pId = m.conversationId.substring(8);
+                  } else if (m.senderRole != 'admin') {
+                    pId = m.senderId;
+                    pName = m.senderName;
+                  } else {
+                    pId = m.receiverId;
+                    pName = m.receiverName ?? 'User';
+                  }
+                  if (pName.isEmpty && m.senderRole != 'admin') {
+                    pName = m.senderName;
+                  } else if (pName.isEmpty) {
+                    pName = m.receiverName ?? 'User';
+                  }
+                  final key = (pId != null &&
+                          pId.trim().isNotEmpty &&
+                          pId != 'admin')
+                      ? 'support_${pId.trim()}'
+                      : 'name_${pName.trim().toLowerCase()}';
+                  grouped.putIfAbsent(key, () => []).add(m);
                 }
 
                 // Convert to conversation summaries
@@ -578,6 +607,8 @@ extension _AdminHeader on _AdminDashboardState {
                   return {
                     'id': entry.key,
                     'conversationId': entry.key,
+                    'conversationIds':
+                        list.map((m) => m.conversationId).toSet().toList(),
                     'orderId': lastMsg.orderId,
                     'sender': partnerName,
                     'role': partnerRole,
@@ -603,6 +634,30 @@ extension _AdminHeader on _AdminDashboardState {
                       : DateTime(2000);
                   return bTime.compareTo(aTime);
                 });
+
+                // Include all registered Customers & Drivers so every user is reachable in Live Conversations
+                final existingIds = convos
+                    .map((c) => (c['id'] as String?) ?? '')
+                    .toSet();
+                for (final u in _allUsers) {
+                  if (u.role == UserRole.admin) continue;
+                  final supportId = 'support_${u.id}';
+                  if (!existingIds.contains(supportId)) {
+                    convos.add({
+                      'id': supportId,
+                      'conversationId': supportId,
+                      'orderId': null,
+                      'sender': u.name,
+                      'role': u.role == UserRole.driver ? 'Driver' : 'Customer',
+                      'partnerId': u.id,
+                      'snippet': 'Tap to start conversation',
+                      'time': 'New',
+                      'isRead': true,
+                      'unreadCount': 0,
+                      'messages': <ChatMessageModel>[],
+                    });
+                  }
+                }
 
                 if (selectedConvoId == null && convos.isNotEmpty) {
                   selectedConvoId = convos.first['id'] as String;
@@ -963,8 +1018,14 @@ extension _AdminHeader on _AdminDashboardState {
                                                       ),
                                                     ),
                                                   )
-                                                : ListView.separated(
-                                        itemCount: convos.length,
+                                                : Scrollbar(
+                                                    controller:
+                                                        convoListScrollController,
+                                                    thumbVisibility: true,
+                                                    child: ListView.separated(
+                                                      controller:
+                                                          convoListScrollController,
+                                                      itemCount: convos.length,
                                         separatorBuilder: (_, _) =>
                                             const Divider(height: 1),
                                         itemBuilder: (context, i) {
@@ -1110,6 +1171,8 @@ extension _AdminHeader on _AdminDashboardState {
                                                 selectedConvoId =
                                                     convo['id'] as String;
                                                 lastThreadCount = -1;
+                                                isSelectionMode = false;
+                                                selectedMsgIds.clear();
                                               });
                                               ChatService.instance
                                                   .markConversationAsRead(
@@ -1120,7 +1183,7 @@ extension _AdminHeader on _AdminDashboardState {
                                             },
                                           );
                                         },
-                                      )),
+                                      ))),
                                     ),
                                   ],
                                 ),
@@ -1167,29 +1230,235 @@ extension _AdminHeader on _AdminDashboardState {
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
-                                                Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      selectedConvo['sender']
-                                                              as String? ??
-                                                          'User',
-                                                      style: const TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        fontSize: 13,
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        selectedConvo['sender']
+                                                                as String? ??
+                                                            'User',
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 13,
+                                                        ),
                                                       ),
-                                                    ),
-                                                    Text(
-                                                      'Role: ${selectedConvo['role'] ?? "User"}${selectedConvo['orderId'] != null ? " • Order ${selectedConvo['orderId']}" : ""}',
-                                                      style: const TextStyle(
-                                                        fontSize: 10,
-                                                        color: Colors.grey,
+                                                      Text(
+                                                        'Role: ${selectedConvo['role'] ?? "User"}${selectedConvo['orderId'] != null ? " • Order ${selectedConvo['orderId']}" : ""}',
+                                                        style: const TextStyle(
+                                                          fontSize: 10,
+                                                          color: Colors.grey,
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                    ],
+                                                  ),
                                                 ),
+                                                if (isSelectionMode) ...[
+                                                  IconButton(
+                                                    tooltip:
+                                                        'Delete Selected (${selectedMsgIds.length})',
+                                                    onPressed:
+                                                        selectedMsgIds.isEmpty
+                                                            ? null
+                                                            : () async {
+                                                                final ok =
+                                                                    await showDialog<
+                                                                      bool
+                                                                    >(
+                                                                      context:
+                                                                          dialogCtx,
+                                                                      builder: (wCtx) => AlertDialog(
+                                                                        title: const Row(
+                                                                          children: [
+                                                                            Icon(
+                                                                              Icons.warning_amber_rounded,
+                                                                              color: Colors.red,
+                                                                            ),
+                                                                            SizedBox(
+                                                                              width: 8,
+                                                                            ),
+                                                                            Text(
+                                                                              'System Warning',
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                        content: Text(
+                                                                          'Permanently delete ${selectedMsgIds.length} selected message(s)? This action cannot be undone.',
+                                                                        ),
+                                                                        actions: [
+                                                                          TextButton(
+                                                                            onPressed: () => Navigator.pop(
+                                                                              wCtx,
+                                                                              false,
+                                                                            ),
+                                                                            child: const Text(
+                                                                              'Cancel',
+                                                                            ),
+                                                                          ),
+                                                                          ElevatedButton(
+                                                                            onPressed: () => Navigator.pop(
+                                                                              wCtx,
+                                                                              true,
+                                                                            ),
+                                                                            style: ElevatedButton.styleFrom(
+                                                                              backgroundColor: Colors.red,
+                                                                              foregroundColor: Colors.white,
+                                                                            ),
+                                                                            child: const Text(
+                                                                              'Delete',
+                                                                            ),
+                                                                          ),
+                                                                        ],
+                                                                      ),
+                                                                    );
+                                                                if (ok == true) {
+                                                                  await ChatService
+                                                                      .instance
+                                                                      .deleteMessagesByIds(
+                                                                        selectedMsgIds
+                                                                            .toList(),
+                                                                      );
+                                                                  setDialogState(
+                                                                    () {
+                                                                      isSelectionMode =
+                                                                          false;
+                                                                      selectedMsgIds
+                                                                          .clear();
+                                                                    },
+                                                                  );
+                                                                }
+                                                              },
+                                                    icon: const Icon(
+                                                      Icons.delete_rounded,
+                                                      color: Colors.red,
+                                                      size: 18,
+                                                    ),
+                                                  ),
+                                                  IconButton(
+                                                    tooltip: 'Cancel Selection',
+                                                    onPressed: () =>
+                                                        setDialogState(() {
+                                                          isSelectionMode =
+                                                              false;
+                                                          selectedMsgIds
+                                                              .clear();
+                                                        }),
+                                                    icon: const Icon(
+                                                      Icons.close_rounded,
+                                                      size: 18,
+                                                    ),
+                                                  ),
+                                                ] else ...[
+                                                  IconButton(
+                                                    tooltip: 'Select Messages',
+                                                    onPressed: () =>
+                                                        setDialogState(
+                                                          () =>
+                                                              isSelectionMode =
+                                                                  true,
+                                                        ),
+                                                    icon: const Icon(
+                                                      Icons.checklist_rounded,
+                                                      size: 18,
+                                                    ),
+                                                  ),
+                                                  IconButton(
+                                                    tooltip:
+                                                        'Delete All Messages',
+                                                    onPressed: () async {
+                                                      final cId =
+                                                          selectedConvo?['id']
+                                                              as String?;
+                                                      if (cId == null ||
+                                                          cId.isEmpty) {
+                                                        return;
+                                                      }
+                                                      final senderName =
+                                                          selectedConvo?['sender'] ??
+                                                              'this user';
+                                                      final ok = await showDialog<
+                                                        bool
+                                                      >(
+                                                        context: dialogCtx,
+                                                        builder: (wCtx) => AlertDialog(
+                                                          title: const Row(
+                                                            children: [
+                                                              Icon(
+                                                                Icons
+                                                                    .warning_amber_rounded,
+                                                                color:
+                                                                    Colors.red,
+                                                              ),
+                                                              SizedBox(
+                                                                width: 8,
+                                                              ),
+                                                              Text(
+                                                                'System Warning',
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          content: Text(
+                                                            'Permanently delete ALL messages with $senderName? This action cannot be undone.',
+                                                          ),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                    wCtx,
+                                                                    false,
+                                                                  ),
+                                                              child: const Text(
+                                                                'Cancel',
+                                                              ),
+                                                            ),
+                                                            ElevatedButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                    wCtx,
+                                                                    true,
+                                                                  ),
+                                                              style: ElevatedButton.styleFrom(
+                                                                backgroundColor:
+                                                                    Colors.red,
+                                                                foregroundColor:
+                                                                    Colors
+                                                                        .white,
+                                                              ),
+                                                              child: const Text(
+                                                                'Delete All',
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                      if (ok == true) {
+                                                        final rawIds =
+                                                            selectedConvo?['conversationIds'];
+                                                        final ids = rawIds is List
+                                                            ? rawIds
+                                                                  .map((e) => e.toString())
+                                                                  .toSet()
+                                                                  .toList()
+                                                            : <String>[cId];
+                                                        for (final id in ids) {
+                                                          await ChatService
+                                                              .instance
+                                                              .deleteConversationMessages(
+                                                                id,
+                                                              );
+                                                        }
+                                                      }
+                                                    },
+                                                    icon: const Icon(
+                                                      Icons
+                                                          .delete_sweep_rounded,
+                                                      color: Colors.red,
+                                                      size: 18,
+                                                    ),
+                                                  ),
+                                                ],
                                               ],
                                             ),
                                             const Divider(height: 16),
@@ -1254,15 +1523,74 @@ extension _AdminHeader on _AdminDashboardState {
                                                         final bool isAdmin =
                                                             msg.senderRole ==
                                                             'admin';
+                                                        final isMsgSelected =
+                                                            selectedMsgIds
+                                                                .contains(
+                                                                  msg.id,
+                                                                );
+                                                        final d = msg.createdAt;
                                                         final timeFormatted =
-                                                            '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
-                                                        return Align(
+                                                            '${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+                                                        return GestureDetector(
+                                                          onLongPress: () {
+                                                            setDialogState(() {
+                                                              isSelectionMode =
+                                                                  true;
+                                                              selectedMsgIds
+                                                                  .add(msg.id);
+                                                            });
+                                                          },
+                                                          onTap: isSelectionMode
+                                                              ? () {
+                                                                  setDialogState(() {
+                                                                    if (isMsgSelected) {
+                                                                      selectedMsgIds
+                                                                          .remove(
+                                                                            msg.id,
+                                                                          );
+                                                                    } else {
+                                                                      selectedMsgIds
+                                                                          .add(
+                                                                            msg.id,
+                                                                          );
+                                                                    }
+                                                                  });
+                                                                }
+                                                              : null,
+                                                          child: Align(
                                                           alignment: isAdmin
                                                               ? Alignment
                                                                     .centerRight
                                                               : Alignment
                                                                     .centerLeft,
-                                                          child: Container(
+                                                          child: Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            children: [
+                                                              if (isSelectionMode)
+                                                                Checkbox(
+                                                                  value:
+                                                                      isMsgSelected,
+                                                                  onChanged: (v) {
+                                                                    setDialogState(() {
+                                                                      if (v ==
+                                                                          true) {
+                                                                        selectedMsgIds
+                                                                            .add(
+                                                                              msg.id,
+                                                                            );
+                                                                      } else {
+                                                                        selectedMsgIds
+                                                                            .remove(
+                                                                              msg.id,
+                                                                            );
+                                                                      }
+                                                                    });
+                                                                  },
+                                                                ),
+                                                              Flexible(
+                                                                child: Container(
                                                             margin:
                                                                 const EdgeInsets.symmetric(
                                                                   vertical: 4,
@@ -1276,15 +1604,19 @@ extension _AdminHeader on _AdminDashboardState {
                                                                   maxWidth: 340,
                                                                 ),
                                                             decoration: BoxDecoration(
-                                                              color: isAdmin
-                                                                  ? AppTheme
-                                                                        .primaryColor
-                                                                  : (isDark
-                                                                        ? Colors
-                                                                              .white10
-                                                                        : const Color(
-                                                                            0xFFF1F5F9,
-                                                                          )),
+                                                              color: isMsgSelected
+                                                                  ? const Color(
+                                                                      0xFFDBEAFE,
+                                                                    )
+                                                                  : (isAdmin
+                                                                      ? AppTheme
+                                                                            .primaryColor
+                                                                      : (isDark
+                                                                          ? Colors
+                                                                                .white10
+                                                                          : const Color(
+                                                                              0xFFF1F5F9,
+                                                                            ))),
                                                               borderRadius:
                                                                   BorderRadius.circular(
                                                                     10,
@@ -1351,6 +1683,10 @@ extension _AdminHeader on _AdminDashboardState {
                                                               ],
                                                             ),
                                                           ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
                                                         );
                                                       })),
                                                 ],
