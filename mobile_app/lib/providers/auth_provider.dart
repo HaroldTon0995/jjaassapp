@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
+import '../core/utils/helpers.dart';
 import '../models/user_model.dart';
 import '../repositories/auth_repository.dart';
 
@@ -97,7 +98,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }
@@ -139,7 +140,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }
@@ -153,7 +154,7 @@ class AuthProvider extends ChangeNotifier {
       _currentUser = null;
       _clearError();
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Unable to sign out right now.');
     } finally {
       _setLoading(false);
     }
@@ -177,7 +178,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return _currentUser != null;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }
@@ -192,7 +193,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }
@@ -214,7 +215,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }
@@ -228,7 +229,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }
@@ -255,7 +256,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = Helpers.toSystemMessage(e, fallback: 'Sign in failed. Please try again.');
       _setLoading(false);
       return false;
     }

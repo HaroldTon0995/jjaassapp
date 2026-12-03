@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/helpers.dart';
 import '../services/transaction_audit_service.dart';
 
 class TransactionAuditView extends StatefulWidget {
@@ -62,10 +63,14 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
         _isLoading = false;
       });
     } catch (e) {
+      debugPrint('TransactionAuditView load error: $e');
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Could not load transaction audit logs. Make sure supabase_transaction_audit.sql has been executed in Supabase.\n($e)';
+        _errorMessage = Helpers.toSystemMessage(
+          e,
+          fallback:
+              'Unable to load transaction audit records right now. Please refresh and try again.',
+        );
         _isLoading = false;
       });
     }

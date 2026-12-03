@@ -19,11 +19,73 @@ class Helpers {
     return '${text[0].toUpperCase()}${text.substring(1)}';
   }
 
+  /// Converts raw backend/network/database errors into friendly JJAASS system messages.
+  static String toSystemMessage(
+    Object error, {
+    String fallback = 'Something went wrong. Please try again.',
+  }) {
+    final raw = error.toString().replaceFirst('Exception: ', '').trim();
+    if (raw.isEmpty) return fallback;
+    final lower = raw.toLowerCase();
+
+    if (lower.contains('invalid login credentials') ||
+        lower.contains('invalid_credentials')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    if (lower.contains('email not confirmed')) {
+      return 'Please verify your email address before signing in.';
+    }
+    if (lower.contains('user already registered') ||
+        lower.contains('already exists')) {
+      return 'An account with this email already exists.';
+    }
+    if (lower.contains('rate limit') ||
+        lower.contains('too many requests') ||
+        lower.contains('over_email_send_rate_limit')) {
+      return 'Too many attempts. Please wait a moment and try again.';
+    }
+    if (lower.contains('socketexception') ||
+        lower.contains('clientexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('connection refused') ||
+        lower.contains('network') ||
+        lower.contains('timed out') ||
+        lower.contains('timeout') ||
+        lower.contains('xmlhttprequest')) {
+      return 'Unable to connect right now. Please check your internet connection and try again.';
+    }
+    if (lower.contains('jwt') ||
+        lower.contains('session expired') ||
+        lower.contains('unauthorized') ||
+        lower.contains('not authenticated')) {
+      return 'Your session expired. Please sign in again.';
+    }
+    if (lower.contains('postgrestexception') ||
+        lower.contains('authapiexception') ||
+        lower.contains('authexception') ||
+        lower.contains('functionexception') ||
+        lower.contains('supabase') ||
+        lower.contains('postgres') ||
+        lower.contains('row-level security') ||
+        lower.contains('permission denied') ||
+        lower.contains('statuscode') ||
+        lower.contains('http://') ||
+        lower.contains('https://') ||
+        lower.contains('stacktrace')) {
+      return fallback;
+    }
+
+    return raw;
+  }
+
   static void showSnackBar(BuildContext context, String message, {bool isError = false}) {
+    final safeMessage = isError
+        ? toSystemMessage(message, fallback: 'Action could not be completed. Please try again.')
+        : message;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          message,
+          safeMessage,
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         backgroundColor: isError ? Colors.redAccent : Colors.greenAccent.shade700,

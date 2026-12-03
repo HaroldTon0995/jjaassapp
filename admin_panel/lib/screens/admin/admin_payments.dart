@@ -596,7 +596,7 @@ extension _AdminPayments on _AdminDashboardState {
                                           if (!mounted) return;
                                           Helpers.showSnackBar(
                                             context,
-                                            'Order ${pay.id} confirmed as Paid in database.',
+                                            'Order ${pay.id} marked as Paid.',
                                           );
                                         },
                                         child: Container(
