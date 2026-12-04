@@ -4249,19 +4249,15 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       Expanded(
                         child: InkWell(
                           onTap: () {
-                            setState(() => _supportSubTab = 1);
                             final auth = Provider.of<AuthProvider>(
                               context,
                               listen: false,
                             );
-                            final driverId = auth.currentUser?.id ?? '';
-                            if (driverId.isNotEmpty) {
-                              ChatService.instance.markConversationAsRead(
-                                'support_$driverId',
-                                'driver',
-                              );
-                              _scrollAdminChatToBottom();
-                            }
+                            final driverId = auth.currentUser?.id ?? 'driver';
+                            RealtimeChatModal.show(
+                              context,
+                              initialConversationId: 'support_$driverId',
+                            );
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 10),

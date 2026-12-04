@@ -15,10 +15,40 @@ class ChatService extends ChangeNotifier {
   RealtimeChannel? _broadcastChannel;
   Timer? _pollingTimer;
   bool _initialized = false;
+  String? _activeUserId;
+  String? _activeUserRole;
+  DateTime? _lastSyncedAt;
+  bool _hasMoreOlder = false;
+  bool _isLoadingOlder = false;
+  bool _testForceFailSend = false;
+  bool _testLocalOnly = false;
 
-  bool get isSupabaseConfigured => AppConstants.isSupabaseConfigured;
+  bool get isSupabaseConfigured =>
+      !_testLocalOnly && AppConstants.isSupabaseConfigured;
+  bool get hasMoreOlder => _hasMoreOlder;
+  bool get isLoadingOlder => _isLoadingOlder;
 
-  void init() {
+  void setActiveUser(String? userId, {String? role}) {
+    final cleanId = userId?.trim();
+    if (cleanId != null && cleanId.isNotEmpty && _activeUserId != cleanId) {
+      _activeUserId = cleanId;
+      _activeUserRole = role ?? _activeUserRole;
+      _lastSyncedAt = null;
+      if (_initialized && isSupabaseConfigured) {
+        _fetchDirectMessages();
+      }
+    } else if (role != null) {
+      _activeUserRole = role;
+    }
+  }
+
+  void init({String? userId, String? role}) {
+    if (userId != null && userId.trim().isNotEmpty) {
+      _activeUserId = userId.trim();
+    }
+    if (role != null) {
+      _activeUserRole = role;
+    }
     if (_initialized) return;
     _initialized = true;
 
@@ -26,7 +56,7 @@ class ChatService extends ChangeNotifier {
       _initBroadcastChannel();
       _listenToRealtimeStream();
       _fetchDirectMessages();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         _fetchDirectMessages(silent: true);
       });
     }
@@ -91,11 +121,15 @@ class ChatService extends ChangeNotifier {
     bool changed = false;
     for (final m in fetched) {
       if (m.id.startsWith('msg_seed_')) continue;
+      if (_lastSyncedAt == null || m.createdAt.isAfter(_lastSyncedAt!)) {
+        _lastSyncedAt = m.createdAt;
+      }
       final idx = _messages.indexWhere((existing) => existing.id == m.id);
       if (idx == -1) {
         _messages.add(m);
         changed = true;
-      } else if (_messages[idx].isRead != m.isRead) {
+      } else if (_messages[idx].isRead != m.isRead ||
+          _messages[idx].sendStatus != ChatSendStatus.sent) {
         _messages[idx] = m;
         changed = true;
       }
@@ -106,14 +140,45 @@ class ChatService extends ChangeNotifier {
     return changed;
   }
 
+  String? get _effectiveUserId {
+    if (_activeUserId != null && _activeUserId!.isNotEmpty) {
+      return _activeUserId;
+    }
+    if (!isSupabaseConfigured) return null;
+    try {
+      return Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _fetchDirectMessages({bool silent = false}) async {
     if (!isSupabaseConfigured) return;
     try {
       final client = Supabase.instance.client;
-      final List<dynamic> res = await client
-          .from('chat_messages')
-          .select()
-          .order('created_at', ascending: true);
+      const pageSize = 100;
+      var query = client.from('chat_messages').select();
+
+      final uid = _effectiveUserId;
+      if (uid != null && uid.isNotEmpty && _activeUserRole != 'admin') {
+        query = query.or(
+          'sender_id.eq.$uid,receiver_id.eq.$uid,conversation_id.ilike.%$uid%',
+        );
+      }
+
+      final List<dynamic> res;
+      if (_lastSyncedAt != null) {
+        res = await query
+            .gt('created_at', _lastSyncedAt!.toIso8601String())
+            .order('created_at', ascending: true)
+            .limit(pageSize);
+      } else {
+        res = await query
+            .order('created_at', ascending: false)
+            .limit(pageSize);
+        _hasMoreOlder = res.length >= pageSize;
+      }
+
       final fetched = res
           .map((m) => ChatMessageModel.fromJson(m as Map<String, dynamic>))
           .toList();
@@ -123,7 +188,47 @@ class ChatService extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {
-      // Supabase table chat_messages might not exist yet; silently retain local messages
+      // Supabase table chat_messages might not exist yet; retain local messages
+    }
+  }
+
+  Future<bool> loadOlderMessages() async {
+    if (!isSupabaseConfigured || _isLoadingOlder || !_hasMoreOlder) {
+      return false;
+    }
+    if (_messages.isEmpty) return false;
+    _isLoadingOlder = true;
+    notifyListeners();
+    try {
+      final client = Supabase.instance.client;
+      const pageSize = 100;
+      final oldest = _messages.first.createdAt.toIso8601String();
+      var query = client.from('chat_messages').select().lt('created_at', oldest);
+
+      final uid = _effectiveUserId;
+      if (uid != null && uid.isNotEmpty && _activeUserRole != 'admin') {
+        query = query.or(
+          'sender_id.eq.$uid,receiver_id.eq.$uid,conversation_id.ilike.%$uid%',
+        );
+      }
+
+      final List<dynamic> res = await query
+          .order('created_at', ascending: false)
+          .limit(pageSize);
+      _hasMoreOlder = res.length >= pageSize;
+
+      final fetched = res
+          .map((m) => ChatMessageModel.fromJson(m as Map<String, dynamic>))
+          .toList();
+      final changed = _upsertMessages(fetched);
+      _isLoadingOlder = false;
+      notifyListeners();
+      return changed;
+    } catch (e) {
+      debugPrint('Load older chat messages failed: $e');
+      _isLoadingOlder = false;
+      notifyListeners();
+      return false;
     }
   }
 
@@ -150,7 +255,7 @@ class ChatService extends ChangeNotifier {
     }
   }
 
-  Future<void> sendMessage({
+  Future<bool> sendMessage({
     required String conversationId,
     String? orderId,
     required String senderId,
@@ -162,7 +267,7 @@ class ChatService extends ChangeNotifier {
     required String text,
   }) async {
     final clean = text.trim();
-    if (clean.isEmpty) return;
+    if (clean.isEmpty) return false;
 
     final newMsg = ChatMessageModel(
       id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
@@ -176,30 +281,84 @@ class ChatService extends ChangeNotifier {
       receiverRole: receiverRole,
       message: clean,
       createdAt: DateTime.now(),
+      sendStatus:
+          isSupabaseConfigured ? ChatSendStatus.sending : ChatSendStatus.sent,
     );
 
     _messages.add(newMsg);
     notifyListeners();
 
-    if (isSupabaseConfigured) {
-      // 1. Instant WebSocket broadcast across all connected devices
+    return _persistAndBroadcast(newMsg);
+  }
+
+  Future<bool> retryMessage(String messageId) async {
+    final idx = _messages.indexWhere((m) => m.id == messageId);
+    if (idx == -1) return false;
+    final msg = _messages[idx].copyWith(sendStatus: ChatSendStatus.sending);
+    _messages[idx] = msg;
+    notifyListeners();
+    return _persistAndBroadcast(msg);
+  }
+
+  Future<bool> _persistAndBroadcast(ChatMessageModel msg) async {
+    if (_testForceFailSend) {
+      _updateMessageStatus(msg.id, ChatSendStatus.failed);
+      return false;
+    }
+    if (!isSupabaseConfigured) return true;
+
+    try {
+      final client = Supabase.instance.client;
+      await client.from('chat_messages').insert(msg.toJson());
       try {
         _broadcastChannel?.sendBroadcastMessage(
           event: 'new_message',
-          payload: newMsg.toJson(),
+          payload: msg.toJson(),
         );
       } catch (e) {
         debugPrint('Supabase broadcast send failed: $e');
       }
-
-      // 2. Persistent storage in DB
-      try {
-        final client = Supabase.instance.client;
-        await client.from('chat_messages').insert(newMsg.toJson());
-      } catch (e) {
-        debugPrint('Supabase insert chat message failed: $e');
-      }
+      _updateMessageStatus(msg.id, ChatSendStatus.sent);
+      return true;
+    } catch (e) {
+      debugPrint('Supabase insert chat message failed: $e');
+      _updateMessageStatus(msg.id, ChatSendStatus.failed);
+      return false;
     }
+  }
+
+  void _updateMessageStatus(String id, ChatSendStatus status) {
+    final idx = _messages.indexWhere((m) => m.id == id);
+    if (idx != -1) {
+      _messages[idx] = _messages[idx].copyWith(sendStatus: status);
+      notifyListeners();
+    }
+  }
+
+  @visibleForTesting
+  void addTestMessage(ChatMessageModel msg) {
+    _messages.add(msg);
+    _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void setTestMode({bool localOnly = false, bool forceFailSend = false}) {
+    _testLocalOnly = localOnly;
+    _testForceFailSend = forceFailSend;
+  }
+
+  @visibleForTesting
+  void resetForTest() {
+    _messages.clear();
+    _lastSyncedAt = null;
+    _hasMoreOlder = false;
+    _isLoadingOlder = false;
+    _activeUserId = null;
+    _activeUserRole = null;
+    _testLocalOnly = false;
+    _testForceFailSend = false;
+    notifyListeners();
   }
 
   List<ChatMessageModel> getConversationMessages(String conversationId) {

@@ -72,11 +72,10 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
   @override
   void initState() {
     super.initState();
-    ChatService.instance.init();
-
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final user = auth.currentUser;
     final userId = user?.id ?? 'customer';
+    ChatService.instance.init(userId: userId, role: user?.role.name);
 
     if (widget.initialConversationId != null &&
         widget.initialConversationId!.isNotEmpty) {
@@ -498,13 +497,45 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
 
                   _scrollToBottom();
 
+                  final hasOlder = ChatService.instance.hasMoreOlder;
+                  final loadingOlder = ChatService.instance.isLoadingOlder;
+                  final totalItems = messages.length + (hasOlder ? 1 : 0);
+
                   return ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 12),
-                    itemCount: messages.length,
+                    itemCount: totalItems,
                     itemBuilder: (context, i) {
-                      final msg = messages[i];
+                      if (hasOlder && i == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Center(
+                            child: TextButton.icon(
+                              onPressed: loadingOlder
+                                  ? null
+                                  : () =>
+                                      ChatService.instance.loadOlderMessages(),
+                              icon: loadingOlder
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.history_rounded, size: 16),
+                              label: Text(
+                                loadingOlder
+                                    ? 'Loading older messages...'
+                                    : 'Load older messages',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      final msg = messages[hasOlder ? i - 1 : i];
                       final bool isMe = msg.senderId == userId ||
                           (msg.senderRole == userRole &&
                               msg.senderName == (user?.name ?? ''));
@@ -697,15 +728,69 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              timeStr,
-              style: TextStyle(
-                fontSize: 8.5,
-                color: isSelected
-                    ? const Color(0xFF475569)
-                    : (isMe ? Colors.white60 : const Color(0xFF94A3B8)),
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  timeStr,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    color: isSelected
+                        ? const Color(0xFF475569)
+                        : (isMe ? Colors.white60 : const Color(0xFF94A3B8)),
+                  ),
+                ),
+                if (isMe && msg.sendStatus == ChatSendStatus.sending) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    'Sending...',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontStyle: FontStyle.italic,
+                      color: isSelected
+                          ? const Color(0xFF475569)
+                          : Colors.white70,
+                    ),
+                  ),
+                ],
+              ],
             ),
+            if (isMe && msg.sendStatus == ChatSendStatus.failed)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: InkWell(
+                  onTap: () => ChatService.instance.retryMessage(msg.id),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.error_outline_rounded,
+                          size: 12,
+                          color: Color(0xFFDC2626),
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Failed to send • Tap to retry',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

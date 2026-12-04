@@ -6073,7 +6073,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       ),
                       Expanded(
                         child: InkWell(
-                          onTap: () => setState(() => _supportSubTab = 1),
+                          onTap: () {
+                            final auth = Provider.of<AuthProvider>(
+                              context,
+                              listen: false,
+                            );
+                            final custId = auth.currentUser?.id ?? 'customer';
+                            RealtimeChatModal.show(
+                              context,
+                              initialConversationId: 'support_$custId',
+                            );
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
