@@ -432,7 +432,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   void initState() {
     super.initState();
-    ChatService.instance.init();
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    ChatService.instance.init(
+      userId: auth.currentUser?.id,
+      role: 'admin',
+    );
     DeliveryIssueService.instance.init();
     CompliancePermitService.instance.loadPermits();
     ProfileAvatarService.loadAvatar();
@@ -1357,6 +1361,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Future<void> _handleLogout() async {
+    ChatService.instance.resetSession();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.logout();
     if (!mounted) return;

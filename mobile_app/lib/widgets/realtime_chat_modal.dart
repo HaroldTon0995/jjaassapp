@@ -76,6 +76,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
     final user = auth.currentUser;
     final userId = user?.id ?? 'customer';
     ChatService.instance.init(userId: userId, role: user?.role.name);
+    ChatService.instance.setActiveChatOpen(true);
 
     if (widget.initialConversationId != null &&
         widget.initialConversationId!.isNotEmpty) {
@@ -120,6 +121,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
 
   @override
   void dispose() {
+    ChatService.instance.setActiveChatOpen(false);
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();

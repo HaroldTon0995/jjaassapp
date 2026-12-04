@@ -140,11 +140,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ChatService.instance.init();
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    ChatService.instance.init(
+      userId: auth.currentUser?.id,
+      role: 'customer',
+    );
     DeliveryIssueService.instance.init();
     CompliancePermitService.instance.loadPermits();
     ProfileAvatarService.loadAvatar();
-    final auth = Provider.of<AuthProvider>(context, listen: false);
     final initialName = auth.currentUser?.name.isNotEmpty == true
         ? auth.currentUser!.name
         : (_savedProfileName.isNotEmpty ? _savedProfileName : 'Customer User');
@@ -359,6 +362,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
+      ChatService.instance.refreshMessages();
       _autoVerifyPendingGcashOrders();
     }
   }
@@ -1263,6 +1267,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   }
 
   Future<void> _handleLogout() async {
+    ChatService.instance.resetSession();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.logout();
     if (!mounted) return;

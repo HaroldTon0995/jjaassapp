@@ -15,12 +15,14 @@ class ChatService extends ChangeNotifier {
   RealtimeChannel? _broadcastChannel;
   Timer? _pollingTimer;
   bool _initialized = false;
+  DateTime? _lastSyncedAt;
+  int _activeChatHolders = 0;
 
   bool get isSupabaseConfigured =>
       AppConstants.supabaseUrl != 'YOUR_SUPABASE_PROJECT_URL' &&
       AppConstants.supabaseAnonKey != 'YOUR_SUPABASE_PROJECT_ANON_KEY';
 
-  void init() {
+  void init({String? userId, String? role}) {
     if (_initialized) return;
     _initialized = true;
 
@@ -28,10 +30,54 @@ class ChatService extends ChangeNotifier {
       _initBroadcastChannel();
       _listenToRealtimeStream();
       _fetchDirectMessages();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-        _fetchDirectMessages(silent: true);
-      });
+      _restartPollingTimer();
     }
+  }
+
+  void _restartPollingTimer() {
+    _pollingTimer?.cancel();
+    if (!isSupabaseConfigured || !_initialized) return;
+    final interval = _activeChatHolders > 0
+        ? const Duration(seconds: 3)
+        : const Duration(seconds: 15);
+    _pollingTimer = Timer.periodic(interval, (_) {
+      _fetchDirectMessages(silent: true);
+    });
+  }
+
+  void setActiveChatOpen(bool isOpen) {
+    if (isOpen) {
+      _activeChatHolders++;
+      if (_activeChatHolders == 1) {
+        _restartPollingTimer();
+      }
+      refreshMessages();
+    } else {
+      if (_activeChatHolders > 0) {
+        _activeChatHolders--;
+      }
+      if (_activeChatHolders == 0) {
+        _restartPollingTimer();
+      }
+    }
+  }
+
+  Future<void> refreshMessages() async {
+    await _fetchDirectMessages(silent: true);
+  }
+
+  void resetSession() {
+    _streamSub?.cancel();
+    _streamSub = null;
+    _broadcastChannel?.unsubscribe();
+    _broadcastChannel = null;
+    _pollingTimer?.cancel();
+    _pollingTimer = null;
+    _initialized = false;
+    _activeChatHolders = 0;
+    _messages.clear();
+    _lastSyncedAt = null;
+    notifyListeners();
   }
 
   void _initBroadcastChannel() {
@@ -83,6 +129,57 @@ class ChatService extends ChangeNotifier {
               }
             },
           )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'chat_messages',
+            callback: (payload) {
+              try {
+                final msg = ChatMessageModel.fromJson(
+                  Map<String, dynamic>.from(payload.newRecord),
+                );
+                if (_upsertMessages([msg])) {
+                  notifyListeners();
+                }
+              } catch (e) {
+                debugPrint('Postgres INSERT parse error: $e');
+              }
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'chat_messages',
+            callback: (payload) {
+              try {
+                final msg = ChatMessageModel.fromJson(
+                  Map<String, dynamic>.from(payload.newRecord),
+                );
+                if (_upsertMessages([msg])) {
+                  notifyListeners();
+                }
+              } catch (e) {
+                debugPrint('Postgres UPDATE parse error: $e');
+              }
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.delete,
+            schema: 'public',
+            table: 'chat_messages',
+            callback: (payload) {
+              final deletedId = payload.oldRecord['id']?.toString();
+              if (deletedId != null && deletedId.isNotEmpty) {
+                final before = _messages.length;
+                _messages.removeWhere((m) => m.id == deletedId);
+                if (_messages.length != before) {
+                  notifyListeners();
+                }
+              } else {
+                _fetchDirectMessages(silent: true);
+              }
+            },
+          )
           .subscribe();
     } catch (e) {
       debugPrint('Chat broadcast channel init error: $e');
@@ -93,6 +190,9 @@ class ChatService extends ChangeNotifier {
     bool changed = false;
     for (final m in fetched) {
       if (m.id.startsWith('msg_seed_')) continue;
+      if (_lastSyncedAt == null || m.createdAt.isAfter(_lastSyncedAt!)) {
+        _lastSyncedAt = m.createdAt;
+      }
       final idx = _messages.indexWhere((existing) => existing.id == m.id);
       if (idx == -1) {
         _messages.add(m);
@@ -112,10 +212,22 @@ class ChatService extends ChangeNotifier {
     if (!isSupabaseConfigured) return;
     try {
       final client = Supabase.instance.client;
-      final List<dynamic> res = await client
-          .from('chat_messages')
-          .select()
-          .order('created_at', ascending: true);
+      const pageSize = 100;
+      final List<dynamic> res;
+      if (_lastSyncedAt != null) {
+        res = await client
+            .from('chat_messages')
+            .select()
+            .gt('created_at', _lastSyncedAt!.toIso8601String())
+            .order('created_at', ascending: true)
+            .limit(pageSize);
+      } else {
+        res = await client
+            .from('chat_messages')
+            .select()
+            .order('created_at', ascending: false)
+            .limit(pageSize);
+      }
       final fetched = res
           .map((m) => ChatMessageModel.fromJson(m as Map<String, dynamic>))
           .toList();

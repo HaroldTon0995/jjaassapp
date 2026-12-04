@@ -22,6 +22,7 @@ class ChatService extends ChangeNotifier {
   bool _isLoadingOlder = false;
   bool _testForceFailSend = false;
   bool _testLocalOnly = false;
+  int _activeChatHolders = 0;
 
   bool get isSupabaseConfigured =>
       !_testLocalOnly && AppConstants.isSupabaseConfigured;
@@ -56,10 +57,58 @@ class ChatService extends ChangeNotifier {
       _initBroadcastChannel();
       _listenToRealtimeStream();
       _fetchDirectMessages();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-        _fetchDirectMessages(silent: true);
-      });
+      _restartPollingTimer();
     }
+  }
+
+  void _restartPollingTimer() {
+    _pollingTimer?.cancel();
+    if (!isSupabaseConfigured || !_initialized) return;
+    final interval = _activeChatHolders > 0
+        ? const Duration(seconds: 3)
+        : const Duration(seconds: 15);
+    _pollingTimer = Timer.periodic(interval, (_) {
+      _fetchDirectMessages(silent: true);
+    });
+  }
+
+  void setActiveChatOpen(bool isOpen) {
+    if (isOpen) {
+      _activeChatHolders++;
+      if (_activeChatHolders == 1) {
+        _restartPollingTimer();
+      }
+      refreshMessages();
+    } else {
+      if (_activeChatHolders > 0) {
+        _activeChatHolders--;
+      }
+      if (_activeChatHolders == 0) {
+        _restartPollingTimer();
+      }
+    }
+  }
+
+  Future<void> refreshMessages() async {
+    await _fetchDirectMessages(silent: true);
+  }
+
+  void resetSession() {
+    _streamSub?.cancel();
+    _streamSub = null;
+    _broadcastChannel?.unsubscribe();
+    _broadcastChannel = null;
+    _pollingTimer?.cancel();
+    _pollingTimer = null;
+    _initialized = false;
+    _activeChatHolders = 0;
+    _messages.clear();
+    _lastSyncedAt = null;
+    _hasMoreOlder = false;
+    _isLoadingOlder = false;
+    _activeUserId = null;
+    _activeUserRole = null;
+    notifyListeners();
   }
 
   void _initBroadcastChannel() {
@@ -108,6 +157,57 @@ class ChatService extends ChangeNotifier {
                 }
               } catch (e) {
                 debugPrint('Chat delete broadcast parse error: $e');
+              }
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'chat_messages',
+            callback: (payload) {
+              try {
+                final msg = ChatMessageModel.fromJson(
+                  Map<String, dynamic>.from(payload.newRecord),
+                );
+                if (_upsertMessages([msg])) {
+                  notifyListeners();
+                }
+              } catch (e) {
+                debugPrint('Postgres INSERT parse error: $e');
+              }
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'chat_messages',
+            callback: (payload) {
+              try {
+                final msg = ChatMessageModel.fromJson(
+                  Map<String, dynamic>.from(payload.newRecord),
+                );
+                if (_upsertMessages([msg])) {
+                  notifyListeners();
+                }
+              } catch (e) {
+                debugPrint('Postgres UPDATE parse error: $e');
+              }
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.delete,
+            schema: 'public',
+            table: 'chat_messages',
+            callback: (payload) {
+              final deletedId = payload.oldRecord['id']?.toString();
+              if (deletedId != null && deletedId.isNotEmpty) {
+                final before = _messages.length;
+                _messages.removeWhere((m) => m.id == deletedId);
+                if (_messages.length != before) {
+                  notifyListeners();
+                }
+              } else {
+                _fetchDirectMessages(silent: true);
               }
             },
           )

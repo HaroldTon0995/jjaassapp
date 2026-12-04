@@ -522,6 +522,7 @@ extension _AdminHeader on _AdminDashboardState {
       });
     }
 
+    ChatService.instance.setActiveChatOpen(true);
     showDialog(
       context: context,
       builder: (ctx) {
@@ -1900,6 +1901,8 @@ extension _AdminHeader on _AdminDashboardState {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      ChatService.instance.setActiveChatOpen(false);
+    });
   }
 }
