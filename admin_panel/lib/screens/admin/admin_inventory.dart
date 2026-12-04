@@ -986,6 +986,12 @@ extension _AdminInventory on _AdminDashboardState {
                     final id = item['id'] as String;
                     final name = item['name'] as String;
                     final unit = item['unit'] as String? ?? 'Units';
+                    final stockVal = (item['stock'] as num).toDouble();
+                    final capVal = (item['capacity'] as num).toDouble();
+                    final isUnlimited = id == 'prod_purified' ||
+                        name.toLowerCase() == 'purified water' ||
+                        stockVal >= 999999 ||
+                        capVal >= 999999;
                     final ctrls = controllers[id]!;
 
                     return Padding(
@@ -1017,41 +1023,69 @@ extension _AdminInventory on _AdminDashboardState {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              controller: ctrls['stock'],
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 8,
+                          if (isUnlimited)
+                            Expanded(
+                              flex: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
                                   vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.green.withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Unlimited (Always Available)',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else ...[
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: ctrls['stock'],
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 8,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            flex: 2,
-                            child: TextField(
-                              controller: ctrls['capacity'],
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: ctrls['capacity'],
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 8,
                                   ),
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 8,
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                           const SizedBox(width: 6),
                           Expanded(
                             flex: 2,
@@ -1088,10 +1122,20 @@ extension _AdminInventory on _AdminDashboardState {
                 final updatedList = <Map<String, dynamic>>[];
                 for (final item in items) {
                   final id = item['id'] as String;
+                  final name = (item['name'] as String? ?? '').toLowerCase();
+                  final origStock = (item['stock'] as num).toDouble();
+                  final origCap = (item['capacity'] as num).toDouble();
+                  final isUnlimited = id == 'prod_purified' ||
+                      name == 'purified water' ||
+                      origStock >= 999999 ||
+                      origCap >= 999999;
                   final ctrls = controllers[id]!;
-                  final s = double.tryParse(ctrls['stock']!.text.trim()) ?? 0.0;
-                  final c =
-                      double.tryParse(ctrls['capacity']!.text.trim()) ?? s;
+                  final s = isUnlimited
+                      ? origStock
+                      : (double.tryParse(ctrls['stock']!.text.trim()) ?? 0.0);
+                  final c = isUnlimited
+                      ? origCap
+                      : (double.tryParse(ctrls['capacity']!.text.trim()) ?? s);
                   final p =
                       double.tryParse(ctrls['price']!.text.trim()) ??
                       (item['price'] as num).toDouble();
@@ -1294,9 +1338,28 @@ extension _AdminInventory on _AdminDashboardState {
     );
   }
 
+  bool _isCoreInventoryItem(Map<String, dynamic> item) {
+    final id = (item['id'] as String? ?? '').toLowerCase();
+    final name = (item['name'] as String? ?? '').toLowerCase();
+    return id == 'prod_purified' ||
+        id == 'item_slim_gallon' ||
+        id == 'item_round_gallon' ||
+        id == 'prod_set_a' ||
+        name == 'purified water' ||
+        name == '5-gallon slim container' ||
+        name == '5-gallon round container';
+  }
+
   // Delete Item Dialog
   void _showDeleteItemDialog(bool isDark, Map<String, dynamic> item) {
     final String name = item['name'] as String;
+    if (_isCoreInventoryItem(item)) {
+      Helpers.showSnackBar(
+        context,
+        '"$name" is a core catalog item and cannot be deleted.',
+      );
+      return;
+    }
     showDialog(
       context: context,
       builder: (context) {
@@ -2260,8 +2323,24 @@ extension _AdminInventory on _AdminDashboardState {
     final valueTextColor = isDark ? Colors.white : const Color(0xFF1E293B);
     final borderColor = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
 
+    bool isLowStockItem(Map<String, dynamic> i) {
+      final id = (i['id'] as String? ?? '').toLowerCase();
+      final name = (i['name'] as String? ?? '').toLowerCase();
+      final stock = (i['stock'] as num?)?.toDouble() ?? 0.0;
+      final cap = (i['capacity'] as num?)?.toDouble() ?? 0.0;
+      if (id == 'prod_purified' ||
+          name == 'purified water' ||
+          stock >= 999999 ||
+          cap >= 999999) {
+        return false;
+      }
+      if (stock <= 0) return true;
+      return cap > 0 && (stock / cap) < 0.3;
+    }
+
     final allItems = orderProvider.inventoryItems.where((i) {
       if (_inventoryCategoryFilter == 'all') return true;
+      if (_inventoryCategoryFilter == 'low_stock') return isLowStockItem(i);
       return i['category'] == _inventoryCategoryFilter;
     }).toList();
 
@@ -2708,82 +2787,6 @@ extension _AdminInventory on _AdminDashboardState {
                                   ],
                                 ),
                               ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: () {
-                                      final slimItem = allItems.firstWhere(
-                                        (i) =>
-                                            i['id'] == 'item_slim_gallon' ||
-                                            i['name']
-                                                .toString()
-                                                .toLowerCase()
-                                                .contains('slim'),
-                                        orElse: () => allItems.isNotEmpty
-                                            ? allItems.first
-                                            : <String, dynamic>{},
-                                      );
-                                      if (slimItem.isNotEmpty) {
-                                        _showSetStockDialog(isDark, slimItem);
-                                      }
-                                    },
-                                    icon: const Icon(
-                                      Icons.tune_rounded,
-                                      size: 14,
-                                    ),
-                                    label: const Text(
-                                      'Set Stock',
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: () {
-                                      final slimItem = allItems.firstWhere(
-                                        (i) =>
-                                            i['id'] == 'item_slim_gallon' ||
-                                            i['name']
-                                                .toString()
-                                                .toLowerCase()
-                                                .contains('slim'),
-                                        orElse: () => allItems.isNotEmpty
-                                            ? allItems.first
-                                            : <String, dynamic>{},
-                                      );
-                                      if (slimItem.isNotEmpty) {
-                                        _showRestockDialog(isDark, slimItem);
-                                      }
-                                    },
-                                    icon: const Icon(
-                                      Icons.add_shopping_cart_rounded,
-                                      size: 14,
-                                    ),
-                                    label: const Text(
-                                      'Restock Slim',
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                ],
-                              ),
                             ],
                           ),
                         ],
@@ -2986,82 +2989,6 @@ extension _AdminInventory on _AdminDashboardState {
                                     ),
                                   ],
                                 ),
-                              ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: () {
-                                      final roundItem = allItems.firstWhere(
-                                        (i) =>
-                                            i['id'] == 'item_round_gallon' ||
-                                            i['name']
-                                                .toString()
-                                                .toLowerCase()
-                                                .contains('round'),
-                                        orElse: () => allItems.isNotEmpty
-                                            ? allItems.first
-                                            : <String, dynamic>{},
-                                      );
-                                      if (roundItem.isNotEmpty) {
-                                        _showSetStockDialog(isDark, roundItem);
-                                      }
-                                    },
-                                    icon: const Icon(
-                                      Icons.tune_rounded,
-                                      size: 14,
-                                    ),
-                                    label: const Text(
-                                      'Set Stock',
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: () {
-                                      final roundItem = allItems.firstWhere(
-                                        (i) =>
-                                            i['id'] == 'item_round_gallon' ||
-                                            i['name']
-                                                .toString()
-                                                .toLowerCase()
-                                                .contains('round'),
-                                        orElse: () => allItems.isNotEmpty
-                                            ? allItems.first
-                                            : <String, dynamic>{},
-                                      );
-                                      if (roundItem.isNotEmpty) {
-                                        _showRestockDialog(isDark, roundItem);
-                                      }
-                                    },
-                                    icon: const Icon(
-                                      Icons.add_shopping_cart_rounded,
-                                      size: 14,
-                                    ),
-                                    label: const Text(
-                                      'Restock Round',
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ],
                           ),
@@ -3402,6 +3329,13 @@ extension _AdminInventory on _AdminDashboardState {
                           Icons.shopping_bag_rounded,
                           isDark,
                         ),
+                        const SizedBox(width: 8),
+                        _buildInventoryCategoryFilterChip(
+                          'low_stock',
+                          'Low Stock (${orderProvider.inventoryItems.where(isLowStockItem).length})',
+                          Icons.warning_amber_rounded,
+                          isDark,
+                        ),
                       ],
                     ),
                   ),
@@ -3708,17 +3642,18 @@ extension _AdminInventory on _AdminDashboardState {
                                         prod,
                                       ),
                                 ),
-                                IconButton(
-                                  tooltip: 'Delete Item',
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 18,
-                                    color: Colors.red,
+                                if (!_isCoreInventoryItem(prod))
+                                  IconButton(
+                                    tooltip: 'Delete Item',
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 18,
+                                      color: Colors.red,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () =>
+                                        _showDeleteItemDialog(isDark, prod),
                                   ),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () =>
-                                      _showDeleteItemDialog(isDark, prod),
-                                ),
                               ],
                             ),
                           ],

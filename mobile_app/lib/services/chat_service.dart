@@ -20,6 +20,7 @@ class ChatService extends ChangeNotifier {
   DateTime? _lastSyncedAt;
   bool _hasMoreOlder = false;
   bool _isLoadingOlder = false;
+  bool _hasSyncError = false;
   bool _testForceFailSend = false;
   bool _testLocalOnly = false;
   int _activeChatHolders = 0;
@@ -28,6 +29,7 @@ class ChatService extends ChangeNotifier {
       !_testLocalOnly && AppConstants.isSupabaseConfigured;
   bool get hasMoreOlder => _hasMoreOlder;
   bool get isLoadingOlder => _isLoadingOlder;
+  bool get hasSyncError => _hasSyncError;
 
   void setActiveUser(String? userId, {String? role}) {
     final cleanId = userId?.trim();
@@ -106,6 +108,7 @@ class ChatService extends ChangeNotifier {
     _lastSyncedAt = null;
     _hasMoreOlder = false;
     _isLoadingOlder = false;
+    _hasSyncError = false;
     _activeUserId = null;
     _activeUserRole = null;
     notifyListeners();
@@ -284,11 +287,17 @@ class ChatService extends ChangeNotifier {
           .toList();
 
       final changed = _upsertMessages(fetched);
-      if (changed || !silent) {
+      final wasError = _hasSyncError;
+      _hasSyncError = false;
+      if (changed || wasError || !silent) {
         notifyListeners();
       }
-    } catch (_) {
-      // Supabase table chat_messages might not exist yet; retain local messages
+    } catch (e) {
+      debugPrint('Chat fetch failed: $e');
+      if (!_hasSyncError) {
+        _hasSyncError = true;
+        notifyListeners();
+      }
     }
   }
 

@@ -1510,12 +1510,117 @@ extension _AdminHeader on _AdminDashboardState {
                                                 ),
                                               ),
 
+                                            // Sync Error Banner
+                                            if (ChatService.instance.hasSyncError)
+                                              Container(
+                                                width: double.infinity,
+                                                margin: const EdgeInsets.only(bottom: 8),
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 6,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFFEF2F2),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color: const Color(0xFFFECACA),
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.wifi_off_rounded,
+                                                      size: 14,
+                                                      color: Color(0xFFDC2626),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    const Expanded(
+                                                      child: Text(
+                                                        'Connection issue syncing messages.',
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          color: Color(0xFF991B1B),
+                                                          fontWeight: FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    TextButton(
+                                                      onPressed: () => ChatService
+                                                          .instance
+                                                          .refreshMessages(),
+                                                      style: TextButton.styleFrom(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 2,
+                                                        ),
+                                                        minimumSize: Size.zero,
+                                                        tapTargetSize:
+                                                            MaterialTapTargetSize
+                                                                .shrinkWrap,
+                                                      ),
+                                                      child: const Text(
+                                                        'Retry',
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: Color(0xFFDC2626),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+
                                             // Thread
                                             Expanded(
                                               child: ListView(
                                                 controller:
                                                     convoScrollController,
                                                 children: [
+                                                  if (ChatService.instance.hasMoreOlder)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                        bottom: 8,
+                                                      ),
+                                                      child: Center(
+                                                        child: TextButton.icon(
+                                                          onPressed: ChatService
+                                                                  .instance
+                                                                  .isLoadingOlder
+                                                              ? null
+                                                              : () => ChatService
+                                                                  .instance
+                                                                  .loadOlderMessages(),
+                                                          icon: ChatService
+                                                                  .instance
+                                                                  .isLoadingOlder
+                                                              ? const SizedBox(
+                                                                  width: 14,
+                                                                  height: 14,
+                                                                  child:
+                                                                      CircularProgressIndicator(
+                                                                    strokeWidth: 2,
+                                                                  ),
+                                                                )
+                                                              : const Icon(
+                                                                  Icons
+                                                                      .history_rounded,
+                                                                  size: 16,
+                                                                ),
+                                                          label: Text(
+                                                            ChatService.instance
+                                                                    .isLoadingOlder
+                                                                ? 'Loading older messages...'
+                                                                : 'Load older messages',
+                                                            style: const TextStyle(
+                                                              fontSize: 11.5,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
                                                   ...?((selectedConvo['messages']
                                                           as List<
                                                             ChatMessageModel
@@ -1669,18 +1774,100 @@ extension _AdminHeader on _AdminDashboardState {
                                                                   alignment:
                                                                       Alignment
                                                                           .bottomRight,
-                                                                  child: Text(
-                                                                    timeFormatted,
-                                                                    style: TextStyle(
-                                                                      fontSize:
-                                                                          8,
-                                                                      color:
-                                                                          isAdmin
-                                                                          ? Colors.white60
-                                                                          : Colors.grey,
-                                                                    ),
+                                                                  child: Row(
+                                                                    mainAxisSize:
+                                                                        MainAxisSize
+                                                                            .min,
+                                                                    children: [
+                                                                      Text(
+                                                                        timeFormatted,
+                                                                        style: TextStyle(
+                                                                          fontSize:
+                                                                              8,
+                                                                          color:
+                                                                              isAdmin
+                                                                              ? Colors.white60
+                                                                              : Colors.grey,
+                                                                        ),
+                                                                      ),
+                                                                      if (isAdmin &&
+                                                                          msg.sendStatus ==
+                                                                              ChatSendStatus.sending) ...[
+                                                                        const SizedBox(
+                                                                          width:
+                                                                              6,
+                                                                        ),
+                                                                        const Text(
+                                                                          'Sending...',
+                                                                          style:
+                                                                              TextStyle(
+                                                                            fontSize:
+                                                                                8,
+                                                                            fontStyle:
+                                                                                FontStyle.italic,
+                                                                            color:
+                                                                                Colors.white70,
+                                                                          ),
+                                                                        ),
+                                                                      ],
+                                                                    ],
                                                                   ),
                                                                 ),
+                                                                if (isAdmin &&
+                                                                    msg.sendStatus ==
+                                                                        ChatSendStatus.failed)
+                                                                  Padding(
+                                                                    padding:
+                                                                        const EdgeInsets.only(
+                                                                      top: 4,
+                                                                    ),
+                                                                    child: InkWell(
+                                                                      onTap: () => ChatService
+                                                                          .instance
+                                                                          .retryMessage(
+                                                                            msg.id,
+                                                                          ),
+                                                                      child: Container(
+                                                                        padding:
+                                                                            const EdgeInsets.symmetric(
+                                                                          horizontal:
+                                                                              8,
+                                                                          vertical:
+                                                                              3,
+                                                                        ),
+                                                                        decoration:
+                                                                            BoxDecoration(
+                                                                          color:
+                                                                              const Color(0xFFFEE2E2),
+                                                                          borderRadius:
+                                                                              BorderRadius.circular(6),
+                                                                        ),
+                                                                        child:
+                                                                            const Row(
+                                                                          mainAxisSize:
+                                                                              MainAxisSize.min,
+                                                                          children: [
+                                                                            Icon(
+                                                                              Icons.error_outline_rounded,
+                                                                              size: 12,
+                                                                              color: Color(0xFFDC2626),
+                                                                            ),
+                                                                            SizedBox(
+                                                                              width: 4,
+                                                                            ),
+                                                                            Text(
+                                                                              'Failed to send • Tap to retry',
+                                                                              style: TextStyle(
+                                                                                fontSize: 10,
+                                                                                fontWeight: FontWeight.w700,
+                                                                                color: Color(0xFFDC2626),
+                                                                              ),
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ),
                                                               ],
                                                             ),
                                                           ),

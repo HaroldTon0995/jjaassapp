@@ -1,3 +1,5 @@
+enum ChatSendStatus { sending, sent, failed }
+
 class ChatMessageModel {
   final String id;
   final String conversationId;
@@ -11,6 +13,7 @@ class ChatMessageModel {
   final String message;
   final bool isRead;
   final DateTime createdAt;
+  final ChatSendStatus sendStatus;
 
   ChatMessageModel({
     required this.id,
@@ -25,7 +28,28 @@ class ChatMessageModel {
     required this.message,
     this.isRead = false,
     required this.createdAt,
+    this.sendStatus = ChatSendStatus.sent,
   });
+
+  ChatMessageModel copyWith({
+    bool? isRead,
+    ChatSendStatus? sendStatus,
+  }) =>
+      ChatMessageModel(
+        id: id,
+        conversationId: conversationId,
+        orderId: orderId,
+        senderId: senderId,
+        senderName: senderName,
+        senderRole: senderRole,
+        receiverId: receiverId,
+        receiverName: receiverName,
+        receiverRole: receiverRole,
+        message: message,
+        isRead: isRead ?? this.isRead,
+        createdAt: createdAt,
+        sendStatus: sendStatus ?? this.sendStatus,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -73,5 +97,6 @@ class ChatMessageModel {
                 ? DateTime.tryParse(json['createdAt'].toString()) ??
                     DateTime.now()
                 : DateTime.now()),
+        sendStatus: ChatSendStatus.sent,
       );
 }
