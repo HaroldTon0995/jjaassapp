@@ -720,7 +720,40 @@ extension _AdminUsers on _AdminDashboardState {
     );
   }
 
-  // TAB 3: USER / ROLES & PERMISSIONS TAB
+  PopupMenuItem<String> _buildRoleMenuItem(
+    String value,
+    String label,
+    bool isDark,
+  ) {
+    final isSelected = _selectedRoleFilter == value;
+    return PopupMenuItem<String>(
+      value: value,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? AppTheme.primaryColor
+                    : (isDark ? Colors.white : const Color(0xFF1E293B)),
+              ),
+            ),
+          ),
+          if (isSelected)
+            const Icon(
+              Icons.check_rounded,
+              size: 16,
+              color: AppTheme.primaryColor,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // TAB 3: USER MANAGEMENT TAB
   Widget _buildUsersTab(bool isDark) {
     final currentAdmin = Provider.of<AuthProvider>(
       context,
@@ -766,41 +799,63 @@ extension _AdminUsers on _AdminDashboardState {
                 ),
               ),
               const SizedBox(width: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: isDark ? AppTheme.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
+              PopupMenuButton<String>(
+                tooltip: 'Filter by Role',
+                position: PopupMenuPosition.under,
+                offset: const Offset(0, 6),
+                color: isDark ? AppTheme.darkSurface : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
                     color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
                   ),
                 ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedRoleFilter,
-                    onChanged: (String? val) {
-                      if (val != null) {
-                        setState(() {
-                          _selectedRoleFilter = val;
-                        });
-                        _applyFilters();
-                      }
-                    },
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.grey.shade800,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                onSelected: (String val) {
+                  setState(() {
+                    _selectedRoleFilter = val;
+                  });
+                  _applyFilters();
+                },
+                itemBuilder: (context) => [
+                  _buildRoleMenuItem('All', 'All Roles', isDark),
+                  _buildRoleMenuItem('Admin', 'Administrators', isDark),
+                  _buildRoleMenuItem('Driver', 'Drivers', isDark),
+                  _buildRoleMenuItem('Customer', 'Customers', isDark),
+                ],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkSurface : Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 'All', child: Text('All Roles')),
-                      DropdownMenuItem(
-                        value: 'Admin',
-                        child: Text('Administrators'),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _selectedRoleFilter == 'All'
+                            ? 'All Roles'
+                            : (_selectedRoleFilter == 'Admin'
+                                ? 'Administrators'
+                                : (_selectedRoleFilter == 'Driver'
+                                    ? 'Drivers'
+                                    : 'Customers')),
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.grey.shade800,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      DropdownMenuItem(value: 'Driver', child: Text('Drivers')),
-                      DropdownMenuItem(
-                        value: 'Customer',
-                        child: Text('Customers'),
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: isDark ? Colors.white70 : Colors.grey.shade700,
                       ),
                     ],
                   ),

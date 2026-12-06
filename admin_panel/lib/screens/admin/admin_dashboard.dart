@@ -2027,7 +2027,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       case 2:
         return 'Deliveries Fleet';
       case 3:
-        return 'User / Roles & Permissions';
+        return 'User Management';
       case 4:
         return 'Inventory & Stock Tracking';
       case 5:
@@ -2049,7 +2049,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       {'title': 'Orders', 'icon': Icons.shopping_bag_rounded},
       {'title': 'Deliveries', 'icon': Icons.local_shipping_rounded},
       {
-        'title': 'User / Roles & Permissions',
+        'title': 'User Management',
         'icon': Icons.manage_accounts_rounded,
       },
       {'title': 'Inventory', 'icon': Icons.inventory_2_rounded},
