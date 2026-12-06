@@ -11,6 +11,8 @@ class UserModel {
   final UserRole role;
   final String phone;
   final String address;
+  final String? avatarUrl;
+  final DateTime? createdAt;
 
   UserModel({
     required this.id,
@@ -19,6 +21,8 @@ class UserModel {
     required this.role,
     this.phone = '',
     this.address = '',
+    this.avatarUrl,
+    this.createdAt,
   });
 
   // Convert to JSON
@@ -30,6 +34,8 @@ class UserModel {
       'role': role.name,
       'phone': phone,
       'address': address,
+      if (avatarUrl != null) 'avatar_url': avatarUrl,
+      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
     };
   }
 
@@ -60,6 +66,17 @@ class UserModel {
       (r) => r.name == roleStr,
       orElse: () => UserRole.customer,
     );
+    final rawAvatar = (json['avatar_url'] ?? json['avatarUrl'] ?? '')
+        .toString()
+        .trim();
+    final rawCreatedAt =
+        (json['created_at'] ?? json['createdAt'] ?? json['registered_at'] ?? '')
+            .toString()
+            .trim();
+    final parsedCreatedAt = rawCreatedAt.isNotEmpty
+        ? DateTime.tryParse(rawCreatedAt)?.toLocal()
+        : null;
+
     return UserModel(
       id: (json['id'] ?? '').toString(),
       name: _resolveDisplayName(json),
@@ -69,6 +86,8 @@ class UserModel {
       address: (json['address'] ?? json['delivery_address'] ?? '')
           .toString()
           .trim(),
+      avatarUrl: rawAvatar.isNotEmpty ? rawAvatar : null,
+      createdAt: parsedCreatedAt,
     );
   }
 

@@ -128,6 +128,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   // Realtime Live Notifications
   final List<Map<String, dynamic>> _notifications = [];
 
+  // Expanded user IDs in User / Roles & Permissions dropdowns
+  final Set<String> _expandedUserIds = {};
+
   // Global Header Search Controller
   final TextEditingController _globalSearchController = TextEditingController();
 

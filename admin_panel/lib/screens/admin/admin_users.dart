@@ -242,167 +242,412 @@ extension _AdminUsers on _AdminDashboardState {
                           break;
                       }
 
+                      final isExpanded = _expandedUserIds.contains(cust.id);
+                      final regDateStr = _formatUserRegDate(cust.createdAt);
+                      final regDateTimeStr =
+                          _formatUserRegDateTime(cust.createdAt);
+
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         elevation: 0.5,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(
-                            color: isDark
-                                ? Colors.white10
-                                : const Color(0xFFE2E8F0),
+                            color: isExpanded
+                                ? roleColor.withValues(alpha: 0.45)
+                                : (isDark
+                                    ? Colors.white10
+                                    : const Color(0xFFE2E8F0)),
                           ),
                         ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: roleColor.withValues(alpha: 0.12),
-                            child: Text(
-                              initial,
-                              style: TextStyle(
-                                color: roleColor,
-                                fontWeight: FontWeight.bold,
+                        child: Column(
+                          children: [
+                            ListTile(
+                              onTap: () {
+                                setState(() {
+                                  if (isExpanded) {
+                                    _expandedUserIds.remove(cust.id);
+                                  } else {
+                                    _expandedUserIds.add(cust.id);
+                                  }
+                                });
+                              },
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
                               ),
-                            ),
-                          ),
-                          title: Text(
-                            cust.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text('${cust.email} • Role: $roleLabel'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                              leading: _buildUserAvatarWidget(
+                                cust,
+                                initial,
+                                roleColor,
+                                radius: 22,
+                              ),
+                              title: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'ID: ${cust.id}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: roleBgColor,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: roleColor.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                        width: 1,
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.calendar_today_rounded,
+                                        size: 11,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF64748B),
                                       ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: roleColor,
-                                            shape: BoxShape.circle,
-                                          ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        regDateStr,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark
+                                              ? Colors.white60
+                                              : const Color(0xFF64748B),
                                         ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          roleLabel,
-                                          style: TextStyle(
-                                            color: roleColor,
-                                            fontSize: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          cust.name,
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            letterSpacing: 0.3,
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        isExpanded
+                                            ? Icons.keyboard_arrow_up_rounded
+                                            : Icons.keyboard_arrow_down_rounded,
+                                        size: 18,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF64748B),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                              const SizedBox(width: 8),
-                              if (cust.role == UserRole.admin)
-                                const Tooltip(
-                                  message: 'Admin account (Protected)',
-                                  child: Padding(
-                                    padding: EdgeInsets.all(8.0),
-                                    child: Icon(
-                                      Icons.lock_rounded,
-                                      size: 16,
-                                      color: Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                                )
-                              else
-                                PopupMenuButton<UserRole>(
-                                  icon: const Icon(
-                                    Icons.more_vert_rounded,
-                                    size: 20,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  onSelected: (newRole) =>
-                                      _handleUpdateRole(cust, newRole),
-                                  itemBuilder: (context) {
-                                    final assignableRoles = [
-                                      UserRole.customer,
-                                      UserRole.driver,
-                                    ];
-                                    return assignableRoles.map((role) {
-                                      final isCurrent = cust.role == role;
-                                      return PopupMenuItem<UserRole>(
-                                        value: role,
-                                        enabled: !isCurrent,
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text('${cust.email} • Role: $roleLabel'),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        'ID: ${cust.id}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: roleBgColor,
+                                          borderRadius:
+                                              BorderRadius.circular(5),
+                                          border: Border.all(
+                                            color: roleColor.withValues(
+                                              alpha: 0.35,
+                                            ),
+                                            width: 1,
+                                          ),
+                                        ),
                                         child: Row(
+                                          mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(
-                                              _getRoleIcon(role),
-                                              size: 16,
-                                              color: _getRoleColor(role),
+                                            Container(
+                                              width: 6,
+                                              height: 6,
+                                              decoration: BoxDecoration(
+                                                color: roleColor,
+                                                shape: BoxShape.circle,
+                                              ),
                                             ),
-                                            const SizedBox(width: 8),
+                                            const SizedBox(width: 5),
                                             Text(
-                                              'Set to ${Helpers.capitalize(role.name)}',
+                                              roleLabel,
                                               style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: isCurrent
-                                                    ? FontWeight.bold
-                                                    : FontWeight.w500,
-                                                color: isCurrent
-                                                    ? Colors.grey
-                                                    : null,
+                                                color: roleColor,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 0.3,
                                               ),
                                             ),
-                                            if (isCurrent) ...[
-                                              const SizedBox(width: 6),
-                                              const Icon(
-                                                Icons.check_rounded,
-                                                size: 14,
-                                                color: Colors.green,
-                                              ),
-                                            ],
                                           ],
                                         ),
-                                      );
-                                    }).toList();
-                                  },
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (cust.role == UserRole.admin)
+                                    const Tooltip(
+                                      message: 'Admin account (Protected)',
+                                      child: Padding(
+                                        padding: EdgeInsets.all(8.0),
+                                        child: Icon(
+                                          Icons.lock_rounded,
+                                          size: 16,
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    PopupMenuButton<UserRole>(
+                                      icon: const Icon(
+                                        Icons.more_vert_rounded,
+                                        size: 20,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      onSelected: (newRole) =>
+                                          _handleUpdateRole(cust, newRole),
+                                      itemBuilder: (context) {
+                                        final assignableRoles = [
+                                          UserRole.customer,
+                                          UserRole.driver,
+                                        ];
+                                        return assignableRoles.map((role) {
+                                          final isCurrent = cust.role == role;
+                                          return PopupMenuItem<UserRole>(
+                                            value: role,
+                                            enabled: !isCurrent,
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  _getRoleIcon(role),
+                                                  size: 16,
+                                                  color: _getRoleColor(role),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  'Set to ${Helpers.capitalize(role.name)}',
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: isCurrent
+                                                        ? FontWeight.bold
+                                                        : FontWeight.w500,
+                                                    color: isCurrent
+                                                        ? Colors.grey
+                                                        : null,
+                                                  ),
+                                                ),
+                                                if (isCurrent) ...[
+                                                  const SizedBox(width: 6),
+                                                  const Icon(
+                                                    Icons.check_rounded,
+                                                    size: 14,
+                                                    color: Colors.green,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          );
+                                        }).toList();
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (isExpanded) ...[
+                              Divider(
+                                height: 1,
+                                color: isDark
+                                    ? Colors.white10
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.03)
+                                      : const Color(0xFFF8FAFC),
+                                  borderRadius: const BorderRadius.vertical(
+                                    bottom: Radius.circular(10),
+                                  ),
                                 ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildUserAvatarWidget(
+                                      cust,
+                                      initial,
+                                      roleColor,
+                                      radius: 28,
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 24,
+                                        runSpacing: 12,
+                                        children: [
+                                          _buildUserDetailItem(
+                                            icon: Icons.badge_outlined,
+                                            label: 'Full Name',
+                                            value: cust.name,
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.email_outlined,
+                                            label: 'Email Address',
+                                            value: cust.email,
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.phone_outlined,
+                                            label: 'Phone Number',
+                                            value: cust.phone.isNotEmpty
+                                                ? cust.phone
+                                                : 'Not provided',
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.location_on_outlined,
+                                            label: 'Registered Address',
+                                            value: cust.address.isNotEmpty
+                                                ? cust.address
+                                                : 'Not provided',
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.schedule_rounded,
+                                            label: 'Registered Date & Time',
+                                            value: regDateTimeStr,
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.fingerprint_rounded,
+                                            label: 'User ID',
+                                            value: cust.id,
+                                            isDark: isDark,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
-                          ),
+                          ],
                         ),
                       );
                     },
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserAvatarWidget(
+    UserModel user,
+    String initial,
+    Color roleColor, {
+    double radius = 20,
+  }) {
+    final bytes = ProfileAvatarService.decodeDataUrl(user.avatarUrl);
+    if (bytes != null) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: roleColor.withValues(alpha: 0.12),
+        backgroundImage: MemoryImage(bytes),
+      );
+    }
+    final rawUrl = user.avatarUrl ?? '';
+    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: roleColor.withValues(alpha: 0.12),
+        backgroundImage: NetworkImage(rawUrl),
+      );
+    }
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: roleColor.withValues(alpha: 0.12),
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: roleColor,
+          fontWeight: FontWeight.bold,
+          fontSize: radius * 0.72,
+        ),
+      ),
+    );
+  }
+
+  String _formatUserRegDate(DateTime? dt) {
+    if (dt == null) return 'N/A';
+    final mm = dt.month.toString().padLeft(2, '0');
+    final dd = dt.day.toString().padLeft(2, '0');
+    return '$mm/$dd/${dt.year}';
+  }
+
+  String _formatUserRegDateTime(DateTime? dt) {
+    if (dt == null) return 'Not recorded';
+    final dateStr = _formatUserRegDate(dt);
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final min = dt.minute.toString().padLeft(2, '0');
+    final amPm = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$dateStr • $hour12:$min $amPm';
+  }
+
+  Widget _buildUserDetailItem({
+    required IconData icon,
+    required String label,
+    required String value,
+    required bool isDark,
+  }) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 180, maxWidth: 280),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 15,
+            color: isDark ? Colors.white54 : const Color(0xFF64748B),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
