@@ -855,6 +855,14 @@ extension _AdminUsers on _AdminDashboardState {
                     itemCount: _filteredUsers.length,
                     itemBuilder: (context, index) {
                       final user = _filteredUsers[index];
+                      final initial = user.name.isNotEmpty
+                          ? user.name[0].toUpperCase()
+                          : 'U';
+                      final roleColor = _getRoleColor(user.role);
+                      final isExpanded = _expandedUserIds.contains(user.id);
+                      final regDateStr = _formatUserRegDate(user.createdAt);
+                      final regDateTimeStr =
+                          _formatUserRegDateTime(user.createdAt);
                       final bool isSelfAdmin =
                           user.role == UserRole.admin &&
                           (currentAdmin != null &&
@@ -868,42 +876,97 @@ extension _AdminUsers on _AdminDashboardState {
                           color: isDark ? AppTheme.darkSurface : Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.03)
-                                : const Color(0xFFE2E8F0),
+                            color: isExpanded
+                                ? roleColor.withValues(alpha: 0.45)
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.03)
+                                    : const Color(0xFFE2E8F0)),
                             width: 1.0,
                           ),
                         ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          leading: CircleAvatar(
-                            radius: 18,
-                            backgroundColor: _getRoleColor(
-                              user.role,
-                            ).withValues(alpha: 0.12),
-                            child: Icon(
-                              _getRoleIcon(user.role),
-                              color: _getRoleColor(user.role),
-                              size: 16,
-                            ),
-                          ),
-                          title: Text(
-                            user.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: Text(
-                            user.email,
-                            style: TextStyle(
-                              color: const Color(0xFF475569),
-                              fontSize: 12,
-                            ),
-                          ),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              onTap: () {
+                                setState(() {
+                                  if (isExpanded) {
+                                    _expandedUserIds.remove(user.id);
+                                  } else {
+                                    _expandedUserIds.add(user.id);
+                                  }
+                                });
+                              },
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              leading: _buildUserAvatarWidget(
+                                user,
+                                initial,
+                                roleColor,
+                                radius: 20,
+                              ),
+                              title: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.calendar_today_rounded,
+                                        size: 11,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF64748B),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        regDateStr,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark
+                                              ? Colors.white60
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          user.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        isExpanded
+                                            ? Icons.keyboard_arrow_up_rounded
+                                            : Icons.keyboard_arrow_down_rounded,
+                                        size: 18,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF64748B),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  user.email,
+                                  style: const TextStyle(
+                                    color: Color(0xFF475569),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1143,6 +1206,88 @@ extension _AdminUsers on _AdminDashboardState {
                                 ),
                             ],
                           ),
+                        ),
+                            if (isExpanded) ...[
+                              Divider(
+                                height: 1,
+                                color: isDark
+                                    ? Colors.white10
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.03)
+                                      : const Color(0xFFF8FAFC),
+                                  borderRadius: const BorderRadius.vertical(
+                                    bottom: Radius.circular(12),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildUserAvatarWidget(
+                                      user,
+                                      initial,
+                                      roleColor,
+                                      radius: 28,
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 24,
+                                        runSpacing: 12,
+                                        children: [
+                                          _buildUserDetailItem(
+                                            icon: Icons.badge_outlined,
+                                            label: 'Full Name',
+                                            value: user.name,
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.email_outlined,
+                                            label: 'Email Address',
+                                            value: user.email,
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.phone_outlined,
+                                            label: 'Phone Number',
+                                            value: user.phone.isNotEmpty
+                                                ? user.phone
+                                                : 'Not provided',
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.location_on_outlined,
+                                            label: 'Registered Address',
+                                            value: user.address.isNotEmpty
+                                                ? user.address
+                                                : 'Not provided',
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.schedule_rounded,
+                                            label: 'Registered Date & Time',
+                                            value: regDateTimeStr,
+                                            isDark: isDark,
+                                          ),
+                                          _buildUserDetailItem(
+                                            icon: Icons.fingerprint_rounded,
+                                            label: 'User ID',
+                                            value: user.id,
+                                            isDark: isDark,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       );
                     },
