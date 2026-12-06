@@ -46,6 +46,43 @@ serve(async (req) => {
       return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
+    // Enforce 20-request / 24-hour quota per user (Customer, Driver, Admin)
+    let remainingQuota: number | null = null;
+    try {
+      const { data: quotaData, error: quotaError } = await supabaseClient.rpc(
+        "check_and_increment_ai_quota",
+        {
+          target_user_id: userData.user.id,
+          max_requests: 20,
+          window_hours: 24,
+        },
+      );
+      if (!quotaError && Array.isArray(quotaData) && quotaData.length > 0) {
+        const quotaRow = quotaData[0] as {
+          allowed?: boolean;
+          remaining?: number;
+          retry_after_seconds?: number;
+          reset_at?: string;
+        };
+        if (quotaRow.allowed === false) {
+          return jsonResponse(
+            {
+              error: "ai_limit_reached",
+              limit: 20,
+              retryAfterSeconds: quotaRow.retry_after_seconds ?? 86400,
+              resetAt: quotaRow.reset_at ?? null,
+            },
+            429,
+          );
+        }
+        remainingQuota = quotaRow.remaining ?? null;
+      } else if (quotaError) {
+        console.warn("Quota check warning (proceeding):", quotaError.message);
+      }
+    } catch (quotaErr) {
+      console.warn("Quota check exception (proceeding):", String(quotaErr));
+    }
+
     const geminiApiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
     if (!geminiApiKey) {
       return jsonResponse({ error: "GEMINI_API_KEY secret is not configured" }, 503);
@@ -85,7 +122,7 @@ serve(async (req) => {
             "";
           const reply = String(text).trim();
           if (reply) {
-            return jsonResponse({ reply, model });
+            return jsonResponse({ reply, model, remaining: remainingQuota });
           }
           errors.push(`${model}: empty reply`);
         } else {

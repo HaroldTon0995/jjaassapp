@@ -9,6 +9,16 @@ import '../providers/order_provider.dart';
 import 'compliance_permit_service.dart';
 import 'delivery_issue_service.dart';
 
+class AiQuotaExceededException implements Exception {
+  final int limit;
+  final int retryAfterSeconds;
+
+  const AiQuotaExceededException({
+    this.limit = 20,
+    required this.retryAfterSeconds,
+  });
+}
+
 class AiChatReply {
   final String text;
   final bool shouldEscalateToAdmin;
@@ -111,6 +121,16 @@ class AiSupportService {
         shouldEscalateToAdmin: !isAdmin && hasEscalateTag,
         isFilipino: isFilipino,
       );
+    } on AiQuotaExceededException catch (e) {
+      return AiChatReply(
+        text: _formatQuotaLimitMessage(
+          limit: e.limit,
+          retryAfterSeconds: e.retryAfterSeconds,
+          isFilipino: isFilipino,
+        ),
+        shouldEscalateToAdmin: false,
+        isFilipino: isFilipino,
+      );
     } catch (e) {
       debugPrint('AquaBot AI request failed: $e');
       return AiChatReply(
@@ -142,6 +162,32 @@ class AiSupportService {
       orderProvider: orderProvider,
     );
     return res.text;
+  }
+
+  static String _formatQuotaLimitMessage({
+    required int limit,
+    required int retryAfterSeconds,
+    required bool isFilipino,
+  }) {
+    final totalMinutes = max(1, (retryAfterSeconds / 60).ceil());
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+
+    if (isFilipino) {
+      final waitParts = <String>[];
+      if (hours > 0) waitParts.add('$hours oras');
+      if (minutes > 0 || hours == 0) waitParts.add('$minutes minuto');
+      final waitText = waitParts.join(' at ');
+      return 'Naabot na po ninyo ang limitasyong $limit na katanungan para sa AquaBot AI. Mangyaring bumalik o maghintay ng $waitText bago mag-refresh ang inyong takdang bilang.';
+    }
+
+    final waitParts = <String>[];
+    if (hours > 0) waitParts.add('$hours ${hours == 1 ? 'hour' : 'hours'}');
+    if (minutes > 0 || hours == 0) {
+      waitParts.add('$minutes ${minutes == 1 ? 'minute' : 'minutes'}');
+    }
+    final waitText = waitParts.join(' and ');
+    return 'You have reached the $limit AI request limit. Please come back or wait $waitText for your quota to refresh.';
   }
 
   /// Detects Filipino, Tagalog, or Taglish queries using common Filipino words/particles.
@@ -262,6 +308,23 @@ class AiSupportService {
             return reply;
           }
         }
+      } on FunctionException catch (e) {
+        final details = e.details;
+        if (e.status == 429 ||
+            (details is Map && details['error'] == 'ai_limit_reached')) {
+          final secs = details is Map && details['retryAfterSeconds'] is num
+              ? (details['retryAfterSeconds'] as num).toInt()
+              : 86400;
+          final lim = details is Map && details['limit'] is num
+              ? (details['limit'] as num).toInt()
+              : 20;
+          throw AiQuotaExceededException(
+            limit: lim,
+            retryAfterSeconds: secs,
+          );
+        }
+        debugPrint('AquaBot Edge Function call failed: $e');
+        if (activeApiKey.isEmpty) rethrow;
       } catch (e) {
         debugPrint('AquaBot Edge Function call failed: $e');
         if (activeApiKey.isEmpty) rethrow;
