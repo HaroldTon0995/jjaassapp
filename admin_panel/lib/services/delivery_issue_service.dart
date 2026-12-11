@@ -35,7 +35,7 @@ class DeliveryIssueService extends ChangeNotifier {
       _initBroadcast();
       _listenToRealtimeStream();
       _fetchDirectIssues();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         _fetchDirectIssues(silent: true);
       });
     } else {
@@ -134,7 +134,8 @@ class DeliveryIssueService extends ChangeNotifier {
       final List<dynamic> res = await client
           .from('delivery_issues')
           .select()
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .limit(100);
       final fetched = res
           .map((m) => DeliveryIssueModel.fromJson(m as Map<String, dynamic>))
           .toList();

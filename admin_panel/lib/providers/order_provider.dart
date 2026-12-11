@@ -1612,8 +1612,8 @@ class OrderProvider extends ChangeNotifier {
       // 2. Realtime Stream
       _listenToSupabaseOrders();
       _listenToSupabaseInventory();
-      // 3. Fallback sync polling every 3 seconds for guaranteed cross-device sync
-      _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      // 3. Fallback sync polling every 15 seconds (Realtime handles instant updates)
+      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         fetchSupabaseOrders(silent: true);
         fetchSupabaseInventory(silent: true);
       });
@@ -1626,7 +1626,11 @@ class OrderProvider extends ChangeNotifier {
     if (!_isSupabaseConfigured) return;
     try {
       final client = Supabase.instance.client;
-      final List<dynamic> response = await client.from('orders').select();
+      final List<dynamic> response = await client
+          .from('orders')
+          .select()
+          .order('createdAt', ascending: false)
+          .limit(100);
       
       final fetched = response
           .map((item) => OrderModel.fromJson(item as Map<String, dynamic>))
