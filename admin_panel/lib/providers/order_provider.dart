@@ -2194,6 +2194,8 @@ class OrderProvider extends ChangeNotifier {
         borrowedRoundQty: _orders[index].borrowedRoundCount,
       );
       _returnedGallonOrderIds.remove(orderId);
+      _orders[index].paymentStatus =
+          _orders[index].paymentStatus == 'Paid' ? 'Refund Pending' : 'Cancelled';
     }
     if (driverId != null) {
       _orders[index].driverId = driverId;
@@ -2209,6 +2211,8 @@ class OrderProvider extends ChangeNotifier {
         if (newStatus == OrderStatus.completed) {
           updateData['paymentStatus'] = 'Paid';
           updateData['completedAt'] = DateTime.now().toIso8601String();
+        } else if (newStatus == OrderStatus.cancelled) {
+          updateData['paymentStatus'] = _orders[index].paymentStatus;
         }
         if (driverId != null) updateData['driverId'] = driverId;
         if (driverName != null) updateData['driverName'] = driverName;

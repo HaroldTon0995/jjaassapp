@@ -1916,15 +1916,14 @@ class OrderProvider extends ChangeNotifier {
     final prevPaymentStatus = order.paymentStatus;
     final bool wasPaid = order.paymentStatus == 'Paid';
     order.orderStatus = OrderStatus.cancelled;
-    if (wasPaid) {
-      order.paymentStatus = 'Refund Pending';
-    }
+    order.paymentStatus = wasPaid ? 'Refund Pending' : 'Cancelled';
 
     if (_isSupabaseConfigured) {
       try {
         final client = Supabase.instance.client;
         final updateMap = <String, dynamic>{
           'orderStatus': OrderStatus.cancelled.name,
+          'paymentStatus': order.paymentStatus,
         };
         if (reason != null && reason.trim().isNotEmpty) {
           final existingNote = order.deliveryNote;

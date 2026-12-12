@@ -5698,10 +5698,20 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     final myOrders = orderProvider.getCustomerOrders(user?.id ?? '');
 
     // Transaction Divisions
-    final pendingPayments =
-        myOrders.where((tx) => tx.paymentStatus != 'Paid').toList();
-    final completedPayments =
-        myOrders.where((tx) => tx.paymentStatus == 'Paid').toList();
+    bool isRefundOrCancelled(OrderModel tx) =>
+        tx.orderStatus == OrderStatus.cancelled ||
+        tx.paymentStatus == 'Cancelled' ||
+        tx.paymentStatus == 'Refund Pending' ||
+        tx.paymentStatus == 'Refunded' ||
+        tx.paymentStatus == 'Refund Declined';
+
+    final pendingPayments = myOrders
+        .where((tx) => tx.paymentStatus != 'Paid' && !isRefundOrCancelled(tx))
+        .toList();
+    final completedPayments = myOrders
+        .where((tx) => tx.paymentStatus == 'Paid' && !isRefundOrCancelled(tx))
+        .toList();
+    final cancelledPayments = myOrders.where(isRefundOrCancelled).toList();
 
     final isSmall = MediaQuery.of(context).size.width < 600;
 
@@ -5745,6 +5755,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             .map((tx) => _buildPaymentItemTile(tx, isDark)),
                         const SizedBox(height: 14),
                       ],
+
+                      // Division 3: Cancelled / Refund Transactions
+                      if (cancelledPayments.isNotEmpty) ...[
+                        _buildDivisionHeader(
+                          'Cancelled / Refund Transactions',
+                          Icons.cancel_rounded,
+                          const Color(0xFFDC2626),
+                          cancelledPayments.length,
+                        ),
+                        ...cancelledPayments
+                            .map((tx) => _buildPaymentItemTile(tx, isDark)),
+                        const SizedBox(height: 14),
+                      ],
                     ],
                   ),
           ),
@@ -5754,8 +5777,18 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   }
 
   Widget _buildPaymentItemTile(OrderModel tx, bool isDark) {
-    final isPaid = tx.paymentStatus == 'Paid';
-    final color = isPaid ? Colors.green : Colors.amber.shade700;
+    final isRefundStatus = tx.paymentStatus == 'Refund Pending' ||
+        tx.paymentStatus == 'Refunded' ||
+        tx.paymentStatus == 'Refund Declined';
+    final isCancelled =
+        tx.orderStatus == OrderStatus.cancelled || tx.paymentStatus == 'Cancelled';
+    final isPaid = tx.paymentStatus == 'Paid' && !isCancelled;
+    final color = isCancelled
+        ? const Color(0xFFDC2626)
+        : (isPaid ? Colors.green : Colors.amber.shade700);
+    final displayStatus = isCancelled && !isRefundStatus
+        ? 'Cancelled'
+        : tx.paymentStatus;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -5780,7 +5813,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         children: [
           CircleAvatar(
             backgroundColor: color.withValues(alpha: 0.08),
-            child: Icon(Icons.payment_rounded, color: color),
+            child: Icon(
+              isCancelled ? Icons.cancel_rounded : Icons.payment_rounded,
+              color: color,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -5821,7 +5857,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   color: Color(0xFF0F172A),
                 ),
               ),
-              if (tx.paymentStatus == 'Pending' &&
+              if (!isCancelled &&
+                  tx.paymentStatus == 'Pending' &&
                   tx.paymentMethod == 'GCash') ...[
                 const SizedBox(height: 4),
                 InkWell(
@@ -5874,7 +5911,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  tx.paymentStatus,
+                  displayStatus,
                   style: TextStyle(
                     color: color,
                     fontSize: 10,
