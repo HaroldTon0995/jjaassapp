@@ -30,7 +30,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _captchaController = TextEditingController();
   final _passwordFocusNode = FocusNode();
   final _random = Random();
-  StreamSubscription<AuthState>? _authSub;
 
   Timer? _lockoutTimer;
   int _lockoutSeconds = 0;
@@ -46,30 +45,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _generateCaptcha();
-    try {
-      _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((
-        data,
-      ) async {
-        if (data.event == AuthChangeEvent.signedIn && mounted) {
-          final authProvider = Provider.of<AuthProvider>(
-            context,
-            listen: false,
-          );
-          if (authProvider.currentUser != null) return;
-          final ok = await authProvider.checkSession();
-          if (!mounted) return;
-          if (ok && authProvider.currentUser != null) {
-            _routeToDashboard(authProvider.currentUser!.role);
-          }
-        }
-      });
-    } catch (_) {}
   }
 
   @override
   void dispose() {
     _lockoutTimer?.cancel();
-    _authSub?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     _captchaController.dispose();
@@ -755,94 +735,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         AppTheme.navyColor,
                         AppTheme.primaryColor,
                       ],
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Divider(
-                            color: Colors.grey.shade300,
-                            thickness: 1,
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'OR',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.mutedText,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Divider(
-                            color: Colors.grey.shade300,
-                            thickness: 1,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: (auth.isLoading || _isLockedOut)
-                            ? null
-                            : () async {
-                                final ok = await auth.signInWithGoogle();
-                                if (!ok && context.mounted) {
-                                  Helpers.showSnackBar(
-                                    context,
-                                    auth.errorMessage ??
-                                        'Google Sign-In failed.',
-                                    isError: true,
-                                  );
-                                }
-                              },
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          side: BorderSide(color: Colors.grey.shade300),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 22,
-                              height: 22,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF4285F4).withValues(
-                                  alpha: 0.12,
-                                ),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Text(
-                                'G',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 14,
-                                  color: Color(0xFF4285F4),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Text(
-                              'Continue with Google',
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E293B),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 18),
                     Container(

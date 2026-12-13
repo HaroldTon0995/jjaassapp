@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../screens/splash/splash_screen.dart';
 import '../../screens/auth/login_screen.dart';
@@ -15,10 +16,6 @@ class AppRoutes {
   static const String adminDashboard = '/admin';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
-    final routeName = settings.name ?? '';
-    if (routeName.contains('code=') || routeName.contains('login-callback')) {
-      return MaterialPageRoute(builder: (_) => const SplashScreen());
-    }
     switch (settings.name) {
       case splash:
         return MaterialPageRoute(builder: (_) => const SplashScreen());
@@ -27,7 +24,16 @@ class AppRoutes {
       case register:
         return MaterialPageRoute(builder: (_) => const LoginScreen());
       case adminDashboard:
-        return MaterialPageRoute(builder: (_) => const AdminDashboard());
+        return MaterialPageRoute(
+          builder: (ctx) {
+            final auth = Provider.of<AuthProvider>(ctx, listen: false);
+            if (!auth.isAuthenticated ||
+                auth.currentUser?.role != UserRole.admin) {
+              return const LoginScreen();
+            }
+            return const AdminDashboard();
+          },
+        );
       case customerDashboard:
       case driverDashboard:
         return MaterialPageRoute(

@@ -13,7 +13,6 @@ abstract class AuthRepository {
     required UserRole role,
   });
   Future<void> logout();
-  Future<void> signInWithGoogle();
   Future<UserModel?> getCurrentUser();
   Future<void> sendPasswordResetOtp(String email);
   Future<void> resetPasswordWithOtp({
@@ -98,13 +97,6 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signInWithGoogle() async {
-    throw Exception(
-      'Google Sign-In requires Supabase Auth configuration.',
-    );
-  }
-
-  @override
   Future<UserModel?> getCurrentUser() async {
     return null;
   }
@@ -160,6 +152,7 @@ class SupabaseAuthRepository implements AuthRepository {
       );
     }
 
+    final UserModel loggedInUser;
     try {
       // Query profiles table for user details
       final profile = await _client
@@ -167,16 +160,22 @@ class SupabaseAuthRepository implements AuthRepository {
           .select()
           .eq('id', user.id)
           .single();
-      return UserModel.fromJson(profile);
+      loggedInUser = UserModel.fromJson(profile);
     } catch (e) {
-      // Fallback if profiles table is not yet migrated
-      return UserModel(
-        id: user.id,
-        name: email.split('@').first,
-        email: email,
-        role: UserRole.customer,
+      await _client.auth.signOut();
+      throw Exception(
+        'Access denied. Unable to verify administrator role for this account.',
       );
     }
+
+    if (loggedInUser.role != UserRole.admin) {
+      await _client.auth.signOut();
+      throw Exception(
+        'Access denied. Only authorized Administrator accounts can sign in to the Admin Panel.',
+      );
+    }
+
+    return loggedInUser;
   }
 
   @override
@@ -230,21 +229,6 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signInWithGoogle() async {
-    final redirectUrl = kIsWeb
-        ? Uri.base.origin
-        : 'io.supabase.jjaassapp://login-callback';
-    await _client.auth.signInWithOAuth(
-      OAuthProvider.google,
-      redirectTo: redirectUrl,
-      queryParams: const {'prompt': 'select_account'},
-      authScreenLaunchMode: kIsWeb
-          ? LaunchMode.platformDefault
-          : LaunchMode.externalApplication,
-    );
-  }
-
-  @override
   Future<UserModel?> getCurrentUser() async {
     try {
       final session = _client.auth.currentSession;
@@ -256,39 +240,21 @@ class SupabaseAuthRepository implements AuthRepository {
         return null;
       }
 
-      try {
-        final profile = await _client
-            .from('profiles')
-            .select()
-            .eq('id', user.id)
-            .single();
-        return UserModel.fromJson(profile);
-      } catch (e) {
-        final email = user.email ?? '';
-        final metaName =
-            (user.userMetadata?['full_name'] ?? user.userMetadata?['name'] ?? '')
-                .toString()
-                .trim();
-        final resolvedName = metaName.isNotEmpty
-            ? metaName
-            : (email.contains('@') ? email.split('@').first : 'User');
-        final fallbackUser = UserModel(
-          id: user.id,
-          name: resolvedName,
-          email: email,
-          role: UserRole.customer,
-        );
-        try {
-          await _client.from('profiles').upsert({
-            'id': fallbackUser.id,
-            'name': fallbackUser.name,
-            'email': fallbackUser.email,
-            'role': fallbackUser.role.name,
-          });
-        } catch (_) {}
-        return fallbackUser;
+      final profile = await _client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .single();
+      final currentUser = UserModel.fromJson(profile);
+      if (currentUser.role != UserRole.admin) {
+        await _client.auth.signOut();
+        return null;
       }
+      return currentUser;
     } catch (e) {
+      try {
+        await _client.auth.signOut();
+      } catch (_) {}
       return null;
     }
   }
