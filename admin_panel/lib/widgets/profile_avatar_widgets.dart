@@ -21,12 +21,12 @@ class ProfileAvatarView extends StatelessWidget {
     return ValueListenableBuilder<String?>(
       valueListenable: ProfileAvatarService.avatarNotifier,
       builder: (context, rawUrl, _) {
-        final bytes = ProfileAvatarService.decodeDataUrl(rawUrl);
+        final avatarImage = ProfileAvatarService.memoryImageFor(rawUrl);
         final avatar = CircleAvatar(
           radius: radius,
           backgroundColor: AppTheme.navyColor,
-          backgroundImage: bytes != null ? MemoryImage(bytes) : null,
-          child: bytes == null
+          backgroundImage: avatarImage,
+          child: avatarImage == null
               ? Text(
                   fallbackInitial,
                   style: TextStyle(
@@ -123,7 +123,7 @@ class _ProfilePhotoDialogState extends State<ProfilePhotoDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bytes = ProfileAvatarService.decodeDataUrl(_previewDataUrl);
+    final previewImage = ProfileAvatarService.memoryImageFor(_previewDataUrl);
     return AlertDialog(
       backgroundColor: widget.isDark ? AppTheme.darkSurface : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -148,8 +148,8 @@ class _ProfilePhotoDialogState extends State<ProfilePhotoDialog> {
               CircleAvatar(
                 radius: 48,
                 backgroundColor: AppTheme.navyColor,
-                backgroundImage: bytes != null ? MemoryImage(bytes) : null,
-                child: bytes == null
+                backgroundImage: previewImage,
+                child: previewImage == null
                     ? Text(
                         widget.fallbackInitial,
                         style: const TextStyle(

@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/login_lockout_storage.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/recaptcha_widget.dart';
@@ -45,6 +46,35 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _generateCaptcha();
+    _restoreLockout();
+  }
+
+  Future<void> _restoreLockout() async {
+    final saved = await LoginLockoutStorage.loadActiveLockout();
+    if (!mounted || saved == null) return;
+    if (_emailController.text.trim().isEmpty && saved.email.isNotEmpty) {
+      _emailController.text = saved.email;
+    }
+    setState(() {
+      _failedAttempts = saved.attempts;
+    });
+    _startLockoutTimer(saved.remainingSeconds);
+
+    if (saved.email.isNotEmpty) {
+      final server = await _checkLockoutStatus(saved.email);
+      if (!mounted) return;
+      final serverRemaining = server['remaining'] ?? 0;
+      if (serverRemaining > 0) {
+        setState(() {
+          _failedAttempts = server['attempts'] ?? saved.attempts;
+        });
+        _startLockoutTimer(
+          serverRemaining,
+          email: saved.email,
+          attempts: _failedAttempts,
+        );
+      }
+    }
   }
 
   @override
@@ -109,9 +139,16 @@ class _LoginScreenState extends State<LoginScreen> {
     return '$minutes:$seconds';
   }
 
-  void _startLockoutTimer(int seconds) {
+  void _startLockoutTimer(int seconds, {String? email, int? attempts}) {
     _lockoutTimer?.cancel();
     if (!mounted) return;
+    if (email != null && email.isNotEmpty) {
+      LoginLockoutStorage.saveLockout(
+        email: email,
+        remainingSeconds: seconds,
+        attempts: attempts ?? _failedAttempts,
+      );
+    }
     setState(() {
       _lockoutSeconds = seconds;
     });
@@ -122,6 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
       if (_lockoutSeconds <= 1) {
         timer.cancel();
+        LoginLockoutStorage.clearLockout();
         setState(() {
           _lockoutSeconds = 0;
           _failedAttempts = 0;
@@ -275,10 +313,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final preRemaining = lockStatus['remaining'] ?? 0;
     if (preRemaining > 0) {
+      final attempts = lockStatus['attempts'] ?? 3;
       setState(() {
-        _failedAttempts = lockStatus['attempts'] ?? 3;
+        _failedAttempts = attempts;
       });
-      _startLockoutTimer(preRemaining);
+      _startLockoutTimer(preRemaining, email: email, attempts: attempts);
       return;
     }
 
@@ -292,6 +331,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (success) {
       await _resetLoginAttempts(email);
+      await LoginLockoutStorage.clearLockout();
       if (!mounted) return;
       _lockoutTimer?.cancel();
       setState(() {
@@ -330,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       if (remaining > 0) {
-        _startLockoutTimer(remaining);
+        _startLockoutTimer(remaining, email: email, attempts: attempts);
       } else {
         await _showWrongPasswordDialog(attemptNumber: attempts);
       }

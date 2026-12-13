@@ -561,12 +561,12 @@ extension _AdminUsers on _AdminDashboardState {
     Color roleColor, {
     double radius = 20,
   }) {
-    final bytes = ProfileAvatarService.decodeDataUrl(user.avatarUrl);
-    if (bytes != null) {
+    final cachedImage = ProfileAvatarService.memoryImageFor(user.avatarUrl);
+    if (cachedImage != null) {
       return CircleAvatar(
         radius: radius,
         backgroundColor: roleColor.withValues(alpha: 0.12),
-        backgroundImage: MemoryImage(bytes),
+        backgroundImage: cachedImage,
       );
     }
     final rawUrl = user.avatarUrl ?? '';
