@@ -256,7 +256,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
   Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surfaceOf(context),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -286,21 +286,21 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Reset Password',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F2B5C),
+                            color: AppTheme.headingOf(context),
                           ),
                         ),
                         Text(
                           _step == 1
                               ? 'Enter your registered email'
                               : 'Step 2 of 2: Verify & update',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -349,11 +349,11 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
               ],
 
               if (_step == 1) ...[
-                const Text(
+                Text(
                   'We will send a 6-digit verification code to your email to verify your identity (zero cost).',
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Color(0xFF475569),
+                    color: AppTheme.mutedOf(context),
                     height: 1.4,
                   ),
                 ),
@@ -409,9 +409,9 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
               ] else ...[
                 Text(
                   'Code sent to ${_emailController.text}. Enter the verification code and choose a new password:',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: Color(0xFF475569),
+                    color: AppTheme.mutedOf(context),
                     height: 1.4,
                   ),
                 ),
@@ -529,4 +529,3 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
     );
   }
 }
-

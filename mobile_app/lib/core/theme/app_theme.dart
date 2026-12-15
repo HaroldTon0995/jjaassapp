@@ -55,6 +55,10 @@ class AppTheme {
       isDark(context) ? darkBorder : borderColor;
   static Color borderSubtleOf(BuildContext context) =>
       isDark(context) ? darkBorder : borderSubtle;
+  static Color subtleBgOf(BuildContext context) =>
+      isDark(context) ? darkSurfaceElevated : const Color(0xFFF8FAFC);
+  static Color infoBgOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF1E3A5F) : infoLight;
 
   static ThemeData get lightTheme {
     return ThemeData(

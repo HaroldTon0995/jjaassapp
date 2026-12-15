@@ -674,7 +674,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -708,7 +708,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.bodyText,
+                  color: AppTheme.textOf(context),
                 ),
               ),
               const SizedBox(height: 12),
@@ -771,7 +771,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       user.email,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: AppTheme.mutedOf(context),
                       ),
                     ),
                   ],
@@ -990,7 +990,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1024,7 +1024,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.bodyText,
+                  color: AppTheme.textOf(context),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1176,9 +1176,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style: TextStyle(fontSize: 13),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'A JSON backup will be downloaded automatically before deletion. User accounts, products, and settings will NOT be affected.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                      style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
                     ),
                     const SizedBox(height: 14),
                     const Text(
@@ -1412,7 +1412,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       : const Color(0xFF10B981));
 
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1445,7 +1445,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.bodyText,
+                        color: AppTheme.textOf(context),
                       ),
                     ),
                   ),
@@ -1459,12 +1459,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Role Selector Buttons
-                      const Text(
+                      Text(
                         'Select Account Role',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -2097,7 +2097,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: const WaterDropletLogo(size: 40),
                 ),
                 const SizedBox(width: 12),
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -2105,7 +2105,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                         letterSpacing: 1.4,
                       ),
                     ),

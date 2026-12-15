@@ -296,7 +296,7 @@ extension _AdminClaims on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.bodyText,
+                        color: AppTheme.textOf(context),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -615,7 +615,7 @@ extension _AdminClaims on _AdminDashboardState {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: AppTheme.infoBgOf(context),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xFF93C5FD)),
                           ),
@@ -923,7 +923,7 @@ extension _AdminClaims on _AdminDashboardState {
         width: 100,
         height: 100,
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: AppTheme.bgOf(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFCBD5E1)),
         ),
@@ -1102,7 +1102,7 @@ extension _AdminClaims on _AdminDashboardState {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppTheme.subtleBgOf(context),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
@@ -1282,7 +1282,7 @@ extension _AdminClaims on _AdminDashboardState {
                 children: [
                   Text(
                     'Select or type the reason why this claim is declined. The customer will see this message.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
                   ),
                   const SizedBox(height: 12),
                   Wrap(

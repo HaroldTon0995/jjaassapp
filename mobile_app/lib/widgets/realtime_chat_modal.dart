@@ -393,8 +393,8 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                 height: 44,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9),
+                decoration: BoxDecoration(
+                  color: AppTheme.bgOf(context),
                   border: Border(bottom: BorderSide(color: Color(0xFFCBD5E1))),
                 ),
                 child: ListView.separated(
@@ -542,7 +542,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                           Text(
                             'No messages in this channel yet.',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: AppTheme.mutedOf(context),
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -615,8 +615,8 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
             // Bottom Typing Bar
             Container(
                 padding: const EdgeInsets.all(10),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF8FAFC),
+                decoration: BoxDecoration(
+                  color: AppTheme.subtleBgOf(context),
                   border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                   borderRadius:
                       BorderRadius.vertical(bottom: Radius.circular(16)),

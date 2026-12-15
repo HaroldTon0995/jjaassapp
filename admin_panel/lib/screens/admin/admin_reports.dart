@@ -344,7 +344,7 @@ extension _AdminReports on _AdminDashboardState {
                     Text(
                       'Viewing income generated for $reportFormattedDate',
                       style: TextStyle(
-                        color: const Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                         fontSize: 12,
                       ),
                     ),
@@ -621,10 +621,10 @@ extension _AdminReports on _AdminDashboardState {
                                             const Spacer(),
                                             Text(
                                               '${entry.value.length} Order${entry.value.length > 1 ? "s" : ""}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 11,
-                                                color: AppTheme.navyColor,
+                                                color: AppTheme.headingOf(context),
                                               ),
                                             ),
                                           ],
@@ -822,8 +822,8 @@ extension _AdminReports on _AdminDashboardState {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF475569),
+                  style: TextStyle(
+                    color: AppTheme.mutedOf(context),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                   ),

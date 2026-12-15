@@ -264,10 +264,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     isAccepted
                         ? 'Issue Report Accepted!'
                         : 'Issue Report Declined',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                   Text(
@@ -291,7 +291,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppTheme.subtleBgOf(context),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
@@ -300,28 +300,28 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 children: [
                   Text(
                     'Issue: ${issue.issueType} (${issue.affectedGallonsCount} gallon(s))',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF1E293B),
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Station Admin Message:',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF475569),
+                      color: AppTheme.mutedOf(context),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     feedbackText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
-                      color: Color(0xFF334155),
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                 ],
@@ -506,10 +506,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         );
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 13.5),
+      hintStyle: TextStyle(color: AppTheme.mutedOf(context), fontSize: 13.5),
       labelText: label,
-      labelStyle: const TextStyle(
-        color: AppTheme.navyColor,
+      labelStyle: TextStyle(
+        color: AppTheme.headingOf(context),
         fontWeight: FontWeight.w600,
       ),
       filled: true,
@@ -822,7 +822,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
@@ -844,10 +844,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   Expanded(
                     child: Text(
                       'Cancel Order ${order.id}?',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                       ),
                     ),
                   ),
@@ -862,7 +862,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppTheme.subtleBgOf(context),
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
@@ -871,30 +871,30 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         children: [
                           Text(
                             order.itemsSummary,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 13.5,
-                              color: AppTheme.navyColor,
+                              color: AppTheme.headingOf(context),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             order.deliveryAddress,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF475569),
+                              color: AppTheme.mutedOf(context),
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
+                    Text(
                       'Select a reason for cancelling:',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -946,7 +946,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       fontWeight: isSelected
                                           ? FontWeight.w800
                                           : FontWeight.w600,
-                                      color: const Color(0xFF0F172A),
+                                      color: AppTheme.textOf(context),
                                     ),
                                   ),
                                 ),
@@ -962,11 +962,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(null),
-                  child: const Text(
+                  child: Text(
                     'Keep Order',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF475569),
+                      color: AppTheme.mutedOf(context),
                     ),
                   ),
                 ),
@@ -1433,19 +1433,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             children: [
               Text(
                 _getTabTitle(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
-                  color: AppTheme.navyColor,
+                  color: AppTheme.headingOf(context),
                 ),
               ),
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'Welcome back, ',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.mutedText,
+                      color: AppTheme.mutedOf(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -1466,22 +1466,22 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             width: 300,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: AppTheme.bgOf(context),
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: const Color(0xFFCBD5E1)),
             ),
             child: TextField(
               textAlignVertical: TextAlignVertical.center,
-              style: const TextStyle(
-                color: AppTheme.navyColor,
+              style: TextStyle(
+                color: AppTheme.headingOf(context),
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Search orders, services...',
                 hintStyle: TextStyle(
-                  color: Color(0xFF475569),
+                  color: AppTheme.mutedOf(context),
                   fontSize: 13,
                 ),
                 prefixIcon: Icon(
@@ -1646,7 +1646,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   child: const WaterDropletLogo(size: 40),
                 ),
                 const SizedBox(width: 12),
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -1654,7 +1654,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                         letterSpacing: 1.4,
                       ),
                     ),
@@ -2010,12 +2010,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Borrowed Gallons',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                       ),
                     ),
                     Container(
@@ -2038,19 +2038,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 const SizedBox(height: 4),
                 Text(
                   remainingTotal > 0 ? '$remainingTotal Gallon(s) on You' : '0 Remaining',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    color: AppTheme.navyColor,
+                    color: AppTheme.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   statusSubtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
+                    color: AppTheme.mutedOf(context),
                   ),
                 ),
               ],
@@ -2315,12 +2315,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Quick Actions',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: AppTheme.navyColor,
+              color: AppTheme.headingOf(context),
             ),
           ),
           const SizedBox(height: 14),
@@ -2363,10 +2363,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       Text(
                         act['title'] as String,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ],
@@ -2387,7 +2387,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.psychology_rounded,
@@ -2400,7 +2400,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navyColor,
+                  color: AppTheme.headingOf(context),
                 ),
               ),
             ],
@@ -2410,7 +2410,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             width: double.infinity,
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppTheme.infoBgOf(context),
               borderRadius: const BorderRadius.only(
                 topRight: Radius.circular(12),
                 bottomLeft: Radius.circular(12),
@@ -2420,7 +2420,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 color: AppTheme.secondaryColor.withValues(alpha: 0.35),
               ),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CircleAvatar(
@@ -2438,7 +2438,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                       SizedBox(height: 2),
@@ -2446,7 +2446,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         'Hello! I\'m AquaBot 💧 How can I help you today?',
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: AppTheme.bodyText,
+                          color: AppTheme.textOf(context),
                           fontWeight: FontWeight.w500,
                           height: 1.35,
                         ),
@@ -2465,7 +2465,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.subtleBgOf(context),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
@@ -2478,15 +2478,15 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         _activeSidebarMenu = 4;
                       });
                     },
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                       fontWeight: FontWeight.w600,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Type your message...',
                       hintStyle: TextStyle(
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                         fontSize: 12.5,
                       ),
                       border: InputBorder.none,
@@ -2549,7 +2549,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -2558,14 +2558,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                       ),
                     ),
                     Text(
                       'Official government & DOH certified licenses',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -2623,17 +2623,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         permit.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                       subtitle: Text(
                         'Expiry: ${permit.expiryDate} • PNSDW Standards',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       trailing: Container(
@@ -2758,8 +2758,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 fontSize: 12, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         Text('Valid Until: ${permit.expiryDate}',
-                            style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF475569))),
+                            style: TextStyle(
+                                fontSize: 11, color: AppTheme.mutedOf(context))),
                         const SizedBox(height: 6),
                         const Row(
                           children: [
@@ -2813,12 +2813,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Place a Fresh Water Order',
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
-              color: AppTheme.navyColor,
+              color: AppTheme.headingOf(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -2913,12 +2913,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Order Type Mode Switcher: Purified Water Only vs Select Product
-                const Text(
+                Text(
                   'Order Type',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navyColor,
+                    color: AppTheme.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -3049,10 +3049,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 // Product / Order Option Details (No decorative logo, full multi-line description visible)
                 Text(
                   _isSelectProductMode ? 'Selected Set Product' : 'Purified Water Refill',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navyColor,
+                    color: AppTheme.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -3198,10 +3198,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                         children: [
                                           Text(
                                             name,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w800,
-                                              color: AppTheme.navyColor,
+                                              color: AppTheme.headingOf(context),
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -3211,10 +3211,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                                 : (name.toLowerCase().contains('set a') || name.toLowerCase().contains('new container')
                                                     ? 'Brand new 5-gallon container filled with pure purified water. Ready to use, no exchange container needed.'
                                                     : 'Pure, safe, and refreshing purified drinking water refill.'),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w500,
-                                              color: Color(0xFF475569),
+                                              color: AppTheme.mutedOf(context),
                                               height: 1.35,
                                             ),
                                           ),
@@ -3227,10 +3227,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       children: [
                                         Text(
                                           '₱${price.toStringAsFixed(2)}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w900,
-                                            color: AppTheme.navyColor,
+                                            color: AppTheme.headingOf(context),
                                           ),
                                         ),
                                         const SizedBox(width: 6),
@@ -3267,23 +3267,23 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       _isSelectProductMode
                           ? 'Select Set Container Type & Quantity'
                           : 'Select Jug Types & Quantity',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: AppTheme.infoBgOf(context),
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Max: 150 per item',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -3412,20 +3412,20 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            const Text(
+                            Text(
                               'JJAASS Station Products',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.navyColor,
+                                color: AppTheme.headingOf(context),
                               ),
                             ),
                             Text(
                               '${stationItems.length} available • Max 150 per item',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
+                                color: AppTheme.mutedOf(context),
                               ),
                             ),
                           ],
@@ -3529,10 +3529,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                             children: [
                                               Text(
                                                 '₱${price.toStringAsFixed(price.truncateToDouble() == price ? 0 : 2)}',
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontWeight: FontWeight.w900,
                                                   fontSize: 13.5,
-                                                  color: AppTheme.navyColor,
+                                                  color: AppTheme.headingOf(context),
                                                 ),
                                               ),
                                               if (isOut)
@@ -3560,11 +3560,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                         color: isOut ? const Color(0xFF94A3B8) : AppTheme.navyColor,
                                       ),
                                     ),
-                                    const Text(
+                                    Text(
                                       'Max: 150 units',
                                       style: TextStyle(
                                         fontSize: 10,
-                                        color: Color(0xFF475569),
+                                        color: AppTheme.mutedOf(context),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -3691,12 +3691,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    const Text(
+                    Text(
                       'Delivery Location',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                       ),
                     ),
                     if (_pinnedLocation != null)
@@ -3843,19 +3843,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   const SizedBox(height: 10),
 
                   // Optional House / Landmark field
-                  const Text(
+                  Text(
                     'Landmark or House Note (optional)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF475569),
+                      color: AppTheme.mutedOf(context),
                     ),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _orderAddressController,
                     maxLines: 1,
-                    style: const TextStyle(color: Color(0xFF0F172A)),
+                    style: TextStyle(color: AppTheme.textOf(context)),
                     decoration: _boxedInputDecoration(
                       hint: 'e.g. Near blue gate, Purok 4, 2nd floor...',
                     ),
@@ -3929,11 +3929,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                const Text(
                                   'Pin Delivery Location on Map (Recommended)',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
@@ -3941,12 +3941,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     color: AppTheme.primaryColor,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
                                   'Tap map to set your house once — permanent & no typing needed!',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: Color(0xFF475569),
+                                    color: AppTheme.mutedOf(context),
                                   ),
                                 ),
                               ],
@@ -3989,13 +3989,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: AppTheme.infoBgOf(context),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: AppTheme.secondaryColor.withValues(alpha: 0.4),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.location_city_rounded,
@@ -4009,7 +4009,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.navyColor,
+                              color: AppTheme.headingOf(context),
                             ),
                           ),
                         ),
@@ -4017,12 +4017,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Barangay (Bacacay Mainland & Island)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF475569),
+                      color: AppTheme.mutedOf(context),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -4051,19 +4051,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   ),
                   if (_pinnedLocation == null) ...[
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'House No. / Street / Purok',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                       ),
                     ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: _orderAddressController,
                       maxLines: 2,
-                      style: const TextStyle(color: Color(0xFF0F172A)),
+                      style: TextStyle(color: AppTheme.textOf(context)),
                       decoration: _boxedInputDecoration(
                         hint: 'House no., street, purok / landmark',
                       ),
@@ -4073,12 +4073,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 const SizedBox(height: 20),
 
                 // Delivery Note / Preference
-                const Text(
+                Text(
                   'Delivery Note / Preference (optional)',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navyColor,
+                    color: AppTheme.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -4086,7 +4086,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   controller: _deliveryNoteController,
                   maxLines: 3,
                   maxLength: 200,
-                  style: const TextStyle(color: AppTheme.navyColor),
+                  style: TextStyle(color: AppTheme.headingOf(context)),
                   decoration: _boxedInputDecoration(
                     hint:
                         'e.g. Leave at the gate, call upon arrival, deliver after 5 PM...',
@@ -4095,12 +4095,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 const SizedBox(height: 12),
 
                 // Payment Method
-                const Text(
+                Text(
                   'Payment Method',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navyColor,
+                    color: AppTheme.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -4142,8 +4142,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ? 'GCash Mobile Payment'
                             : 'Cash on Delivery (COD)',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppTheme.navyColor,
+                        style: TextStyle(
+                          color: AppTheme.headingOf(context),
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -4248,7 +4248,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: AppTheme.infoBgOf(context),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: const Color(0xFFBFDBFE)),
                             ),
@@ -4328,13 +4328,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'Set Quantity',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.navyColor),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.headingOf(context)),
                   ),
                   Text(
                     itemName,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context), fontWeight: FontWeight.w500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -4349,14 +4349,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           children: [
             Text(
               'Enter quantity (1 to $maxLimit):',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textOf(context)),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
               autofocus: true,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.navyColor),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.headingOf(context)),
               decoration: InputDecoration(
                 hintText: 'e.g. 5, 25, 50, $maxLimit',
                 prefixIcon: const Icon(Icons.numbers_rounded),
@@ -4632,9 +4632,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Jugs to Borrow:',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textOf(context)),
                       ),
                       Row(
                         children: [
@@ -4746,10 +4746,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: AppTheme.navyColor,
+              color: AppTheme.headingOf(context),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -4758,10 +4758,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF475569),
+              color: AppTheme.mutedOf(context),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -4974,10 +4974,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       const SizedBox(height: 3),
                       Text(
                         order.itemsSummary,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.textOf(context),
                         ),
                       ),
                     ],
@@ -4990,9 +4990,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               order.deliveryAddress,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF475569),
+                color: AppTheme.mutedOf(context),
               ),
             ),
             if (order.driverName != null) ...[
@@ -5026,9 +5026,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               children: [
                 Text(
                   'Placed: ${order.createdAt.toString().split(' ')[0]}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: Color(0xFF475569),
+                    color: AppTheme.mutedOf(context),
                   ),
                 ),
               ],
@@ -5057,7 +5057,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       color: AppTheme.navyColor.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.chat_bubble_outline_rounded,
@@ -5068,7 +5068,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(context),
                           ),
                         ),
                       ],
@@ -5368,7 +5368,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     'Description: ${existingIssue.description.isNotEmpty ? existingIssue.description : "None"}',
                                     style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700),
+                                        color: AppTheme.mutedOf(context)),
                                   ),
                                   if (existingIssue.adminNotes != null &&
                                       existingIssue
@@ -5385,7 +5385,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                         style: TextStyle(
                                             fontStyle: FontStyle.italic,
                                             fontSize: 12,
-                                            color: Colors.grey.shade800),
+                                            color: AppTheme.textOf(context)),
                                       ),
                                     ),
                                   ],
@@ -5838,17 +5838,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               children: [
                 Text(
                   tx.txnId,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.textOf(context),
                     fontSize: 14.5,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Order: ${tx.id} • ${tx.paymentMethod}\nDate: ${tx.createdAt.toString().split('.')[0]}',
-                  style: const TextStyle(
-                    color: Color(0xFF475569),
+                  style: TextStyle(
+                    color: AppTheme.mutedOf(context),
                     fontSize: 12,
                     height: 1.4,
                   ),
@@ -5863,10 +5863,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             children: [
               Text(
                 tx.formattedTotal,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 14,
-                  color: Color(0xFF0F172A),
+                  color: AppTheme.textOf(context),
                 ),
               ),
               if (!isCancelled &&
@@ -6073,8 +6073,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
                 // Sub-Tab Switcher: [ AquaBot AI Guide ] vs [ Message Station Admin ]
                 Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
+                  decoration: BoxDecoration(
+                    color: AppTheme.subtleBgOf(context),
                     border: Border(
                       bottom: BorderSide(color: Color(0xFFE2E8F0)),
                     ),
@@ -6186,8 +6186,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 if (_supportSubTab == 0) ...[
                 // Collapsible Quick Inquiry FAQ Accordion with Safe Bounded Height
                 Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
+                  decoration: BoxDecoration(
+                    color: AppTheme.subtleBgOf(context),
                     border: Border(
                       bottom: BorderSide(color: Color(0xFFE2E8F0)),
                     ),
@@ -6210,19 +6210,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           size: 18,
                         ),
                       ),
-                      title: const Text(
+                      title: Text(
                         'Quick Inquiry Guide (FAQs)',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Tap to browse 4 inquiry topics for instant answers',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       children: [
@@ -6367,8 +6367,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 const SizedBox(height: 6),
                                 SelectableText(
                                   msg['message'] as String,
-                                  style: const TextStyle(
-                                    color: Color(0xFF0F2B5C),
+                                  style: TextStyle(
+                                    color: AppTheme.headingOf(context),
                                     fontSize: 12.5,
                                     height: 1.4,
                                   ),
@@ -6427,7 +6427,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     child: TextField(
                       controller: _chatInputController,
                       onSubmitted: _sendSupportMessage,
-                      style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13),
+                      style: TextStyle(color: AppTheme.textOf(context), fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'Type your question here...',
                         hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
@@ -6512,7 +6512,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   'Direct chat channel with JJAASS Station Manager • Bacacay, Albay',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey.shade700,
+                    color: AppTheme.mutedOf(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -6557,21 +6557,21 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           ),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'Station Admin Support',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(context),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Direct two-way chat with JJAASS Station Admin.\nSend a message below for order help, special requests, or gallon concerns.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                             height: 1.4,
                           ),
                         ),
@@ -6664,8 +6664,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 child: TextField(
                   controller: _adminChatInputController,
                   onSubmitted: _sendAdminChatMessage,
-                  style: const TextStyle(
-                      color: Color(0xFF0F172A), fontSize: 13),
+                  style: TextStyle(
+                      color: AppTheme.textOf(context), fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Type message to Station Admin...',
                     hintStyle: const TextStyle(
@@ -6778,10 +6778,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     Expanded(
                       child: Text(
                         q,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ),
@@ -6857,12 +6857,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           ),
           const SizedBox(height: 20),
           if (_selectedSettingsPage == 0) ...[
-            const Text(
+            Text(
               'Profile Photo & Information',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.navyColor,
+                color: AppTheme.headingOf(context),
               ),
             ),
             const SizedBox(height: 16),
@@ -6957,13 +6957,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   const SizedBox(height: 20),
                   TextField(
                     controller: _profileNameController,
-                    style: const TextStyle(color: AppTheme.navyColor),
+                    style: TextStyle(color: AppTheme.headingOf(context)),
                     decoration: _boxedInputDecoration(label: 'Name'),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _profilePhoneController,
-                    style: const TextStyle(color: AppTheme.navyColor),
+                    style: TextStyle(color: AppTheme.headingOf(context)),
                     decoration: _boxedInputDecoration(label: 'Phone Number'),
                   ),
                   const SizedBox(height: 20),
@@ -7000,12 +7000,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               ),
             ),
           ] else if (_selectedSettingsPage == 1) ...[
-            const Text(
+            Text(
               'Permanent Delivery Location',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.navyColor,
+                color: AppTheme.headingOf(context),
               ),
             ),
             const SizedBox(height: 4),
@@ -7172,12 +7172,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             ),
           ),
           ] else ...[
-            const Text(
+            Text(
               'Account Security',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.navyColor,
+                color: AppTheme.headingOf(context),
               ),
             ),
             const SizedBox(height: 16),
@@ -7343,10 +7343,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         'Live Order #${activeDelivery.id.replaceAll(RegExp(r"^#+"), "")}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
-                          color: Color(0xFF0F2B5C),
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ),

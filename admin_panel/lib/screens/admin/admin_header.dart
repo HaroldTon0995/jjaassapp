@@ -71,15 +71,15 @@ extension _AdminHeader on _AdminDashboardState {
               controller: _globalSearchController,
               onSubmitted: _handleGlobalSearch,
               textAlignVertical: TextAlignVertical.center,
-              style: const TextStyle(
-                color: AppTheme.navyColor,
+              style: TextStyle(
+                color: AppTheme.headingOf(context),
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Search anything (e.g. users, orders, inventory)...',
-                hintStyle: TextStyle(color: Color(0xFF475569), fontSize: 13),
+                hintStyle: TextStyle(color: AppTheme.mutedOf(context), fontSize: 13),
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: AppTheme.primaryColor,
@@ -129,16 +129,16 @@ extension _AdminHeader on _AdminDashboardState {
                 children: [
                   Text(
                     adminName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Administrator',
                     style: TextStyle(
-                      color: AppTheme.mutedText,
+                      color: AppTheme.mutedOf(context),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -223,7 +223,7 @@ extension _AdminHeader on _AdminDashboardState {
                 .length;
 
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -244,12 +244,12 @@ extension _AdminHeader on _AdminDashboardState {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
+                  Text(
                     'System Notifications',
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 16,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                     ),
                   ),
                   if (unreadCount > 0) ...[
@@ -357,8 +357,8 @@ extension _AdminHeader on _AdminDashboardState {
                                         ),
                                         Text(
                                           n['time'] as String,
-                                          style: const TextStyle(
-                                            color: Color(0xFF475569),
+                                          style: TextStyle(
+                                            color: AppTheme.mutedOf(context),
                                             fontSize: 10,
                                           ),
                                         ),
@@ -730,7 +730,7 @@ extension _AdminHeader on _AdminDashboardState {
                         convoOrder.orderStatus == OrderStatus.cancelled);
 
                 return AlertDialog(
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppTheme.surfaceOf(context),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -751,12 +751,12 @@ extension _AdminHeader on _AdminDashboardState {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Text(
+                      Text(
                         'Customer & Driver Communication Hub',
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                       const Spacer(),
@@ -804,10 +804,10 @@ extension _AdminHeader on _AdminDashboardState {
                                               showUserPicker
                                                   ? 'Start New Chat'
                                                   : 'Live Conversations (${convos.length})',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w800,
-                                                color: AppTheme.navyColor,
+                                                color: AppTheme.headingOf(context),
                                               ),
                                             ),
                                           ),

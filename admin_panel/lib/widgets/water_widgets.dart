@@ -87,13 +87,13 @@ class JjaassFullLogo extends StatelessWidget {
         children: [
           WaterDropletLogo(size: height ?? 40),
           const SizedBox(width: 10),
-          const Text(
+          Text(
             'JJAASS',
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 22,
               letterSpacing: 1.2,
-              color: Color(0xFF0F2B5C),
+              color: AppTheme.headingOf(context),
             ),
           ),
         ],

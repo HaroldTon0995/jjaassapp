@@ -131,8 +131,8 @@ extension _AdminSupport on _AdminDashboardState {
 
             // Collapsible Quick Inquiry FAQ Accordion
             Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
+              decoration: BoxDecoration(
+                color: AppTheme.subtleBgOf(context),
                 border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
               ),
               child: Theme(
@@ -158,17 +158,17 @@ extension _AdminSupport on _AdminDashboardState {
                       size: 20,
                     ),
                   ),
-                  title: const Text(
+                  title: Text(
                     'Quick Inquiry Guide (FAQs)',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                     ),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Tap to browse 5 administrator & cross-role topics for instant operational answers',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                    style: TextStyle(fontSize: 11.5, color: AppTheme.mutedOf(context)),
                   ),
                   children: [
                     ConstrainedBox(
@@ -311,8 +311,8 @@ extension _AdminSupport on _AdminDashboardState {
                                 const SizedBox(height: 8),
                                 SelectableText(
                                   msg['message'] as String,
-                                  style: const TextStyle(
-                                    color: Color(0xFF0F2B5C),
+                                  style: TextStyle(
+                                    color: AppTheme.headingOf(context),
                                     fontSize: 13,
                                     height: 1.45,
                                   ),
@@ -502,10 +502,10 @@ extension _AdminSupport on _AdminDashboardState {
                     Expanded(
                       child: Text(
                         q,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ),

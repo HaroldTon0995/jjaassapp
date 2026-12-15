@@ -287,7 +287,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -296,7 +296,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.textOf(context),
                           ),
                         ),
                         SizedBox(height: 2),
@@ -304,7 +304,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                           'Bacacay, Albay Only • Tap on land & pinch to zoom',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ],
@@ -322,8 +322,8 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
+              decoration: BoxDecoration(
+                color: AppTheme.subtleBgOf(context),
                 border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
               ),
               child: SingleChildScrollView(
@@ -345,7 +345,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                         ),
                         selected: isNear,
                         selectedColor: AppTheme.primaryColor,
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppTheme.surfaceOf(context),
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) {
                           setState(() {
@@ -525,7 +525,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                           child: FloatingActionButton.extended(
                             heroTag: 'locate_me_btn',
                             onPressed: _isLocating ? null : _getCurrentLocation,
-                            backgroundColor: Colors.white,
+                            backgroundColor: AppTheme.surfaceOf(context),
                             foregroundColor: AppTheme.primaryColor,
                             elevation: 4,
                             icon: _isLocating
@@ -571,7 +571,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppTheme.bgOf(context),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
@@ -586,10 +586,10 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                         Expanded(
                           child: Text(
                             'Coordinates: ${_selectedLocation.latitude.toStringAsFixed(6)}, ${_selectedLocation.longitude.toStringAsFixed(6)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
+                              color: AppTheme.textOf(context),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),

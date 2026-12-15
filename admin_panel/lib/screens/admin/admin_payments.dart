@@ -311,12 +311,12 @@ extension _AdminPayments on _AdminDashboardState {
                   textAlignVertical: TextAlignVertical.center,
                   onChanged: (_) => setState(() {}),
                   style: TextStyle(fontSize: 12, color: titleColor),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     hintText: 'Search by Txn Ref, Order #, or Customer...',
                     hintStyle: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF475569),
+                      color: AppTheme.mutedOf(context),
                     ),
                     prefixIcon: Icon(Icons.search, size: 18),
                     border: InputBorder.none,

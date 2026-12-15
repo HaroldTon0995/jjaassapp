@@ -106,7 +106,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.bodyText,
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -862,7 +862,7 @@ extension _AdminDeliveries on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               title: const Text('Dispatch Order Delivery'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,

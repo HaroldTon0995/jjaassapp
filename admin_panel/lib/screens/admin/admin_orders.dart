@@ -132,9 +132,9 @@ extension _AdminOrders on _AdminDashboardState {
                         isDense: true,
                         hintText:
                             'Search orders by ID (#COL, #ORD), customer name, address...',
-                        hintStyle: const TextStyle(
+                        hintStyle: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                         prefixIcon: const Icon(
                           Icons.search_rounded,

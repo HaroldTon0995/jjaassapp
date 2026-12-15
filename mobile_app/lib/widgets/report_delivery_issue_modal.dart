@@ -211,12 +211,12 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 1. Issue Type Selector
-          const Text(
+          Text(
             'Issue Type',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF0F172A),
+              color: AppTheme.textOf(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -292,19 +292,19 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
           const SizedBox(height: 16),
 
           // 2. Affected Quantity Stepper
-          const Text(
+          Text(
             'Defective Gallons',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF0F172A),
+              color: AppTheme.textOf(context),
             ),
           ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppTheme.subtleBgOf(context),
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
@@ -330,10 +330,10 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                   ),
                   child: Text(
                     '$_affectedCount',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                 ),
@@ -350,9 +350,9 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                 const Spacer(),
                 Text(
                   'out of $maxGallons delivered',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF475569),
+                    color: AppTheme.mutedOf(context),
                   ),
                 ),
               ],
@@ -364,12 +364,12 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
           // 3. Photo Evidence (Required)
           Row(
             children: [
-              const Text(
+              Text(
                 'Photo Evidence',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: AppTheme.textOf(context),
                 ),
               ),
               const SizedBox(width: 6),
@@ -395,7 +395,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppTheme.subtleBgOf(context),
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: const Color(0xFFCBD5E1)),
               ),
@@ -489,7 +489,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppTheme.subtleBgOf(context),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: const Color(0xFFCBD5E1)),
                       ),
@@ -525,7 +525,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppTheme.subtleBgOf(context),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: const Color(0xFFCBD5E1)),
                       ),
@@ -557,12 +557,12 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
           const SizedBox(height: 16),
 
           // 4. Description Field
-          const Text(
+          Text(
             'Description',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF0F172A),
+              color: AppTheme.textOf(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -669,19 +669,19 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Report a Problem',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.textOf(context),
                           ),
                         ),
                         Text(
                           'Order ${widget.order.id}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ],
@@ -719,19 +719,19 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Report a Problem',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.textOf(context),
                         ),
                       ),
                       Text(
                         'Order ${widget.order.id}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                     ],

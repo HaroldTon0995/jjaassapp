@@ -555,7 +555,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
                     'Scan with GCash app to pay',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey.shade700,
+                      color: AppTheme.mutedOf(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),

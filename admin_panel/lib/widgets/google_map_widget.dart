@@ -619,8 +619,8 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF0F172A),
+                        style: TextStyle(
+                          color: AppTheme.textOf(context),
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -744,10 +744,10 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                       const SizedBox(width: 6),
                       Text(
                         'Live GPS • ${distKm.toStringAsFixed(1)} km',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.textOf(context),
                         ),
                       ),
                     ],
@@ -783,12 +783,12 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(color: const Color(0xFF94A3B8)),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Help',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.textOf(context),
                         ),
                       ),
                     ),
@@ -864,7 +864,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                     style: TextStyle(
                                       fontSize: isCompactHeight ? 18 : 22,
                                       fontWeight: FontWeight.w900,
-                                      color: const Color(0xFF0F172A),
+                                      color: AppTheme.textOf(context),
                                       letterSpacing: -0.5,
                                       height: 1.1,
                                     ),
@@ -877,7 +877,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                     style: TextStyle(
                                       fontSize: isCompactHeight ? 11.5 : 13,
                                       fontWeight: FontWeight.w800,
-                                      color: const Color(0xFF0F172A),
+                                      color: AppTheme.textOf(context),
                                     ),
                                   ),
                                   Text(
@@ -886,7 +886,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: isCompactHeight ? 10.5 : 11.5,
-                                      color: const Color(0xFF475569),
+                                      color: AppTheme.mutedOf(context),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -960,7 +960,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                       style: TextStyle(
                                         fontSize: isCompactHeight ? 10.5 : 11.5,
                                         fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF1E293B),
+                                        color: AppTheme.textOf(context),
                                         height: 1.25,
                                       ),
                                     ),
@@ -997,7 +997,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                           style: TextStyle(
                                             fontSize: isCompactHeight ? 11 : 12,
                                             fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF0F172A),
+                                            color: AppTheme.textOf(context),
                                           ),
                                         ),
                                       ),

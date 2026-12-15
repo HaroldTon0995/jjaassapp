@@ -218,7 +218,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppTheme.bgOf(context),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Column(
@@ -226,10 +226,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Total Deliveries:',
                         style: TextStyle(
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                           fontSize: 13,
                         ),
                       ),
@@ -246,10 +246,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Total Transaction Value:',
                         style: TextStyle(
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                           fontSize: 13,
                         ),
                       ),
@@ -636,19 +636,19 @@ class _DriverDashboardState extends State<DriverDashboard> {
             children: [
               Text(
                 _getTabTitle(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
-                  color: AppTheme.navyColor,
+                  color: AppTheme.headingOf(context),
                 ),
               ),
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'Welcome back, ',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.mutedText,
+                      color: AppTheme.mutedOf(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -669,22 +669,22 @@ class _DriverDashboardState extends State<DriverDashboard> {
             width: 300,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: AppTheme.bgOf(context),
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: const Color(0xFFCBD5E1)),
             ),
-            child: const TextField(
+            child: TextField(
               textAlignVertical: TextAlignVertical.center,
               style: TextStyle(
-                color: AppTheme.navyColor,
+                color: AppTheme.headingOf(context),
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Search routes, orders...',
-                hintStyle: TextStyle(color: Color(0xFF475569), fontSize: 13),
-                prefixIcon: Icon(
+                hintStyle: TextStyle(color: AppTheme.mutedOf(context), fontSize: 13),
+                prefixIcon: const Icon(
                   Icons.search_rounded,
                   color: AppTheme.primaryColor,
                   size: 19,
@@ -849,8 +849,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
               right: 20,
               bottom: 18,
             ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+            decoration: BoxDecoration(
+              color: AppTheme.subtleBgOf(context),
               border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
             ),
             child: Row(
@@ -868,7 +868,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   child: const WaterDropletLogo(size: 40),
                 ),
                 const SizedBox(width: 12),
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -876,7 +876,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.navyColor,
+                        color: AppTheme.headingOf(context),
                         letterSpacing: 1.4,
                       ),
                     ),
@@ -1730,12 +1730,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Quick Actions',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: AppTheme.navyColor,
+              color: AppTheme.headingOf(context),
             ),
           ),
           const SizedBox(height: 14),
@@ -1843,10 +1843,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ],
@@ -1867,7 +1867,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.psychology_rounded,
@@ -1880,7 +1880,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navyColor,
+                  color: AppTheme.headingOf(context),
                 ),
               ),
             ],
@@ -1890,7 +1890,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             width: double.infinity,
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppTheme.infoBgOf(context),
               borderRadius: const BorderRadius.only(
                 topRight: Radius.circular(12),
                 bottomLeft: Radius.circular(12),
@@ -1900,7 +1900,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 color: AppTheme.secondaryColor.withValues(alpha: 0.35),
               ),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CircleAvatar(
@@ -1918,7 +1918,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                       SizedBox(height: 2),
@@ -1926,7 +1926,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         'Hello! I\'m AquaBot. How can I help you today?',
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: AppTheme.bodyText,
+                          color: AppTheme.textOf(context),
                           fontWeight: FontWeight.w500,
                           height: 1.35,
                         ),
@@ -1945,7 +1945,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.subtleBgOf(context),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
@@ -1960,16 +1960,16 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         _activeSidebarMenu = 5;
                       });
                     },
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                       fontWeight: FontWeight.w600,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
                       hintText: 'Type your message...',
                       hintStyle: TextStyle(
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                         fontSize: 12.5,
                       ),
                       border: InputBorder.none,
@@ -3970,10 +3970,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           job.customerName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14.5,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.textOf(context),
                           ),
                         ),
                       ],
@@ -3986,10 +3986,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 job.itemsSummary,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: AppTheme.textOf(context),
                 ),
               ),
               if (cleanAddress.isNotEmpty) ...[
@@ -4007,9 +4007,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         cleanAddress,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                     ),
@@ -4025,19 +4025,19 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       '${job.paymentMethod} • $completedStr',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     '₱${job.totalAmount.toStringAsFixed(2)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 14.5,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                 ],
@@ -4205,8 +4205,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
 
                 // Sub-Tab Switcher: [ AquaBot AI Guide ] vs [ Station Admin Desk ]
                 Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
+                  decoration: BoxDecoration(
+                    color: AppTheme.subtleBgOf(context),
                     border: Border(
                       bottom: BorderSide(color: Color(0xFFE2E8F0)),
                     ),
@@ -4362,8 +4362,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 if (_supportSubTab == 0) ...[
                   // Collapsible Quick Inquiry FAQ Accordion
                   Container(
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                    decoration: BoxDecoration(
+                      color: AppTheme.subtleBgOf(context),
                       border: Border(
                         bottom: BorderSide(color: Color(0xFFE2E8F0)),
                       ),
@@ -4398,19 +4398,19 @@ class _DriverDashboardState extends State<DriverDashboard> {
                             size: 18,
                           ),
                         ),
-                        title: const Text(
+                        title: Text(
                           'Quick Inquiry Guide (FAQs)',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(context),
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Tap to browse 4 driver topics for instant answers',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                         children: [
@@ -4561,8 +4561,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                       const SizedBox(height: 6),
                                       SelectableText(
                                         msg['message'] as String,
-                                        style: const TextStyle(
-                                          color: Color(0xFF0F2B5C),
+                                        style: TextStyle(
+                                          color: AppTheme.headingOf(context),
                                           fontSize: 12.5,
                                           height: 1.4,
                                         ),
@@ -4738,12 +4738,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Live Dispatch Direct Channel • Station Administrator',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: Color(0xFF334155),
+                    color: AppTheme.textOf(context),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -4808,21 +4808,21 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'Station Admin Desk',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(context),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Direct two-way channel with station dispatchers.\nSend an urgent message below for route assistance, customer updates, or gallon inventory questions.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                             height: 1.4,
                           ),
                         ),
@@ -4972,9 +4972,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 child: TextField(
                   controller: _adminChatInputController,
                   onSubmitted: (_) => _sendAdminChatMessage(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.textOf(context),
                   ),
                   decoration: InputDecoration(
                     hintText: 'Type message to Station Admin...',
@@ -5090,10 +5090,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     Expanded(
                       child: Text(
                         q,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ),
@@ -5121,7 +5121,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         );
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: Color(0xFF475569)),
+      labelStyle: TextStyle(color: AppTheme.mutedOf(context)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: border(const Color(0xFFCBD5E1)),
       enabledBorder: border(const Color(0xFFCBD5E1)),
@@ -5342,7 +5342,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   const SizedBox(height: 16),
                   TextField(
                     controller: _plateNoController,
-                    style: const TextStyle(color: Color(0xFF0F172A)),
+                    style: TextStyle(color: AppTheme.textOf(context)),
                     decoration: _boxedDecoration('Plate Number'),
                   ),
                   const SizedBox(height: 20),

@@ -62,7 +62,7 @@ extension _AdminInventory on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               title: Row(
                 children: [
                   Icon(
@@ -79,7 +79,7 @@ extension _AdminInventory on _AdminDashboardState {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: AppTheme.bodyText,
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                 ],
@@ -97,7 +97,7 @@ extension _AdminInventory on _AdminDashboardState {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -425,7 +425,7 @@ extension _AdminInventory on _AdminDashboardState {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -672,7 +672,7 @@ extension _AdminInventory on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               title: Row(
                 children: [
                   Container(
@@ -880,7 +880,7 @@ extension _AdminInventory on _AdminDashboardState {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           title: Row(
             children: [
               Container(
@@ -905,7 +905,7 @@ extension _AdminInventory on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.bodyText,
+                        color: AppTheme.textOf(context),
                       ),
                     ),
                     Text(
@@ -1185,7 +1185,7 @@ extension _AdminInventory on _AdminDashboardState {
             final projectedStock = stock + (addAmt > 0 ? addAmt : 0.0);
 
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               title: Row(
                 children: [
                   Icon(Icons.add_shopping_cart_rounded, color: color),
@@ -1196,7 +1196,7 @@ extension _AdminInventory on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.bodyText,
+                        color: AppTheme.textOf(context),
                       ),
                     ),
                   ),
@@ -1252,12 +1252,12 @@ extension _AdminInventory on _AdminDashboardState {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Quick Add Amount:',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF475569),
+                      color: AppTheme.mutedOf(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1364,7 +1364,7 @@ extension _AdminInventory on _AdminDashboardState {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           title: const Row(
             children: [
               Icon(Icons.delete_outline_rounded, color: Colors.red),
@@ -1422,7 +1422,7 @@ extension _AdminInventory on _AdminDashboardState {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1446,7 +1446,7 @@ extension _AdminInventory on _AdminDashboardState {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.bodyText,
+                    color: AppTheme.textOf(context),
                   ),
                 ),
               ),
@@ -1549,7 +1549,7 @@ extension _AdminInventory on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.mutedText,
+                  color: AppTheme.mutedOf(context),
                 ),
               ),
               const SizedBox(height: 8),
@@ -2424,7 +2424,7 @@ extension _AdminInventory on _AdminDashboardState {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.bodyText,
+                      color: AppTheme.textOf(context),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -2583,7 +2583,7 @@ extension _AdminInventory on _AdminDashboardState {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: AppTheme.bodyText,
+              color: AppTheme.textOf(context),
             ),
           ),
           const SizedBox(height: 10),

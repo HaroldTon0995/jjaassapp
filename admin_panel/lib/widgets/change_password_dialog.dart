@@ -148,11 +148,11 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'After updating your password, you will need to wait 30 days before changing it again.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       const SizedBox(height: 14),

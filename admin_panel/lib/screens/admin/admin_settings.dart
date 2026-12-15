@@ -14,7 +14,7 @@ extension _AdminSettings on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -67,9 +67,9 @@ extension _AdminSettings on _AdminDashboardState {
                     children: [
                       Text(
                         'Upload or replace the official certificate for ${permit.category}. Select an image file directly from your laptop.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -138,11 +138,11 @@ extension _AdminSettings on _AdminDashboardState {
                                       ],
                                     ),
                                     const SizedBox(height: 4),
-                                    const Text(
+                                    Text(
                                       'Click to choose another image',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF475569),
+                                        color: AppTheme.mutedOf(context),
                                       ),
                                     ),
                                   ],
@@ -213,11 +213,11 @@ extension _AdminSettings on _AdminDashboardState {
                                             ),
                                           ),
                                           const SizedBox(height: 4),
-                                          const Text(
+                                          Text(
                                             'Supports PNG, JPG, JPEG, and WebP (up to 5MB)',
                                             style: TextStyle(
                                               fontSize: 11,
-                                              color: Color(0xFF475569),
+                                              color: AppTheme.mutedOf(context),
                                             ),
                                           ),
                                         ],
@@ -366,7 +366,7 @@ extension _AdminSettings on _AdminDashboardState {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -513,7 +513,7 @@ extension _AdminSettings on _AdminDashboardState {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surfaceOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -547,7 +547,7 @@ extension _AdminSettings on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.bodyText,
+                  color: AppTheme.textOf(context),
                 ),
               ),
               const SizedBox(height: 12),
@@ -855,20 +855,20 @@ extension _AdminSettings on _AdminDashboardState {
                     ),
                   ),
                   child: Row(
-                    children: const [
-                      Icon(
+                    children: [
+                      const Icon(
                         Icons.place_rounded,
                         size: 18,
                         color: AppTheme.primaryColor,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Business Scope: Bacacay, Albay Exclusively',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(context),
                           ),
                         ),
                       ),
@@ -944,7 +944,7 @@ extension _AdminSettings on _AdminDashboardState {
                             'All deliveries, driver routes, and order distances start from ${AppConstants.stationPlusCode}',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppTheme.mutedText,
+                              color: AppTheme.mutedOf(context),
                             ),
                           ),
                         ],
@@ -1157,23 +1157,23 @@ extension _AdminSettings on _AdminDashboardState {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Account Password & 30-Day Cooldown',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
                             'Update your administrator password. Once changed, the next password update is available after 30 days.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF475569),
+                              color: AppTheme.mutedOf(context),
                             ),
                           ),
                         ],
@@ -1231,9 +1231,9 @@ extension _AdminSettings on _AdminDashboardState {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Mandatory government permits, sanitary inspection clearances, and PNSDW water testing certificates.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+            style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
           ),
           const SizedBox(height: 14),
           Container(
@@ -1351,9 +1351,9 @@ extension _AdminSettings on _AdminDashboardState {
                                     const SizedBox(height: 2),
                                     Text(
                                       'Category: ${permit.category}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF475569),
+                                        color: AppTheme.mutedOf(context),
                                       ),
                                     ),
                                     if (isUploaded) ...[
@@ -1571,7 +1571,7 @@ extension _AdminSettings on _AdminDashboardState {
         Text(
           label,
           style: TextStyle(
-            color: const Color(0xFF475569),
+            color: AppTheme.mutedOf(context),
             fontSize: 13,
             fontWeight: FontWeight.w500,
           ),

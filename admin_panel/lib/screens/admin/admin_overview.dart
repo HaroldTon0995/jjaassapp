@@ -384,7 +384,7 @@ extension _AdminOverview on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.bodyText,
+                  color: AppTheme.textOf(context),
                 ),
               ),
               PopupMenuButton<String>(
@@ -539,7 +539,7 @@ extension _AdminOverview on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.bodyText,
+                  color: AppTheme.textOf(context),
                 ),
               ),
               GestureDetector(
@@ -698,12 +698,12 @@ extension _AdminOverview on _AdminDashboardState {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Recent Orders Details',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E293B),
+                  color: AppTheme.textOf(context),
                 ),
               ),
               OutlinedButton(
@@ -722,13 +722,13 @@ extension _AdminOverview on _AdminDashboardState {
                   ),
                 ),
                 child: Row(
-                  children: const [
+                  children: [
                     Text(
                       'View All Orders',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF475569),
+                        color: AppTheme.mutedOf(context),
                       ),
                     ),
                     SizedBox(width: 4),
@@ -757,14 +757,14 @@ extension _AdminOverview on _AdminDashboardState {
                     headingRowHeight: 40,
                     dataRowMinHeight: 48,
                     dataRowMaxHeight: 48,
-                    columns: const [
+                    columns: [
                       DataColumn(
                         label: Text(
                           'Order ID',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -774,7 +774,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -784,7 +784,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -794,7 +794,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -804,7 +804,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -814,7 +814,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -824,7 +824,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                           ),
                         ),
                       ),
@@ -845,28 +845,28 @@ extension _AdminOverview on _AdminDashboardState {
                           DataCell(
                             Text(
                               data.customerName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF1E293B),
+                                color: AppTheme.textOf(context),
                               ),
                             ),
                           ),
                           DataCell(
                             Text(
                               data.itemsSummary,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF475569),
+                                color: AppTheme.mutedOf(context),
                               ),
                             ),
                           ),
                           DataCell(
                             Text(
                               data.deliveryAddress,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF475569),
+                                color: AppTheme.mutedOf(context),
                               ),
                             ),
                           ),
@@ -900,19 +900,19 @@ extension _AdminOverview on _AdminDashboardState {
                           DataCell(
                             Text(
                               data.formattedTotal,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF1E293B),
+                                color: AppTheme.textOf(context),
                               ),
                             ),
                           ),
                           DataCell(
                             Text(
                               data.createdAt.toString().split(' ')[0],
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF475569),
+                                color: AppTheme.mutedOf(context),
                               ),
                             ),
                           ),
@@ -943,12 +943,12 @@ extension _AdminOverview on _AdminDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Quick Actions',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1E293B),
+              color: AppTheme.textOf(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -1065,10 +1065,10 @@ extension _AdminOverview on _AdminDashboardState {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF475569),
+                color: AppTheme.mutedOf(context),
               ),
             ),
           ],
@@ -1092,19 +1092,19 @@ extension _AdminOverview on _AdminDashboardState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(
+            children: [
+              const Icon(
                 Icons.psychology_rounded,
                 color: AppTheme.primaryColor,
                 size: 20,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 'AI Chat Support',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E293B),
+                  color: AppTheme.textOf(context),
                 ),
               ),
             ],
@@ -1134,8 +1134,8 @@ extension _AdminOverview on _AdminDashboardState {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
+                    children: [
+                      const Text(
                         'AquaBot',
                         style: TextStyle(
                           fontSize: 11,
@@ -1143,12 +1143,12 @@ extension _AdminOverview on _AdminDashboardState {
                           color: AppTheme.primaryColor,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Hello! I\'m AquaBot 💧 How can I help you today?',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF475569),
+                          color: AppTheme.mutedOf(context),
                           height: 1.3,
                         ),
                       ),
@@ -1166,7 +1166,7 @@ extension _AdminOverview on _AdminDashboardState {
                   height: 38,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.subtleBgOf(context),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
@@ -1181,10 +1181,10 @@ extension _AdminOverview on _AdminDashboardState {
                     },
                     textAlignVertical: TextAlignVertical.center,
                     style: const TextStyle(fontSize: 12),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
                       hintText: 'Type your message...',
-                      hintStyle: TextStyle(color: Color(0xFF475569)),
+                      hintStyle: TextStyle(color: AppTheme.mutedOf(context)),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -1323,7 +1323,7 @@ extension _AdminOverview on _AdminDashboardState {
             final isMobile = screenWidth < 480;
 
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1353,7 +1353,7 @@ extension _AdminOverview on _AdminDashboardState {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
-                        color: AppTheme.bodyText,
+                        color: AppTheme.textOf(context),
                       ),
                     ),
                   ),

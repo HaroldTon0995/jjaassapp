@@ -41,10 +41,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
       obscureText: widget.isPassword ? _obscureText : false,
       keyboardType: widget.keyboardType,
       validator: widget.validator,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
-        color: AppTheme.navyColor,
+        color: AppTheme.headingOf(context),
       ),
       decoration: InputDecoration(
         labelText: widget.labelText,

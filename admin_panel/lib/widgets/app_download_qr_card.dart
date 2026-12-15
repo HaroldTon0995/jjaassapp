@@ -171,7 +171,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: AppTheme.infoBgOf(context),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: AppTheme.primaryColor.withValues(alpha: 0.3),

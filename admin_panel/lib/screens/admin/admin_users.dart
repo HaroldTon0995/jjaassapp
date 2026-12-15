@@ -187,7 +187,7 @@ extension _AdminUsers on _AdminDashboardState {
                         Text(
                           'No users found matching your filter.',
                           style: TextStyle(
-                            color: const Color(0xFF475569),
+                            color: AppTheme.mutedOf(context),
                             fontSize: 14,
                           ),
                         ),
@@ -643,7 +643,7 @@ extension _AdminUsers on _AdminDashboardState {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.bodyText,
+                    color: AppTheme.textOf(context),
                   ),
                 ),
               ],
@@ -901,7 +901,7 @@ extension _AdminUsers on _AdminDashboardState {
                         const SizedBox(height: 12),
                         Text(
                           'No accounts match your criteria',
-                          style: TextStyle(color: const Color(0xFF475569)),
+                          style: TextStyle(color: AppTheme.mutedOf(context)),
                         ),
                       ],
                     ),
@@ -1016,8 +1016,8 @@ extension _AdminUsers on _AdminDashboardState {
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
                                   user.email,
-                                  style: const TextStyle(
-                                    color: Color(0xFF475569),
+                                  style: TextStyle(
+                                    color: AppTheme.mutedOf(context),
                                     fontSize: 12,
                                   ),
                                 ),
