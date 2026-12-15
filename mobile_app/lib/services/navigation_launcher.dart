@@ -129,7 +129,7 @@ class NavigationLauncher {
                           'Customer: $customerName',
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                             fontWeight: FontWeight.w600,
                           ),
                         ),

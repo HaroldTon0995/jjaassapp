@@ -50,13 +50,13 @@ class _RecaptchaWidgetState extends State<RecaptchaWidget> {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: _openRecaptchaPopup,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         height: 62,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: _verified ? const Color(0xFFECFDF5) : Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: _verified
                 ? const Color(0xFF10B981)

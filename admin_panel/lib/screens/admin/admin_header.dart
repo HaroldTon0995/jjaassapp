@@ -14,7 +14,7 @@ extension _AdminHeader on _AdminDashboardState {
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
+          bottom: BorderSide(color: AppTheme.borderColor, width: 1.0),
         ),
       ),
       child: Row(
@@ -24,10 +24,9 @@ extension _AdminHeader on _AdminDashboardState {
             children: [
               Text(
                 _getTabTitle(),
-                style: const TextStyle(
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
-                  color: AppTheme.navyColor,
                 ),
               ),
               Row(
@@ -57,9 +56,9 @@ extension _AdminHeader on _AdminDashboardState {
             width: 300,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              color: AppTheme.lightBg,
+              borderRadius: AppRadius.mdBorder,
+              border: Border.all(color: AppTheme.borderColor),
             ),
             child: TextField(
               controller: _globalSearchController,
@@ -73,7 +72,7 @@ extension _AdminHeader on _AdminDashboardState {
               decoration: const InputDecoration(
                 isDense: true,
                 hintText: 'Search anything (e.g. users, orders, inventory)...',
-                hintStyle: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                hintStyle: TextStyle(color: Color(0xFF475569), fontSize: 13),
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: AppTheme.primaryColor,
@@ -169,7 +168,7 @@ extension _AdminHeader on _AdminDashboardState {
               ),
               child: const Icon(
                 Icons.notifications_none_rounded,
-                color: Color(0xFF64748B),
+                color: Color(0xFF475569),
                 size: 20,
               ),
             ),
@@ -184,15 +183,15 @@ extension _AdminHeader on _AdminDashboardState {
                     shape: BoxShape.circle,
                   ),
                   constraints: const BoxConstraints(
-                    minWidth: 16,
-                    minHeight: 16,
+                    minWidth: 18,
+                    minHeight: 18,
                   ),
                   child: Center(
                     child: Text(
                       '$unreadCount',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 8,
+                        fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -217,7 +216,7 @@ extension _AdminHeader on _AdminDashboardState {
                 .length;
 
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -255,7 +254,7 @@ extension _AdminHeader on _AdminDashboardState {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.redAccent,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '$unreadCount new',
@@ -352,7 +351,7 @@ extension _AdminHeader on _AdminDashboardState {
                                         Text(
                                           n['time'] as String,
                                           style: const TextStyle(
-                                            color: Color(0xFF64748B),
+                                            color: Color(0xFF475569),
                                             fontSize: 10,
                                           ),
                                         ),
@@ -458,7 +457,7 @@ extension _AdminHeader on _AdminDashboardState {
                   ),
                   child: const Icon(
                     Icons.chat_bubble_outline_rounded,
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF475569),
                     size: 20,
                   ),
                 ),
@@ -473,15 +472,15 @@ extension _AdminHeader on _AdminDashboardState {
                         shape: BoxShape.circle,
                       ),
                       constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
+                        minWidth: 18,
+                        minHeight: 18,
                       ),
                       child: Center(
                         child: Text(
                           '$unreadCount',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 8,
+                            fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -724,7 +723,7 @@ extension _AdminHeader on _AdminDashboardState {
                         convoOrder.orderStatus == OrderStatus.cancelled);
 
                 return AlertDialog(
-                  backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+                  backgroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -1110,7 +1109,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                     convo['role']?.toString() ??
                                                         '',
                                                     style: TextStyle(
-                                                      fontSize: 9,
+                                                      fontSize: 11,
                                                       color:
                                                           convo['role'] ==
                                                               'Driver'
@@ -1159,7 +1158,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                       '$unread',
                                                       style: const TextStyle(
                                                         color: Colors.white,
-                                                        fontSize: 8,
+                                                        fontSize: 10,
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),
@@ -1478,7 +1477,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                     0xFFFEF3C7,
                                                   ),
                                                   borderRadius:
-                                                      BorderRadius.circular(6),
+                                                      BorderRadius.circular(8),
                                                   border: Border.all(
                                                     color: const Color(
                                                       0xFFFDE68A,
@@ -1738,7 +1737,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                                       ? 'Admin (You)'
                                                                       : msg.senderName,
                                                                   style: TextStyle(
-                                                                    fontSize: 9,
+                                                                    fontSize: 11,
                                                                     fontWeight:
                                                                         FontWeight
                                                                             .bold,
@@ -1782,8 +1781,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                                       Text(
                                                                         timeFormatted,
                                                                         style: TextStyle(
-                                                                          fontSize:
-                                                                              8,
+                                                                          fontSize: 11,
                                                                           color:
                                                                               isAdmin
                                                                               ? Colors.white60
@@ -1801,8 +1799,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                                           'Sending...',
                                                                           style:
                                                                               TextStyle(
-                                                                            fontSize:
-                                                                                8,
+                                                                            fontSize: 11,
                                                                             fontStyle:
                                                                                 FontStyle.italic,
                                                                             color:
@@ -1840,7 +1837,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                                           color:
                                                                               const Color(0xFFFEE2E2),
                                                                           borderRadius:
-                                                                              BorderRadius.circular(6),
+                                                                              BorderRadius.circular(8),
                                                                         ),
                                                                         child:
                                                                             const Row(
@@ -1906,7 +1903,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                       Icons
                                                           .lock_outline_rounded,
                                                       size: 14,
-                                                      color: Color(0xFF64748B),
+                                                      color: Color(0xFF475569),
                                                     ),
                                                     SizedBox(width: 6),
                                                     Text(
@@ -1914,7 +1911,7 @@ extension _AdminHeader on _AdminDashboardState {
                                                       style: TextStyle(
                                                         fontSize: 11,
                                                         color: Color(
-                                                          0xFF64748B,
+                                                          0xFF475569,
                                                         ),
                                                         fontWeight:
                                                             FontWeight.w600,

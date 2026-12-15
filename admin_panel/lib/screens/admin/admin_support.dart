@@ -7,7 +7,7 @@ extension _AdminSupport on _AdminDashboardState {
       padding: const EdgeInsets.all(24.0),
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? AppTheme.darkSurface : Colors.white,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -17,7 +17,7 @@ extension _AdminSupport on _AdminDashboardState {
             ),
           ],
           border: Border.all(
-            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+            color: AppTheme.borderSubtle,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -168,7 +168,7 @@ extension _AdminSupport on _AdminDashboardState {
                   ),
                   subtitle: const Text(
                     'Tap to browse 5 administrator & cross-role topics for instant operational answers',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
                   ),
                   children: [
                     ConstrainedBox(
@@ -386,13 +386,13 @@ extension _AdminSupport on _AdminDashboardState {
                           vertical: 12,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(
                             color: Color(0xFFE2E8F0),
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(
                             color: AppTheme.primaryColor,
                             width: 1.5,
@@ -407,7 +407,7 @@ extension _AdminSupport on _AdminDashboardState {
                         ? null
                         : () =>
                               _sendSupportMessage(_supportInputController.text),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -416,7 +416,7 @@ extension _AdminSupport on _AdminDashboardState {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
                             color: AppTheme.navyColor.withValues(alpha: 0.25),
@@ -479,7 +479,7 @@ extension _AdminSupport on _AdminDashboardState {
           children: questions.map((q) {
             return InkWell(
               onTap: () => _sendSupportMessage(q),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 3),
                 padding: const EdgeInsets.symmetric(
@@ -488,7 +488,7 @@ extension _AdminSupport on _AdminDashboardState {
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0F9FF),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: const Color(0xFFBAE6FD)),
                 ),
                 child: Row(

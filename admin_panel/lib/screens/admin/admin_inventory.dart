@@ -62,7 +62,7 @@ extension _AdminInventory on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               title: Row(
                 children: [
                   Icon(
@@ -79,7 +79,7 @@ extension _AdminInventory on _AdminDashboardState {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                      color: AppTheme.bodyText,
                     ),
                   ),
                 ],
@@ -156,7 +156,7 @@ extension _AdminInventory on _AdminDashboardState {
                           color: isRefill
                               ? const Color(0xFF0284C7).withValues(alpha: 0.08)
                               : const Color(0xFF10B981).withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isRefill
                                 ? const Color(0xFF0284C7).withValues(alpha: 0.3)
@@ -484,7 +484,7 @@ extension _AdminInventory on _AdminDashboardState {
                             height: 64,
                             decoration: BoxDecoration(
                               color: selectedColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: isDark
                                     ? Colors.white12
@@ -672,7 +672,7 @@ extension _AdminInventory on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               title: Row(
                 children: [
                   Container(
@@ -880,7 +880,7 @@ extension _AdminInventory on _AdminDashboardState {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           title: Row(
             children: [
               Container(
@@ -905,7 +905,7 @@ extension _AdminInventory on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                        color: AppTheme.bodyText,
                       ),
                     ),
                     Text(
@@ -1185,7 +1185,7 @@ extension _AdminInventory on _AdminDashboardState {
             final projectedStock = stock + (addAmt > 0 ? addAmt : 0.0);
 
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               title: Row(
                 children: [
                   Icon(Icons.add_shopping_cart_rounded, color: color),
@@ -1196,7 +1196,7 @@ extension _AdminInventory on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                        color: AppTheme.bodyText,
                       ),
                     ),
                   ),
@@ -1364,7 +1364,7 @@ extension _AdminInventory on _AdminDashboardState {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           title: const Row(
             children: [
               Icon(Icons.delete_outline_rounded, color: Colors.red),
@@ -1422,7 +1422,7 @@ extension _AdminInventory on _AdminDashboardState {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1432,7 +1432,7 @@ extension _AdminInventory on _AdminDashboardState {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: Colors.green.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.assignment_return_rounded,
@@ -1446,7 +1446,7 @@ extension _AdminInventory on _AdminDashboardState {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    color: AppTheme.bodyText,
                   ),
                 ),
               ),
@@ -1462,9 +1462,9 @@ extension _AdminInventory on _AdminDashboardState {
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.05)
                       : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                    color: AppTheme.borderSubtle,
                   ),
                 ),
                 child: Column(
@@ -1508,7 +1508,7 @@ extension _AdminInventory on _AdminDashboardState {
                             fontWeight: FontWeight.w600,
                             color: isDark
                                 ? Colors.white70
-                                : const Color(0xFF64748B),
+                                : const Color(0xFF475569),
                           ),
                         ),
                       ],
@@ -1549,7 +1549,7 @@ extension _AdminInventory on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white70 : const Color(0xFF475569),
+                  color: AppTheme.mutedText,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1560,7 +1560,7 @@ extension _AdminInventory on _AdminDashboardState {
                   labelText: 'Units to return to inventory',
                   prefixIcon: const Icon(Icons.pin_outlined),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
@@ -1611,7 +1611,7 @@ extension _AdminInventory on _AdminDashboardState {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               child: const Text(
@@ -1721,9 +1721,9 @@ extension _AdminInventory on _AdminDashboardState {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final cardBg = isDark ? AppTheme.darkSurface : Colors.white;
-            final textCol = isDark ? Colors.white : const Color(0xFF1E293B);
-            final subCol = isDark ? Colors.white70 : const Color(0xFF64748B);
+            final cardBg = Colors.white;
+            final textCol = AppTheme.bodyText;
+            final subCol = AppTheme.mutedText;
             final isAllSelected = selectedBorrowKey == 'all_borrowers';
 
             return AlertDialog(
@@ -1737,7 +1737,7 @@ extension _AdminInventory on _AdminDashboardState {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.assignment_add,
@@ -1798,7 +1798,7 @@ extension _AdminInventory on _AdminDashboardState {
                                       0xFF10B981,
                                     ).withValues(alpha: 0.15)
                                   : Colors.blue.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               isAllSelected
@@ -1819,7 +1819,7 @@ extension _AdminInventory on _AdminDashboardState {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isDark
                                 ? Colors.white24
@@ -1980,7 +1980,7 @@ extension _AdminInventory on _AdminDashboardState {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isDark
                                 ? Colors.white24
@@ -2040,7 +2040,7 @@ extension _AdminInventory on _AdminDashboardState {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isDark
                                 ? Colors.white24
@@ -2257,7 +2257,7 @@ extension _AdminInventory on _AdminDashboardState {
                       vertical: 10,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
@@ -2282,7 +2282,7 @@ extension _AdminInventory on _AdminDashboardState {
         size: 14,
         color: isSelected
             ? Colors.white
-            : (isDark ? Colors.white70 : const Color(0xFF64748B)),
+            : (AppTheme.mutedText),
       ),
       label: Text(label),
       labelStyle: TextStyle(
@@ -2318,10 +2318,10 @@ extension _AdminInventory on _AdminDashboardState {
   // TAB 4: INVENTORY & RESERVES (Comprehensive Catalog, Full CRUD, Filters & Stocks)
   Widget _buildInventoryTab(bool isDark) {
     final orderProvider = Provider.of<OrderProvider>(context);
-    final cardBgColor = isDark ? AppTheme.darkSurface : Colors.white;
-    final titleTextColor = isDark ? Colors.white70 : const Color(0xFF64748B);
-    final valueTextColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final borderColor = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final cardBgColor = Colors.white;
+    final titleTextColor = AppTheme.mutedText;
+    final valueTextColor = AppTheme.bodyText;
+    final borderColor = AppTheme.borderSubtle;
 
     bool isLowStockItem(Map<String, dynamic> i) {
       final id = (i['id'] as String? ?? '').toLowerCase();
@@ -2424,7 +2424,7 @@ extension _AdminInventory on _AdminDashboardState {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                      color: AppTheme.bodyText,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -2454,7 +2454,7 @@ extension _AdminInventory on _AdminDashboardState {
                         vertical: 12,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
@@ -2480,7 +2480,7 @@ extension _AdminInventory on _AdminDashboardState {
                         vertical: 12,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
@@ -2495,7 +2495,7 @@ extension _AdminInventory on _AdminDashboardState {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             decoration: BoxDecoration(
               color: cardBgColor,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: const Color(0xFF0284C7).withValues(alpha: 0.3),
               ),
@@ -2583,7 +2583,7 @@ extension _AdminInventory on _AdminDashboardState {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : const Color(0xFF1E293B),
+              color: AppTheme.bodyText,
             ),
           ),
           const SizedBox(height: 10),
@@ -2733,7 +2733,7 @@ extension _AdminInventory on _AdminDashboardState {
                           ),
                           const SizedBox(height: 8),
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                             child: LinearProgressIndicator(
                               value: slimRatio,
                               minHeight: 8,
@@ -2936,7 +2936,7 @@ extension _AdminInventory on _AdminDashboardState {
                           ),
                           const SizedBox(height: 8),
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                             child: LinearProgressIndicator(
                               value: roundRatio,
                               minHeight: 8,
@@ -3016,15 +3016,15 @@ extension _AdminInventory on _AdminDashboardState {
               children: [
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: () => setState(() => _inventorySubTab = 0),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: _inventorySubTab == 0
-                            ? (isDark ? AppTheme.darkSurface : Colors.white)
+                            ? (Colors.white)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: _inventorySubTab == 0
                             ? [
                                 BoxShadow(
@@ -3066,15 +3066,15 @@ extension _AdminInventory on _AdminDashboardState {
                 ),
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: () => setState(() => _inventorySubTab = 1),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: _inventorySubTab == 1
-                            ? (isDark ? AppTheme.darkSurface : Colors.white)
+                            ? (Colors.white)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: _inventorySubTab == 1
                             ? [
                                 BoxShadow(
@@ -3118,7 +3118,7 @@ extension _AdminInventory on _AdminDashboardState {
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.amber,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 '$totalActiveBorrows',
@@ -3137,15 +3137,15 @@ extension _AdminInventory on _AdminDashboardState {
                 ),
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: () => setState(() => _inventorySubTab = 2),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: _inventorySubTab == 2
-                            ? (isDark ? AppTheme.darkSurface : Colors.white)
+                            ? (Colors.white)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: _inventorySubTab == 2
                             ? [
                                 BoxShadow(
@@ -3189,7 +3189,7 @@ extension _AdminInventory on _AdminDashboardState {
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.green,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 '${orderProvider.restockLogs.length}',
@@ -3267,7 +3267,7 @@ extension _AdminInventory on _AdminDashboardState {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: cardBgColor,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
               ),
               child: Column(
@@ -3351,7 +3351,7 @@ extension _AdminInventory on _AdminDashboardState {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: cardBgColor,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: borderColor),
                 ),
                 child: Column(
@@ -3359,7 +3359,7 @@ extension _AdminInventory on _AdminDashboardState {
                     const Icon(
                       Icons.inventory_2_outlined,
                       size: 48,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF475569),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -3544,7 +3544,7 @@ extension _AdminInventory on _AdminDashboardState {
                               ),
                               decoration: BoxDecoration(
                                 color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 statusLabel,
@@ -3669,7 +3669,7 @@ extension _AdminInventory on _AdminDashboardState {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: cardBgColor,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
               ),
               child: Column(
@@ -3755,7 +3755,7 @@ extension _AdminInventory on _AdminDashboardState {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: cardBgColor,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: borderColor),
                 ),
                 child: Column(
@@ -3763,7 +3763,7 @@ extension _AdminInventory on _AdminDashboardState {
                     Icon(
                       Icons.assignment_turned_in_outlined,
                       size: 52,
-                      color: const Color(0xFF64748B).withValues(alpha: 0.5),
+                      color: const Color(0xFF475569).withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -3839,7 +3839,7 @@ extension _AdminInventory on _AdminDashboardState {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: cardBgColor,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isReturned
                             ? borderColor
@@ -3900,7 +3900,7 @@ extension _AdminInventory on _AdminDashboardState {
                                       color:
                                           (isSlim ? Colors.blue : Colors.indigo)
                                               .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       gType,
@@ -3923,7 +3923,7 @@ extension _AdminInventory on _AdminDashboardState {
                                       color: Colors.purple.withValues(
                                         alpha: 0.12,
                                       ),
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       'Qty: $qty',
@@ -4212,7 +4212,7 @@ extension _AdminInventory on _AdminDashboardState {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: cardBgColor,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
               ),
               child: Row(
@@ -4265,7 +4265,7 @@ extension _AdminInventory on _AdminDashboardState {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: cardBgColor,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: borderColor),
                 ),
                 child: Column(
@@ -4273,7 +4273,7 @@ extension _AdminInventory on _AdminDashboardState {
                     Icon(
                       Icons.history_rounded,
                       size: 52,
-                      color: const Color(0xFF64748B).withValues(alpha: 0.5),
+                      color: const Color(0xFF475569).withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -4319,7 +4319,7 @@ extension _AdminInventory on _AdminDashboardState {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: cardBgColor,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isReturn
                             ? Colors.blue.withValues(alpha: 0.3)
@@ -4371,7 +4371,7 @@ extension _AdminInventory on _AdminDashboardState {
                                                   ? Colors.blue
                                                   : Colors.green)
                                               .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       '+$amount $unit',
@@ -4419,7 +4419,7 @@ extension _AdminInventory on _AdminDashboardState {
                               decoration: BoxDecoration(
                                 color: (isReturn ? Colors.blue : Colors.green)
                                     .withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 isReturn ? 'Return Restock' : 'Admin Restock',
@@ -4487,7 +4487,7 @@ extension _AdminInventory on _AdminDashboardState {
               size: 14,
               color: isSelected
                   ? Colors.white
-                  : (isDark ? Colors.white70 : const Color(0xFF64748B)),
+                  : (AppTheme.mutedText),
             ),
             const SizedBox(width: 6),
             Text(

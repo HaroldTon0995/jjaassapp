@@ -167,7 +167,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: const Icon(
                       Icons.pin_drop_rounded,
@@ -193,7 +193,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                           'Albay 1st District • Tap or drag the map to set your exact pin',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ],
@@ -345,7 +345,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF0F172A),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withValues(alpha: 0.25),
@@ -455,7 +455,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: Row(
@@ -492,7 +492,7 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                         backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                       ),
                       icon: const Icon(Icons.check_circle_rounded, size: 18),

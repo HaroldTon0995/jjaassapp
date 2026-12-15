@@ -636,7 +636,7 @@ class _SalesOverviewPainter extends CustomPainter {
 
         final textStyleDay = TextStyle(
           color: isDark ? Colors.white60 : Colors.grey.shade600,
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
         );
         final textStyleVal = TextStyle(
@@ -1424,7 +1424,7 @@ class _FleetLiveMapCanvasPainter extends CustomPainter {
           text: o.customerName.split(' ').first,
           style: TextStyle(
             color: isDark ? Colors.white : const Color(0xFF1E293B),
-            fontSize: 9,
+            fontSize: 11,
             fontWeight: FontWeight.bold,
             backgroundColor: (isDark ? const Color(0xFF0F172A) : Colors.white)
                 .withValues(alpha: 0.8),
@@ -1461,7 +1461,7 @@ class _FleetLiveMapCanvasPainter extends CustomPainter {
             text: 'Rider: $driverLabel',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 8,
+              fontSize: 11,
               fontWeight: FontWeight.w900,
               backgroundColor: Color(0xFF0284C7),
             ),

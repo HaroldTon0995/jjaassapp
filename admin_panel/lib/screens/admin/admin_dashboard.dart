@@ -673,7 +673,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -707,7 +707,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: AppTheme.bodyText,
                 ),
               ),
               const SizedBox(height: 12),
@@ -717,9 +717,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.05)
                       : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
-                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                    color: AppTheme.borderSubtle,
                   ),
                 ),
                 child: Column(
@@ -989,7 +989,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1023,7 +1023,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: AppTheme.bodyText,
                 ),
               ),
               const SizedBox(height: 12),
@@ -1034,9 +1034,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.05)
                       : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
-                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                    color: AppTheme.borderSubtle,
                   ),
                 ),
                 child: Column(
@@ -1154,7 +1154,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               !isDeleting;
           return AlertDialog(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             title: const Row(
               children: [
@@ -1177,7 +1177,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     const SizedBox(height: 8),
                     const Text(
                       'A JSON backup will be downloaded automatically before deletion. User accounts, products, and settings will NOT be affected.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
                     ),
                     const SizedBox(height: 14),
                     const Text(
@@ -1411,7 +1411,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       : const Color(0xFF10B981));
 
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1421,7 +1421,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: activeColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Icon(
                       isAdmin
@@ -1444,7 +1444,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                        color: AppTheme.bodyText,
                       ),
                     ),
                   ),
@@ -1471,7 +1471,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         children: [
                           Expanded(
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               onTap: () => setDialogState(
                                 () => selectedRole = UserRole.customer,
                               ),
@@ -1488,7 +1488,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                       : (isDark
                                             ? Colors.white10
                                             : Colors.grey.shade100),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(AppRadius.md),
                                   border: Border.all(
                                     color: selectedRole == UserRole.customer
                                         ? const Color(0xFF10B981)
@@ -1525,7 +1525,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               onTap: () => setDialogState(
                                 () => selectedRole = UserRole.driver,
                               ),
@@ -1542,7 +1542,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                       : (isDark
                                             ? Colors.white10
                                             : Colors.grey.shade100),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(AppRadius.md),
                                   border: Border.all(
                                     color: selectedRole == UserRole.driver
                                         ? AppTheme.secondaryColor
@@ -1579,7 +1579,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               onTap: () => setDialogState(
                                 () => selectedRole = UserRole.admin,
                               ),
@@ -1596,7 +1596,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                       : (isDark
                                             ? Colors.white10
                                             : Colors.grey.shade100),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(AppRadius.md),
                                   border: Border.all(
                                     color: selectedRole == UserRole.admin
                                         ? const Color(0xFF6366F1)
@@ -2232,7 +2232,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
         margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 2.0),
         decoration: BoxDecoration(
           color: backgroundColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: (!active && _isHovered)
               ? Border.all(
                   color: AppTheme.primaryColor.withValues(alpha: 0.25),
@@ -2245,7 +2245,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
           hoverColor: Colors.transparent,
           dense: true,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           leading: Icon(widget.icon, size: 20, color: contentColor),
           title: Text(

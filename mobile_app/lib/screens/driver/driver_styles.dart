@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_decorations.dart';
 import '../../core/theme/app_theme.dart';
 
 /// ============================================================================
@@ -85,35 +86,18 @@ class DriverGradients {
   );
 }
 
-/// Box shadow presets
+/// Box shadow presets (delegates to shared [AppShadows])
 class DriverShadows {
-  static List<BoxShadow> soft = [
-    BoxShadow(
-      color: AppTheme.navyColor.withValues(alpha: 0.06),
-      blurRadius: 12,
-      offset: const Offset(0, 4),
-    ),
-  ];
+  static List<BoxShadow> get soft => AppShadows.soft;
 
-  static List<BoxShadow> duty(bool isOnline) => [
-        BoxShadow(
-          color: (isOnline ? DriverColors.onlinePrimary : DriverColors.offlinePrimary)
-              .withValues(alpha: 0.25),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ];
+  static List<BoxShadow> duty(bool isOnline) => AppShadows.tinted(
+        isOnline ? DriverColors.onlinePrimary : DriverColors.offlinePrimary,
+      );
 
-  static List<BoxShadow> floating = [
-    BoxShadow(
-      color: AppTheme.navyColor.withValues(alpha: 0.1),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
-    ),
-  ];
+  static List<BoxShadow> get floating => AppShadows.floating;
 }
 
-/// Pre-built BoxDecoration definitions (CSS style classes)
+/// Pre-built BoxDecoration definitions (delegates to shared [AppDecorations])
 class DriverDecorations {
   /// Standard Container Card (CSS: .driver-card)
   static BoxDecoration card({
@@ -122,14 +106,10 @@ class DriverDecorations {
     Color? backgroundColor,
     double borderRadius = DriverDimensions.radiusLarge,
   }) {
-    return BoxDecoration(
-      color: backgroundColor ?? Colors.white,
-      borderRadius: BorderRadius.circular(borderRadius),
-      border: Border.all(
-        color: borderColor ?? DriverColors.border,
-        width: 1.2,
-      ),
-      boxShadow: DriverShadows.soft,
+    return AppDecorations.card(
+      borderColor: borderColor,
+      backgroundColor: backgroundColor,
+      borderRadius: borderRadius,
     );
   }
 
@@ -143,53 +123,19 @@ class DriverDecorations {
   }
 
   /// Search Bar in Desktop Header (CSS: .driver-search-box)
-  static BoxDecoration searchBar({bool isDark = false}) {
-    return BoxDecoration(
-      color: const Color(0xFFF1F5F9),
-      borderRadius: BorderRadius.circular(DriverDimensions.radiusSmall),
-      border: Border.all(color: DriverColors.border),
-    );
-  }
+  static BoxDecoration searchBar({bool isDark = false}) =>
+      AppDecorations.searchBar();
 
   /// Status Badge / Pill (CSS: .driver-badge-pill)
-  static BoxDecoration statusBadge(Color color, {bool isDark = false}) {
-    return BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(DriverDimensions.radiusPill),
-      border: Border.all(
-        color: color.withValues(alpha: 0.35),
-        width: 1,
-      ),
-    );
-  }
+  static BoxDecoration statusBadge(Color color, {bool isDark = false}) =>
+      AppDecorations.statusBadge(color);
 
   /// Chat Bubble - AquaBot AI Dispatch (CSS: .driver-chat-bot)
-  static BoxDecoration botChatBubble({bool isDark = false}) {
-    return BoxDecoration(
-      color: const Color(0xFFEFF6FF),
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(4),
-        topRight: Radius.circular(16),
-        bottomLeft: Radius.circular(16),
-        bottomRight: Radius.circular(16),
-      ),
-      border: Border.all(
-        color: DriverColors.secondary.withValues(alpha: 0.35),
-        width: 1,
-      ),
-    );
-  }
+  static BoxDecoration botChatBubble({bool isDark = false}) =>
+      AppDecorations.botChatBubble();
 
   /// Chat Bubble - Driver (CSS: .driver-chat-user)
-  static BoxDecoration driverChatBubble = const BoxDecoration(
-    gradient: DriverGradients.primaryButton,
-    borderRadius: BorderRadius.only(
-      topLeft: Radius.circular(16),
-      topRight: Radius.circular(4),
-      bottomLeft: Radius.circular(16),
-      bottomRight: Radius.circular(16),
-    ),
-  );
+  static BoxDecoration get driverChatBubble => AppDecorations.userChatBubble;
 
   /// Input Field Decoration (CSS: .driver-input)
   static InputDecoration input({

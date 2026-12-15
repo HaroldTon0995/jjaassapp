@@ -210,7 +210,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
                         vertical: 10,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
                     icon: const Icon(Icons.download_rounded, size: 17),
@@ -234,7 +234,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
                         vertical: 10,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
                     icon: _isLoading

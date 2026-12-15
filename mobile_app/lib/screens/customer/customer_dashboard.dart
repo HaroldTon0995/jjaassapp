@@ -235,7 +235,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
         contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         title: Row(
@@ -311,7 +311,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF475569),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -345,7 +345,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               backgroundColor: accentColor,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
             ),
             icon: const Icon(Icons.local_shipping_rounded, size: 16),
@@ -500,12 +500,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   InputDecoration _boxedInputDecoration({String? hint, String? label}) {
     OutlineInputBorder border(Color color, [double width = 1.2]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: color, width: width),
         );
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
+      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 13.5),
       labelText: label,
       labelStyle: const TextStyle(
         color: AppTheme.navyColor,
@@ -823,7 +823,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             return AlertDialog(
               backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               title: Row(
                 children: [
@@ -831,7 +831,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: const Icon(
                       Icons.cancel_outlined,
@@ -862,7 +862,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
                       child: Column(
@@ -907,7 +907,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               selectedReason = reason;
                             });
                           },
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -917,7 +917,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               color: isSelected
                                   ? const Color(0xFFFEF2F2)
                                   : Colors.white,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(
                                 color: isSelected
                                     ? const Color(0xFFDC2626)
@@ -974,7 +974,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppTheme.primaryColor),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   child: const Text(
@@ -992,7 +992,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     backgroundColor: const Color(0xFFDC2626),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   child: const Text(
@@ -1466,7 +1466,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             height: 40,
             decoration: BoxDecoration(
               color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: const Color(0xFFCBD5E1)),
             ),
             child: TextField(
@@ -1480,7 +1480,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 isDense: true,
                 hintText: 'Search orders, services...',
                 hintStyle: TextStyle(
-                  color: Color(0xFF64748B),
+                  color: Color(0xFF475569),
                   fontSize: 13,
                 ),
                 prefixIcon: Icon(
@@ -1529,13 +1529,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           color: Colors.redAccent,
                           shape: BoxShape.circle,
                         ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                         child: Center(
                           child: Text(
                             '$unread',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 8,
+                              fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -1757,7 +1757,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             InkWell(
               onTap: () =>
                   _showGcashPaymentDialog(pendingGcashOrders.first, isDark),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.symmetric(
@@ -2003,14 +2003,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF475569),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Text(
                         remainingTotal > 0 ? '$remainingTotal Remaining' : 'All Returned',
@@ -2180,7 +2180,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     style: TextStyle(
                                       color: isDark
                                           ? const Color(0xFF94A3B8)
-                                          : const Color(0xFF64748B),
+                                          : const Color(0xFF475569),
                                       fontSize: 11,
                                     ),
                                   ),
@@ -2210,7 +2210,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     color: color.withValues(
                                       alpha: isDark ? 0.22 : 0.08,
                                     ),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(AppRadius.sm),
                                     border: Border.all(
                                       color: color.withValues(
                                         alpha: isDark ? 0.45 : 0.2,
@@ -2232,7 +2232,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   const SizedBox(height: 6),
                                   InkWell(
                                     onTap: () => _showCancelOrderDialog(tx),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(AppRadius.sm),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 8,
@@ -2240,7 +2240,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFFEF2F2),
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(AppRadius.sm),
                                         border: Border.all(
                                           color: const Color(0xFFFECACA),
                                         ),
@@ -2454,7 +2454,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
                   child: TextField(
@@ -2474,7 +2474,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     decoration: const InputDecoration(
                       hintText: 'Type your message...',
                       hintStyle: TextStyle(
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF475569),
                         fontSize: 12.5,
                       ),
                       border: InputBorder.none,
@@ -2491,7 +2491,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 height: 40,
                 decoration: BoxDecoration(
                   color: AppTheme.navyColor,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: IconButton(
                   onPressed: () {
@@ -2553,7 +2553,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       'Official government & DOH certified licenses',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF475569),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -2575,7 +2575,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       color: isDark
                           ? const Color(0xFF0F172A)
                           : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: isDark
                             ? const Color(0xFF334155)
@@ -2589,7 +2589,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       leading: permit.imageData != null &&
                               permit.imageData!.isNotEmpty
                           ? ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                               child: Image.memory(
                                 base64Decode(permit.imageData!.contains(',')
                                     ? permit.imageData!.split(',')[1]
@@ -2621,7 +2621,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         'Expiry: ${permit.expiryDate} • PNSDW Standards',
                         style: const TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                       ),
                       trailing: Container(
@@ -2630,7 +2630,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         decoration: BoxDecoration(
                           color:
                               const Color(0xFF10B981).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                         child: const Text(
                           'Verified',
@@ -2707,11 +2707,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       width: double.infinity,
                       constraints: const BoxConstraints(maxHeight: 320),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         child: Image.memory(
                           base64Decode(permit.imageData!.contains(',')
                               ? permit.imageData!.split(',')[1]
@@ -2736,7 +2736,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       color: isDark
                           ? const Color(0xFF0F172A)
                           : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2747,7 +2747,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         const SizedBox(height: 4),
                         Text('Valid Until: ${permit.expiryDate}',
                             style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF64748B))),
+                                fontSize: 11, color: Color(0xFF475569))),
                         const SizedBox(height: 6),
                         const Row(
                           children: [
@@ -2958,7 +2958,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontWeight: FontWeight.w500,
                                   color: !_isSelectProductMode
                                       ? Colors.white70
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                 ),
                               ),
                             ],
@@ -3022,7 +3022,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontWeight: FontWeight.w500,
                                   color: _isSelectProductMode
                                       ? Colors.white70
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                 ),
                               ),
                             ],
@@ -3150,7 +3150,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   _selectedWaterType = name;
                                 });
                               },
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 180),
                                 padding: const EdgeInsets.symmetric(
@@ -3161,7 +3161,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   color: isSelected
                                       ? AppTheme.primaryColor.withValues(alpha: 0.08)
                                       : const Color(0xFFF8FAFC),
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(AppRadius.lg),
                                   border: Border.all(
                                     color: isSelected
                                         ? AppTheme.navyColor
@@ -3174,7 +3174,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   children: [
                                     if (waterThumb != null) ...[
                                       ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(AppRadius.md),
                                         child: waterThumb,
                                       ),
                                       const SizedBox(width: 12),
@@ -3265,7 +3265,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: const Text(
                         'Max: 150 per item',
@@ -3413,7 +3413,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF64748B),
+                                color: Color(0xFF475569),
                               ),
                             ),
                           ],
@@ -3527,7 +3527,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                                 const Text(
                                                   'Out of stock',
                                                   style: TextStyle(
-                                                    fontSize: 9.5,
+                                                    fontSize: 11,
                                                     fontWeight: FontWeight.bold,
                                                     color: Colors.red,
                                                   ),
@@ -3552,7 +3552,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       'Max: 150 units',
                                       style: TextStyle(
                                         fontSize: 10,
-                                        color: Color(0xFF64748B),
+                                        color: Color(0xFF475569),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -3583,13 +3583,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                                         });
                                                       }
                                                     : null,
-                                                borderRadius: BorderRadius.circular(6),
+                                                borderRadius: BorderRadius.circular(AppRadius.sm),
                                                 child: Container(
                                                   width: 26,
                                                   height: 26,
                                                   decoration: BoxDecoration(
                                                     color: qty > 0 ? const Color(0xFFE2E8F0) : const Color(0xFFF1F5F9),
-                                                    borderRadius: BorderRadius.circular(6),
+                                                    borderRadius: BorderRadius.circular(AppRadius.sm),
                                                   ),
                                                   child: Icon(
                                                     Icons.remove_rounded,
@@ -3640,13 +3640,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                                         });
                                                       }
                                                     : null,
-                                                borderRadius: BorderRadius.circular(6),
+                                                borderRadius: BorderRadius.circular(AppRadius.sm),
                                                 child: Container(
                                                   width: 26,
                                                   height: 26,
                                                   decoration: BoxDecoration(
                                                     color: qty < maxAddon ? AppTheme.navyColor : Colors.grey.shade300,
-                                                  borderRadius: BorderRadius.circular(6),
+                                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                                 ),
                                                 child: Icon(
                                                   Icons.add_rounded,
@@ -3692,7 +3692,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -3934,7 +3934,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   'Tap map to set your house once — permanent & no typing needed!',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: Color(0xFF64748B),
+                                    color: Color(0xFF475569),
                                   ),
                                 ),
                               ],
@@ -3978,7 +3978,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: AppTheme.secondaryColor.withValues(alpha: 0.4),
                       ),
@@ -4306,7 +4306,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppTheme.primaryColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: const Icon(Icons.edit_note_rounded, color: AppTheme.primaryColor, size: 22),
             ),
@@ -4322,7 +4322,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   ),
                   Text(
                     itemName,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -4395,7 +4395,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: _isBorrowingContainers
               ? const Color(0xFF0284C7)
@@ -4444,7 +4444,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       'Select whether you will provide your own jugs or borrow from the station.',
                       style: TextStyle(
                         fontSize: 11,
-                        color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                        color: isDark ? Colors.white70 : const Color(0xFF475569),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -4464,14 +4464,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       _isBorrowingContainers = false;
                     });
                   },
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
                     decoration: BoxDecoration(
                       color: !_isBorrowingContainers
                           ? const Color(0xFF10B981).withValues(alpha: 0.12)
                           : (isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: !_isBorrowingContainers
                             ? const Color(0xFF10B981)
@@ -4530,14 +4530,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       _borrowedRoundQty = _roundQuantity;
                     });
                   },
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
                     decoration: BoxDecoration(
                       color: _isBorrowingContainers
                           ? const Color(0xFF0284C7).withValues(alpha: 0.12)
                           : (isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: _isBorrowingContainers
                             ? const Color(0xFF0284C7)
@@ -4632,7 +4632,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                                 border: Border.all(color: const Color(0xFFCBD5E1)),
                               ),
                               child: Text(
@@ -4645,7 +4645,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                                 border: Border.all(color: const Color(0xFFCBD5E1)),
                               ),
                               child: Text(
@@ -4722,7 +4722,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     isSelected ? '$quantity' : '0',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -4747,7 +4747,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             subtitle,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 9.5,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: Color(0xFF475569),
             ),
@@ -4772,7 +4772,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               children: [
                 InkWell(
                   onTap: quantity > 0 ? onDecrement : null,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Padding(
                     padding: const EdgeInsets.all(2.0),
                     child: Icon(
@@ -4800,7 +4800,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
-                          color: isSelected ? AppTheme.navyColor : const Color(0xFF64748B),
+                          color: isSelected ? AppTheme.navyColor : const Color(0xFF475569),
                           decoration: TextDecoration.underline,
                           decorationStyle: TextDecorationStyle.dotted,
                         ),
@@ -4810,7 +4810,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ),
                 InkWell(
                   onTap: quantity < maxLimit ? onIncrement : null,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Padding(
                     padding: const EdgeInsets.all(2.0),
                     child: Icon(
@@ -4860,7 +4860,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Text(
               '$count',
@@ -4946,7 +4946,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ),
                             decoration: BoxDecoration(
                               color: order.orderStatus.color.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               order.orderStatus.displayName,
@@ -5016,7 +5016,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   'Placed: ${order.createdAt.toString().split(' ')[0]}',
                   style: const TextStyle(
                     fontSize: 11.5,
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF475569),
                   ),
                 ),
               ],
@@ -5037,13 +5037,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       initialOrderId: order.id,
                     );
                   },
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppTheme.navyColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -5070,7 +5070,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       order.txnId.startsWith('inv:'))
                     InkWell(
                       onTap: () => _verifyPendingGcash(order),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -5078,7 +5078,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(color: const Color(0xFF6EE7B7)),
                         ),
                         child: const Row(
@@ -5101,7 +5101,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     ),
                   InkWell(
                     onTap: () => _showGcashPaymentDialog(order, isDark),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -5111,7 +5111,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         gradient: const LinearGradient(
                           colors: [Color(0xFF007DFE), Color(0xFF0056B3)],
                         ),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -5135,7 +5135,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 if (canCancel) ...[
                   InkWell(
                     onTap: () => _showCancelOrderDialog(order),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -5143,7 +5143,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(color: const Color(0xFFFCA5A5)),
                       ),
                       child: const Row(
@@ -5168,7 +5168,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 if (isCancelled && order.paymentStatus == 'Paid') ...[
                   InkWell(
                     onTap: () => _showRequestRefundDialog(order),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -5176,7 +5176,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFFBEB),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(color: const Color(0xFFFCD34D)),
                       ),
                       child: const Row(
@@ -5213,7 +5213,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           : (order.paymentStatus == 'Refund Declined'
                               ? const Color(0xFFFEF2F2)
                               : const Color(0xFFFFFBEB)),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                       border: Border.all(
                         color: order.paymentStatus == 'Refunded'
                             ? const Color(0xFF6EE7B7)
@@ -5253,7 +5253,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         return InkWell(
                           onTap: () =>
                               ReportDeliveryIssueModal.show(context, order),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -5261,7 +5261,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                               border:
                                   Border.all(color: const Color(0xFFFCA5A5)),
                             ),
@@ -5419,7 +5419,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ),
                           );
                         },
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -5427,7 +5427,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           ),
                           decoration: BoxDecoration(
                             color: bgClr,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                             border: Border.all(color: borderClr),
                           ),
                           child: Row(
@@ -5795,7 +5795,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: const Color(0xFFCBD5E1),
           width: 1.2,
@@ -5863,7 +5863,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 const SizedBox(height: 4),
                 InkWell(
                   onTap: () => _showGcashPaymentDialog(tx, isDark),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -5876,7 +5876,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           Color(0xFF0056B3),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -5890,7 +5890,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         Text(
                           '⚡ Pay GCash',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
@@ -6095,7 +6095,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   size: 16,
                                   color: _supportSubTab == 0
                                       ? AppTheme.primaryColor
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -6105,7 +6105,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     fontWeight: FontWeight.bold,
                                     color: _supportSubTab == 0
                                         ? AppTheme.primaryColor
-                                        : const Color(0xFF64748B),
+                                        : const Color(0xFF475569),
                                   ),
                                 ),
                               ],
@@ -6149,7 +6149,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   size: 16,
                                   color: _supportSubTab == 1
                                       ? AppTheme.primaryColor
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -6159,7 +6159,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     fontWeight: FontWeight.bold,
                                     color: _supportSubTab == 1
                                         ? AppTheme.primaryColor
-                                        : const Color(0xFF64748B),
+                                        : const Color(0xFF475569),
                                   ),
                                 ),
                               ],
@@ -6210,7 +6210,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         'Tap to browse 4 inquiry topics for instant answers',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                       ),
                       children: [
@@ -6428,15 +6428,15 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         fillColor: const Color(0xFFF8FAFC),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
                         ),
                       ),
@@ -6445,7 +6445,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   const SizedBox(width: 8),
                   InkWell(
                     onTap: () => _sendSupportMessage(_chatInputController.text),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Container(
                       padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
@@ -6454,7 +6454,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         boxShadow: [
                           BoxShadow(
                             color: AppTheme.navyColor.withValues(alpha: 0.25),
@@ -6559,7 +6559,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                             height: 1.4,
                           ),
                         ),
@@ -6593,7 +6593,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         color: isMe
                             ? AppTheme.navyColor
                             : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(
                           color: isMe
                               ? AppTheme.navyColor
@@ -6668,17 +6668,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       borderSide:
                           const BorderSide(color: Color(0xFFCBD5E1)),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       borderSide:
                           const BorderSide(color: Color(0xFFE2E8F0)),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       borderSide: const BorderSide(
                           color: AppTheme.navyColor, width: 1.5),
                     ),
@@ -6689,12 +6689,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               InkWell(
                 onTap: () =>
                     _sendAdminChatMessage(_adminChatInputController.text),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
                     color: AppTheme.navyColor,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     boxShadow: [
                       BoxShadow(
                         color: AppTheme.navyColor.withValues(alpha: 0.25),
@@ -6746,13 +6746,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           children: questions.map((q) {
             return InkWell(
               onTap: () => _sendSupportMessage(q),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 3),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0F9FF),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(color: const Color(0xFFBAE6FD)),
                 ),
                 child: Row(
@@ -7001,7 +7001,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               'Your permanent pinned location is used automatically across all orders without having to re-enter your address.',
               style: TextStyle(
                 fontSize: 12,
-                color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                color: isDark ? Colors.white70 : const Color(0xFF475569),
               ),
             ),
             const SizedBox(height: 12),
@@ -7066,7 +7066,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               fontSize: 12,
                               color: _pinnedLocation != null
                                   ? const Color(0xFF166534)
-                                  : const Color(0xFF64748B),
+                                  : const Color(0xFF475569),
                             ),
                           ),
                         ],
@@ -7188,7 +7188,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: const Icon(
                           Icons.lock_reset_rounded,
@@ -7344,7 +7344,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: activeDelivery.orderStatus.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   activeDelivery.orderStatus.displayName,
@@ -7424,7 +7424,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
                         color: isCurrent
                             ? const Color(0xFF1D63B8)
-                            : (isDone ? const Color(0xFF10B981) : const Color(0xFF64748B)),
+                            : (isDone ? const Color(0xFF10B981) : const Color(0xFF475569)),
                       ),
                     ),
                   ],
@@ -7528,7 +7528,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
         margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 2.0),
         decoration: BoxDecoration(
           color: backgroundColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: (!active && _isHovered)
               ? Border.all(
                   color: AppTheme.primaryColor.withValues(alpha: 0.25),
@@ -7541,7 +7541,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
           hoverColor: Colors.transparent,
           dense: true,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           leading: Icon(widget.icon, size: 20, color: contentColor),
           title: Text(

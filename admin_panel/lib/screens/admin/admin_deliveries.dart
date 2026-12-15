@@ -81,10 +81,10 @@ extension _AdminDeliveries on _AdminDashboardState {
                 water.contains(query);
           }).toList();
 
-    final cardBgColor = isDark ? AppTheme.darkSurface : Colors.white;
-    final titleTextColor = isDark ? Colors.white70 : const Color(0xFF64748B);
-    final valueTextColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final borderColor = isDark ? Colors.white10 : const Color(0xFFE2E8F0);
+    final cardBgColor = Colors.white;
+    final titleTextColor = AppTheme.mutedText;
+    final valueTextColor = AppTheme.bodyText;
+    final borderColor = AppTheme.borderSubtle;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -106,7 +106,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                      color: AppTheme.bodyText,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -150,7 +150,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                         vertical: 10,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 1,
                     ),
@@ -386,7 +386,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                           Icon(
                             Icons.local_shipping_outlined,
                             size: 48,
-                            color: const Color(0xFF64748B),
+                            color: const Color(0xFF475569),
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -500,7 +500,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                                                 alpha: 0.15,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(6),
+                                                  BorderRadius.circular(8),
                                             ),
                                             child: Text(
                                               o.orderStatus.displayName,
@@ -771,7 +771,7 @@ extension _AdminDeliveries on _AdminDashboardState {
       padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor),
       ),
       child: Row(
@@ -780,7 +780,7 @@ extension _AdminDeliveries on _AdminDashboardState {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 22),
           ),
@@ -862,7 +862,7 @@ extension _AdminDeliveries on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               title: const Text('Dispatch Order Delivery'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -873,7 +873,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                   DropdownButtonFormField<UserModel>(
                     isExpanded: true,
                     initialValue: selectedDriver,
-                    dropdownColor: isDark ? AppTheme.darkSurface : Colors.white,
+                    dropdownColor: Colors.white,
                     decoration: const InputDecoration(
                       labelText: 'Select Available Rider',
                       prefixIcon: Icon(Icons.delivery_dining_rounded),

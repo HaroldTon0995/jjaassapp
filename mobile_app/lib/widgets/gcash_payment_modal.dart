@@ -369,7 +369,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
                   height: 36,
                   decoration: BoxDecoration(
                     color: gcashBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: const Center(
                     child: Icon(
@@ -421,7 +421,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
             color: containerBg,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: borderColor),
           ),
           child: Row(
@@ -595,7 +595,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: containerBg,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: borderColor),
           ),
           child: Row(
@@ -633,7 +633,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
               foregroundColor: textColor,
               side: BorderSide(color: borderColor),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
             ),
             child: _isChecking
@@ -725,7 +725,7 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: containerBg,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: borderColor),
           ),
           child: Column(

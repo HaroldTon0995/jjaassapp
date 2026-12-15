@@ -619,7 +619,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: AppTheme.navyColor.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: const Text(
                         'HQ • 7R96+J8H',
@@ -628,7 +628,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 8.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -688,7 +688,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Color(0xFF0F172A),
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -788,7 +788,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.95),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                     boxShadow: [
                       BoxShadow(
@@ -829,9 +829,9 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                 child: Material(
                   color: Colors.white,
                   elevation: 2,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: widget.onHelpTap ??
                         () {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -847,7 +847,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(color: const Color(0xFF94A3B8)),
                       ),
                       child: const Text(
@@ -939,7 +939,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: isCompactHeight ? 10.5 : 11.5,
-                                      color: const Color(0xFF64748B),
+                                      color: const Color(0xFF475569),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -1058,7 +1058,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                       const Icon(
                                         Icons.chevron_right_rounded,
                                         size: 18,
-                                        color: Color(0xFF64748B),
+                                        color: Color(0xFF475569),
                                       ),
                                     ],
                                   ),

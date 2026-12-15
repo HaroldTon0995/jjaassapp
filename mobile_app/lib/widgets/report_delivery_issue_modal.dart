@@ -305,7 +305,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             child: Row(
@@ -325,7 +325,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
                   child: Text(
@@ -352,7 +352,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                   'out of $maxGallons delivered',
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF475569),
                   ),
                 ),
               ],
@@ -396,7 +396,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: const Color(0xFFCBD5E1)),
               ),
               child: Column(
@@ -681,7 +681,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                           'Order ${widget.order.id}',
                           style: const TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ],
@@ -731,7 +731,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                         'Order ${widget.order.id}',
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                       ),
                     ],

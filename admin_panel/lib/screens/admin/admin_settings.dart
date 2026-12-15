@@ -14,7 +14,7 @@ extension _AdminSettings on _AdminDashboardState {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -69,7 +69,7 @@ extension _AdminSettings on _AdminDashboardState {
                         'Upload or replace the official certificate for ${permit.category}. Select an image file directly from your laptop.',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -142,7 +142,7 @@ extension _AdminSettings on _AdminDashboardState {
                                       'Click to choose another image',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF64748B),
+                                        color: Color(0xFF475569),
                                       ),
                                     ),
                                   ],
@@ -217,7 +217,7 @@ extension _AdminSettings on _AdminDashboardState {
                                             'Supports PNG, JPG, JPEG, and WebP (up to 5MB)',
                                             style: TextStyle(
                                               fontSize: 11,
-                                              color: Color(0xFF64748B),
+                                              color: Color(0xFF475569),
                                             ),
                                           ),
                                         ],
@@ -366,7 +366,7 @@ extension _AdminSettings on _AdminDashboardState {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -413,7 +413,7 @@ extension _AdminSettings on _AdminDashboardState {
                         color: isDark
                             ? const Color(0xFF0F172A)
                             : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: Colors.green.withValues(alpha: 0.3),
                         ),
@@ -446,7 +446,7 @@ extension _AdminSettings on _AdminDashboardState {
                       color: isDark
                           ? const Color(0xFF0F172A)
                           : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isDark
                             ? Colors.white12
@@ -513,7 +513,7 @@ extension _AdminSettings on _AdminDashboardState {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -547,7 +547,7 @@ extension _AdminSettings on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: AppTheme.bodyText,
                 ),
               ),
               const SizedBox(height: 12),
@@ -558,9 +558,9 @@ extension _AdminSettings on _AdminDashboardState {
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.05)
                       : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                    color: AppTheme.borderSubtle,
                   ),
                 ),
                 child: Column(
@@ -653,10 +653,10 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurface : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                color: AppTheme.borderSubtle,
               ),
             ),
             child: Column(
@@ -912,10 +912,10 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurface : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                color: AppTheme.borderSubtle,
               ),
             ),
             child: Column(
@@ -944,7 +944,7 @@ extension _AdminSettings on _AdminDashboardState {
                             'All deliveries, driver routes, and order distances start from ${AppConstants.stationPlusCode}',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                              color: AppTheme.mutedText,
                             ),
                           ),
                         ],
@@ -1132,10 +1132,10 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurface : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                color: AppTheme.borderSubtle,
               ),
             ),
             child: LayoutBuilder(
@@ -1148,7 +1148,7 @@ extension _AdminSettings on _AdminDashboardState {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
                         Icons.lock_reset_rounded,
@@ -1173,7 +1173,7 @@ extension _AdminSettings on _AdminDashboardState {
                             'Update your administrator password. Once changed, the next password update is available after 30 days.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: Color(0xFF475569),
                             ),
                           ),
                         ],
@@ -1231,16 +1231,16 @@ extension _AdminSettings on _AdminDashboardState {
           const SizedBox(height: 6),
           const Text(
             'Mandatory government permits, sanitary inspection clearances, and PNSDW water testing certificates.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
           ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurface : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                color: AppTheme.borderSubtle,
               ),
             ),
             child: Column(
@@ -1351,7 +1351,7 @@ extension _AdminSettings on _AdminDashboardState {
                                       'Category: ${permit.category}',
                                       style: const TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF64748B),
+                                        color: Color(0xFF475569),
                                       ),
                                     ),
                                     if (isUploaded) ...[
@@ -1381,7 +1381,7 @@ extension _AdminSettings on _AdminDashboardState {
                                     color:
                                         (isUploaded ? Colors.green : Colors.red)
                                             .withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     permit.status,
@@ -1493,10 +1493,10 @@ extension _AdminSettings on _AdminDashboardState {
       width: double.infinity,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+          color: AppTheme.borderSubtle,
         ),
       ),
       child: SingleChildScrollView(
@@ -1513,7 +1513,7 @@ extension _AdminSettings on _AdminDashboardState {
                     setState(() => _selectedSettingsPage = index);
                   }
                 },
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(
@@ -1526,7 +1526,7 @@ extension _AdminSettings on _AdminDashboardState {
                         : (isDark
                             ? Colors.white.withValues(alpha: 0.04)
                             : const Color(0xFFF8FAFC)),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

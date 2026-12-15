@@ -63,7 +63,7 @@ extension _AdminClaims on _AdminDashboardState {
                     i.issueType.toLowerCase().contains(query);
               }).toList();
 
-        final cardBgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+        final cardBgColor = Colors.white;
         final borderColor = isDark
             ? const Color(0xFF334155)
             : const Color(0xFFE2E8F0);
@@ -113,7 +113,7 @@ extension _AdminClaims on _AdminDashboardState {
                     color: pendingCount > 0
                         ? const Color(0xFFFEF2F2)
                         : const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: pendingCount > 0
                           ? const Color(0xFFFCA5A5)
@@ -162,7 +162,7 @@ extension _AdminClaims on _AdminDashboardState {
                       color: isDark
                           ? const Color(0xFF1E293B)
                           : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: borderColor),
                     ),
                     child: TextField(
@@ -254,7 +254,7 @@ extension _AdminClaims on _AdminDashboardState {
                           : (filter == 'Approved'
                                 ? const Color(0xFF10B981)
                                 : (filter == 'Done & History'
-                                      ? const Color(0xFF64748B)
+                                      ? const Color(0xFF475569)
                                       : AppTheme.primaryColor)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -296,7 +296,7 @@ extension _AdminClaims on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                        color: AppTheme.bodyText,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -351,7 +351,7 @@ extension _AdminClaims on _AdminDashboardState {
     final isPending = claim.isPending && !isDone;
 
     final Color statusColor = isDone
-        ? const Color(0xFF64748B)
+        ? const Color(0xFF475569)
         : (isApproved
               ? const Color(0xFF059669)
               : (isDeclined
@@ -379,7 +379,7 @@ extension _AdminClaims on _AdminDashboardState {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: cardBgColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isPending ? const Color(0xFFFCD34D) : borderColor,
           width: isPending ? 1.5 : 1.0,
@@ -402,7 +402,7 @@ extension _AdminClaims on _AdminDashboardState {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Claim #${claim.id}',
@@ -420,7 +420,7 @@ extension _AdminClaims on _AdminDashboardState {
                   color: isDark
                       ? const Color(0xFF334155)
                       : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Order #${claim.orderId}',
@@ -586,7 +586,7 @@ extension _AdminClaims on _AdminDashboardState {
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF2F2),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xFFFCA5A5)),
                           ),
                           child: Row(
@@ -616,7 +616,7 @@ extension _AdminClaims on _AdminDashboardState {
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xFF93C5FD)),
                           ),
                           child: Row(
@@ -884,7 +884,7 @@ extension _AdminClaims on _AdminDashboardState {
                     size: 14,
                     color: isDark
                         ? Colors.grey.shade400
-                        : const Color(0xFF64748B),
+                        : const Color(0xFF475569),
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -893,7 +893,7 @@ extension _AdminClaims on _AdminDashboardState {
                       fontSize: 11,
                       color: isDark
                           ? Colors.grey.shade400
-                          : const Color(0xFF64748B),
+                          : const Color(0xFF475569),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -918,13 +918,13 @@ extension _AdminClaims on _AdminDashboardState {
 
     return InkWell(
       onTap: () => _showInspectEvidenceDialog(context, issue),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         width: 100,
         height: 100,
         decoration: BoxDecoration(
           color: const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFCBD5E1)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -1015,7 +1015,7 @@ extension _AdminClaims on _AdminDashboardState {
               'Evidence Attached',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF0369A1),
               ),
@@ -1103,7 +1103,7 @@ extension _AdminClaims on _AdminDashboardState {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: Column(
@@ -1126,7 +1126,7 @@ extension _AdminClaims on _AdminDashboardState {
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF2F2),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '⚠️ ${issue.affectedGallons} Gallon(s) Affected',

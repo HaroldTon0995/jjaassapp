@@ -152,7 +152,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                         'After updating your password, you will need to wait 30 days before changing it again.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                       ),
                       const SizedBox(height: 14),

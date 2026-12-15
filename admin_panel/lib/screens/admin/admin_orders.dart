@@ -50,10 +50,9 @@ extension _AdminOrders on _AdminDashboardState {
               children: [
                 Text(
                   'Orders Management Log',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
                   ),
                 ),
                 Row(
@@ -135,7 +134,7 @@ extension _AdminOrders on _AdminDashboardState {
                             'Search orders by ID (#COL, #ORD), customer name, address...',
                         hintStyle: const TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                         prefixIcon: const Icon(
                           Icons.search_rounded,
@@ -254,7 +253,7 @@ extension _AdminOrders on _AdminDashboardState {
                                   ),
                                   decoration: BoxDecoration(
                                     color: AppTheme.primaryColor,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     '${entry.value.length} Order${entry.value.length > 1 ? "s" : ""}',
@@ -303,7 +302,7 @@ extension _AdminOrders on _AdminDashboardState {
                                               color: order.orderStatus.color
                                                   .withValues(alpha: 0.08),
                                               borderRadius:
-                                                  BorderRadius.circular(6),
+                                                  BorderRadius.circular(8),
                                               border: Border.all(
                                                 color: order.orderStatus.color
                                                     .withValues(alpha: 0.2),
@@ -409,7 +408,7 @@ extension _AdminOrders on _AdminDashboardState {
                                                     Text(
                                                       'Scan QR',
                                                       style: TextStyle(
-                                                        fontSize: 9,
+                                                        fontSize: 11,
                                                         fontWeight:
                                                             FontWeight.bold,
                                                         color: Colors.blue,
@@ -755,7 +754,7 @@ extension _AdminOrders on _AdminDashboardState {
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFEF4444),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               '$pendingCount New',

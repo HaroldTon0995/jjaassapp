@@ -181,7 +181,7 @@ extension _AdminUsers on _AdminDashboardState {
                         Icon(
                           Icons.search_off_rounded,
                           size: 48,
-                          color: const Color(0xFF64748B),
+                          color: const Color(0xFF475569),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -251,7 +251,7 @@ extension _AdminUsers on _AdminDashboardState {
                         margin: const EdgeInsets.only(bottom: 8),
                         elevation: 0.5,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
                             color: isExpanded
                                 ? roleColor.withValues(alpha: 0.45)
@@ -292,7 +292,7 @@ extension _AdminUsers on _AdminDashboardState {
                                         size: 11,
                                         color: isDark
                                             ? Colors.white60
-                                            : const Color(0xFF64748B),
+                                            : const Color(0xFF475569),
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -302,7 +302,7 @@ extension _AdminUsers on _AdminDashboardState {
                                           fontWeight: FontWeight.w600,
                                           color: isDark
                                               ? Colors.white60
-                                              : const Color(0xFF64748B),
+                                              : const Color(0xFF475569),
                                         ),
                                       ),
                                     ],
@@ -326,7 +326,7 @@ extension _AdminUsers on _AdminDashboardState {
                                         size: 18,
                                         color: isDark
                                             ? Colors.white60
-                                            : const Color(0xFF64748B),
+                                            : const Color(0xFF475569),
                                       ),
                                     ],
                                   ),
@@ -622,7 +622,7 @@ extension _AdminUsers on _AdminDashboardState {
           Icon(
             icon,
             size: 15,
-            color: isDark ? Colors.white54 : const Color(0xFF64748B),
+            color: isDark ? Colors.white54 : const Color(0xFF475569),
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -634,7 +634,7 @@ extension _AdminUsers on _AdminDashboardState {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                    color: isDark ? Colors.white54 : const Color(0xFF475569),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -643,7 +643,7 @@ extension _AdminUsers on _AdminDashboardState {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    color: AppTheme.bodyText,
                   ),
                 ),
               ],
@@ -703,7 +703,7 @@ extension _AdminUsers on _AdminDashboardState {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
                 color: isSelected ? color : Colors.grey.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '$count',
@@ -738,7 +738,7 @@ extension _AdminUsers on _AdminDashboardState {
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected
                     ? AppTheme.primaryColor
-                    : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                    : (AppTheme.bodyText),
               ),
             ),
           ),
@@ -778,7 +778,7 @@ extension _AdminUsers on _AdminDashboardState {
                       horizontal: 16,
                     ),
                     filled: true,
-                    fillColor: isDark ? AppTheme.darkSurface : Colors.white,
+                    fillColor: Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(
@@ -803,11 +803,11 @@ extension _AdminUsers on _AdminDashboardState {
                 tooltip: 'Filter by Role',
                 position: PopupMenuPosition.under,
                 offset: const Offset(0, 6),
-                color: isDark ? AppTheme.darkSurface : Colors.white,
+                color: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
-                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                    color: AppTheme.borderSubtle,
                   ),
                 ),
                 onSelected: (String val) {
@@ -828,10 +828,10 @@ extension _AdminUsers on _AdminDashboardState {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? AppTheme.darkSurface : Colors.white,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                      color: AppTheme.borderSubtle,
                     ),
                   ),
                   child: Row(
@@ -928,7 +928,7 @@ extension _AdminUsers on _AdminDashboardState {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: isDark ? AppTheme.darkSurface : Colors.white,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isExpanded
@@ -971,7 +971,7 @@ extension _AdminUsers on _AdminDashboardState {
                                         size: 11,
                                         color: isDark
                                             ? Colors.white60
-                                            : const Color(0xFF64748B),
+                                            : const Color(0xFF475569),
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -981,7 +981,7 @@ extension _AdminUsers on _AdminDashboardState {
                                           fontWeight: FontWeight.w600,
                                           color: isDark
                                               ? Colors.white60
-                                              : const Color(0xFF64748B),
+                                              : const Color(0xFF475569),
                                         ),
                                       ),
                                     ],
@@ -1006,7 +1006,7 @@ extension _AdminUsers on _AdminDashboardState {
                                         size: 18,
                                         color: isDark
                                             ? Colors.white60
-                                            : const Color(0xFF64748B),
+                                            : const Color(0xFF475569),
                                       ),
                                     ],
                                   ),
@@ -1034,7 +1034,7 @@ extension _AdminUsers on _AdminDashboardState {
                                   color: _getRoleColor(
                                     user.role,
                                   ).withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: _getRoleColor(
                                       user.role,
@@ -1062,7 +1062,7 @@ extension _AdminUsers on _AdminDashboardState {
                                       color: isDark
                                           ? Colors.white.withValues(alpha: 0.05)
                                           : Colors.grey.shade100,
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Icon(
                                       Icons.lock_rounded,

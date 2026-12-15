@@ -308,7 +308,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                               : 'Step 2 of 2: Verify & update',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -329,7 +329,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.red.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
                   ),
                   child: Row(
@@ -375,7 +375,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                     hintText: 'e.g. admin@jjaass.com',
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -387,7 +387,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   child: _isLoading
@@ -440,7 +440,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                     counterText: '',
                     prefixIcon: const Icon(Icons.pin_rounded),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -463,7 +463,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                       },
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -486,7 +486,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                       },
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -506,7 +506,7 @@ class _ForgotPasswordModalState extends State<ForgotPasswordModal> {
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                         ),
                         child: _isLoading

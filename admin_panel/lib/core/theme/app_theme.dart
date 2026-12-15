@@ -16,6 +16,17 @@ class AppTheme {
   static const Color bodyText = Color(0xFF1E293B); // Slate 800
   static const Color mutedText = Color(0xFF475569); // Slate 600 (readable muted text)
   static const Color borderColor = Color(0xFFCBD5E1); // Clear Slate 300 border
+  static const Color borderSubtle = Color(0xFFE2E8F0); // Soft Slate 200 divider/border
+
+  // Semantic Status Colors
+  static const Color success = Color(0xFF059669);
+  static const Color successLight = Color(0xFFECFDF5);
+  static const Color warning = Color(0xFFD97706);
+  static const Color warningLight = Color(0xFFFFFBEB);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerLight = Color(0xFFFEF2F2);
+  static const Color info = primaryColor;
+  static const Color infoLight = Color(0xFFEFF6FF);
 
   // Dark theme fallbacks mapped to high-contrast light/navy palette to prevent white-on-white issues
   static const Color darkBg = Color(0xFFF1F5F9);
@@ -118,18 +129,38 @@ class AppTheme {
           fontSize: 14,
         ),
         hintStyle: const TextStyle(
-          color: Color(0xFF64748B),
+          color: mutedText,
           fontSize: 14,
         ),
         prefixIconColor: primaryColor,
         suffixIconColor: mutedText,
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFFE2E8F0),
+        color: borderSubtle,
         thickness: 1,
       ),
     );
   }
 
   static ThemeData get darkTheme => lightTheme;
+}
+
+class AppRadius {
+  static const double sm = 8.0;
+  static const double md = 12.0;
+  static const double lg = 16.0;
+  static const double pill = 999.0;
+
+  static BorderRadius get smBorder => BorderRadius.circular(sm);
+  static BorderRadius get mdBorder => BorderRadius.circular(md);
+  static BorderRadius get lgBorder => BorderRadius.circular(lg);
+  static BorderRadius get pillBorder => BorderRadius.circular(pill);
+}
+
+class AppSpacing {
+  static const double xs = 4.0;
+  static const double sm = 8.0;
+  static const double md = 16.0;
+  static const double lg = 20.0;
+  static const double xl = 24.0;
 }

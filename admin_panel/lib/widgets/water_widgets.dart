@@ -463,7 +463,7 @@ class _SalesOverviewPainter extends CustomPainter {
 
         final textStyleDay = TextStyle(
           color: isDark ? Colors.white60 : Colors.grey.shade600,
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
         );
         final textStyleVal = TextStyle(
@@ -1075,7 +1075,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       color: isDark
                           ? const Color(0xFF0F172A).withValues(alpha: 0.90)
                           : Colors.white.withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(
                         color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
                       ),
@@ -1112,7 +1112,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Text(
                             '${activeDispatches.length} Active Dispatches',
@@ -1135,14 +1135,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                   child: Material(
                     color: isDark ? const Color(0xFF1E293B) : Colors.white,
                     elevation: 2,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       onTap: widget.onHelpTap,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           border: Border.all(
                             color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
                           ),
@@ -1241,7 +1241,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
                                             color: AppTheme.primaryColor.withValues(alpha: 0.14),
-                                            borderRadius: BorderRadius.circular(6),
+                                            borderRadius: BorderRadius.circular(AppRadius.sm),
                                           ),
                                           child: Text(
                                             trackedOrder.id,
@@ -1273,7 +1273,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 11.5,
-                                        color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                                        color: isDark ? Colors.white70 : const Color(0xFF475569),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -1398,7 +1398,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                         Icon(
                                           Icons.chevron_right_rounded,
                                           size: 18,
-                                          color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                                          color: isDark ? Colors.white54 : const Color(0xFF475569),
                                         ),
                                       ],
                                     ),

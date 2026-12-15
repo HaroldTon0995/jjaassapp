@@ -403,7 +403,7 @@ extension _AdminReports on _AdminDashboardState {
                             color: isSel
                                 ? Colors.white
                                 : (isDark
-                                      ? const Color(0xFF64748B)
+                                      ? const Color(0xFF475569)
                                       : Colors.grey.shade700),
                             fontWeight: isSel
                                 ? FontWeight.bold
@@ -463,12 +463,12 @@ extension _AdminReports on _AdminDashboardState {
 
           // Visual Chart Cards
           Card(
-            color: isDark ? AppTheme.darkSurface : Colors.white,
+            color: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(
-                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                color: AppTheme.borderSubtle,
               ),
             ),
             child: Padding(
@@ -533,12 +533,12 @@ extension _AdminReports on _AdminDashboardState {
 
           // Transactions Breakdown List
           Card(
-            color: isDark ? AppTheme.darkSurface : Colors.white,
+            color: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(
-                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                color: AppTheme.borderSubtle,
               ),
             ),
             child: Padding(
@@ -804,10 +804,10 @@ extension _AdminReports on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+          color: AppTheme.borderSubtle,
           width: 1.0,
         ),
       ),
@@ -823,7 +823,7 @@ extension _AdminReports on _AdminDashboardState {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF475569),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                   ),

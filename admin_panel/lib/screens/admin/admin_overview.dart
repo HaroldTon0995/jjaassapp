@@ -136,7 +136,7 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(18.0),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
@@ -359,7 +359,7 @@ extension _AdminOverview on _AdminDashboardState {
       padding: const EdgeInsets.all(20.0),
       height: 310,
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
@@ -384,7 +384,7 @@ extension _AdminOverview on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: AppTheme.bodyText,
                 ),
               ),
               PopupMenuButton<String>(
@@ -397,9 +397,9 @@ extension _AdminOverview on _AdminDashboardState {
                   });
                 },
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                color: isDark ? AppTheme.darkSurface : Colors.white,
+                color: Colors.white,
                 itemBuilder: (context) => [
                   const PopupMenuItem(
                     value: 'This Week',
@@ -427,7 +427,7 @@ extension _AdminOverview on _AdminDashboardState {
                     color: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                      color: AppTheme.borderSubtle,
                     ),
                   ),
                   child: Row(
@@ -492,7 +492,7 @@ extension _AdminOverview on _AdminDashboardState {
                     fontSize: 11,
                     color: isSelected
                         ? AppTheme.primaryColor
-                        : (isDark ? Colors.white38 : const Color(0xFF64748B)),
+                        : (isDark ? Colors.white38 : const Color(0xFF475569)),
                     fontWeight: isSelected
                         ? FontWeight.bold
                         : FontWeight.normal,
@@ -514,7 +514,7 @@ extension _AdminOverview on _AdminDashboardState {
       padding: const EdgeInsets.all(20.0),
       height: 310,
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
@@ -539,7 +539,7 @@ extension _AdminOverview on _AdminDashboardState {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: AppTheme.bodyText,
                 ),
               ),
               GestureDetector(
@@ -577,7 +577,7 @@ extension _AdminOverview on _AdminDashboardState {
                       color: isDark
                           ? const Color(0xFF0F172A)
                           : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isDark
                             ? const Color(0xFF334155)
@@ -618,7 +618,7 @@ extension _AdminOverview on _AdminDashboardState {
                                 style: TextStyle(
                                   color: isDark
                                       ? const Color(0xFF94A3B8)
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                   fontSize: 10,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -649,7 +649,7 @@ extension _AdminOverview on _AdminDashboardState {
                                 order.orderStatus.displayName,
                                 style: TextStyle(
                                   color: order.orderStatus.color,
-                                  fontSize: 8,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -659,9 +659,9 @@ extension _AdminOverview on _AdminDashboardState {
                               order.createdAt.toString().split(' ')[0],
                               style: TextStyle(
                                 color: isDark
-                                    ? const Color(0xFF64748B)
+                                    ? const Color(0xFF475569)
                                     : const Color(0xFF475569),
-                                fontSize: 9,
+                                fontSize: 11,
                               ),
                             ),
                           ],
@@ -685,10 +685,10 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+          color: AppTheme.borderSubtle,
           width: 1.0,
         ),
       ),
@@ -728,14 +728,14 @@ extension _AdminOverview on _AdminDashboardState {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF475569),
                       ),
                     ),
                     SizedBox(width: 4),
                     Icon(
                       Icons.arrow_forward_rounded,
                       size: 12,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF475569),
                     ),
                   ],
                 ),
@@ -764,7 +764,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -774,7 +774,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -784,7 +784,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -794,7 +794,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -804,7 +804,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -814,7 +814,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -824,7 +824,7 @@ extension _AdminOverview on _AdminDashboardState {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -880,7 +880,7 @@ extension _AdminOverview on _AdminDashboardState {
                                 color: data.orderStatus.color.withValues(
                                   alpha: 0.08,
                                 ),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: data.orderStatus.color.withValues(
                                     alpha: 0.15,
@@ -912,7 +912,7 @@ extension _AdminOverview on _AdminDashboardState {
                               data.createdAt.toString().split(' ')[0],
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: Color(0xFF475569),
                               ),
                             ),
                           ),
@@ -933,10 +933,10 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+          color: AppTheme.borderSubtle,
           width: 1.0,
         ),
       ),
@@ -1029,7 +1029,7 @@ extension _AdminOverview on _AdminDashboardState {
               _buildQuickActionItem(
                 'Settings',
                 Icons.settings_rounded,
-                const Color(0xFF64748B),
+                const Color(0xFF475569),
                 () => setState(() {
                   _selectedTab = 8;
                   _activeSidebarMenu = 8;
@@ -1066,7 +1066,7 @@ extension _AdminOverview on _AdminDashboardState {
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF475569),
               ),
@@ -1081,10 +1081,10 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+          color: AppTheme.borderSubtle,
           width: 1.0,
         ),
       ),
@@ -1184,7 +1184,7 @@ extension _AdminOverview on _AdminDashboardState {
                     decoration: const InputDecoration(
                       isDense: true,
                       hintText: 'Type your message...',
-                      hintStyle: TextStyle(color: Color(0xFF64748B)),
+                      hintStyle: TextStyle(color: Color(0xFF475569)),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -1323,7 +1323,7 @@ extension _AdminOverview on _AdminDashboardState {
             final isMobile = screenWidth < 480;
 
             return AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+              backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1353,7 +1353,7 @@ extension _AdminOverview on _AdminDashboardState {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                        color: AppTheme.bodyText,
                       ),
                     ),
                   ),
@@ -1412,7 +1412,7 @@ extension _AdminOverview on _AdminDashboardState {
                                   }
                                 });
                               },
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
@@ -1426,7 +1426,7 @@ extension _AdminOverview on _AdminDashboardState {
                                       : (isDark
                                             ? Colors.white10
                                             : const Color(0xFFF8FAFC)),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: isDelivery
                                         ? AppTheme.primaryColor
@@ -1481,7 +1481,7 @@ extension _AdminOverview on _AdminDashboardState {
                                   }
                                 });
                               },
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
@@ -1495,7 +1495,7 @@ extension _AdminOverview on _AdminDashboardState {
                                       : (isDark
                                             ? Colors.white10
                                             : const Color(0xFFF8FAFC)),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: !isDelivery
                                         ? const Color(0xFF10B981)
@@ -1674,7 +1674,7 @@ extension _AdminOverview on _AdminDashboardState {
                                   child: Icon(
                                     Icons.lock_outline_rounded,
                                     size: 18,
-                                    color: Color(0xFF64748B),
+                                    color: Color(0xFF475569),
                                   ),
                                 )
                               : null,
@@ -1707,7 +1707,7 @@ extension _AdminOverview on _AdminDashboardState {
                                   child: Icon(
                                     Icons.lock_outline_rounded,
                                     size: 18,
-                                    color: Color(0xFF64748B),
+                                    color: Color(0xFF475569),
                                   ),
                                 )
                               : null,
@@ -1777,7 +1777,7 @@ extension _AdminOverview on _AdminDashboardState {
                                             child: Icon(
                                               Icons.lock_outline_rounded,
                                               size: 18,
-                                              color: Color(0xFF64748B),
+                                              color: Color(0xFF475569),
                                             ),
                                           )
                                         : null,
@@ -1917,7 +1917,7 @@ extension _AdminOverview on _AdminDashboardState {
                             color: const Color(
                               0xFF10B981,
                             ).withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: const Color(
                                 0xFF10B981,
@@ -1955,7 +1955,7 @@ extension _AdminOverview on _AdminDashboardState {
                               color: isDark
                                   ? const Color(0xFF1E293B)
                                   : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: isBorrowingContainers
                                     ? AppTheme.primaryColor
@@ -2297,7 +2297,7 @@ extension _AdminOverview on _AdminDashboardState {
                               color: AppTheme.primaryColor.withValues(
                                 alpha: 0.06,
                               ),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: AppTheme.primaryColor.withValues(
                                   alpha: 0.2,

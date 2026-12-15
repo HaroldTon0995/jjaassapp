@@ -239,7 +239,7 @@ class ReportService {
       padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
         color: PdfColors.grey100,
-        borderRadius: pw.BorderRadius.circular(6),
+        borderRadius: pw.BorderRadius.circular(8),
         border: pw.Border.all(color: PdfColors.grey300, width: 1),
       ),
       child: pw.Column(

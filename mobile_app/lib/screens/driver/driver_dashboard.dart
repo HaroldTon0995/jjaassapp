@@ -218,7 +218,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Column(
                 children: [
@@ -228,7 +228,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       const Text(
                         'Total Deliveries:',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                           fontSize: 13,
                         ),
                       ),
@@ -248,7 +248,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       const Text(
                         'Total Transaction Value:',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                           fontSize: 13,
                         ),
                       ),
@@ -669,7 +669,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             height: 40,
             decoration: BoxDecoration(
               color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: const Color(0xFFCBD5E1)),
             ),
             child: const TextField(
@@ -682,7 +682,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Search routes, orders...',
-                hintStyle: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                hintStyle: TextStyle(color: Color(0xFF475569), fontSize: 13),
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: AppTheme.primaryColor,
@@ -736,15 +736,15 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           shape: BoxShape.circle,
                         ),
                         constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
+                          minWidth: 18,
+                          minHeight: 18,
                         ),
                         child: Center(
                           child: Text(
                             '$unread',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 8,
+                              fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -1134,7 +1134,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.grey.shade400 : const Color(0xFF64748B),
+              color: isDark ? Colors.grey.shade400 : const Color(0xFF475569),
             ),
           ),
         ],
@@ -1199,7 +1199,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       vertical: 8,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     elevation: 1,
                   ),
@@ -1309,7 +1309,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       color: isDark
                           ? Colors.white.withValues(alpha: 0.02)
                           : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(
                         color: isDark
                             ? Colors.white10
@@ -1374,7 +1374,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                       fontWeight: FontWeight.w500,
                                       color: isDark
                                           ? Colors.white54
-                                          : const Color(0xFF64748B),
+                                          : const Color(0xFF475569),
                                     ),
                                   ),
                                 ],
@@ -1448,7 +1448,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF3C7),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                               border: Border.all(
                                 color: const Color(0xFFF59E0B),
                               ),
@@ -1521,7 +1521,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 color: AppTheme.secondaryColor.withValues(
                                   alpha: 0.08,
                                 ),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               child: Text(
                                 'Items: ${job.itemsSummary} • Dist: ${job.distance}',
@@ -1542,7 +1542,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                   color: const Color(
                                     0xFF10B981,
                                   ).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                   border: Border.all(
                                     color: const Color(
                                       0xFF10B981,
@@ -1579,7 +1579,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.amber.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                   border: Border.all(
                                     color: Colors.amber.withValues(alpha: 0.4),
                                   ),
@@ -1612,7 +1612,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.blue.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                 ),
                                 child: const Text(
                                   '💧 Refill (Customer Owns Jugs)',
@@ -1638,7 +1638,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                   : AppTheme.primaryColor,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                               ),
                               elevation: 0,
                             ),
@@ -1815,13 +1815,13 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFEF4444),
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(AppRadius.md),
                                     ),
                                     child: Text(
                                       '$unread',
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 9.5,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -1940,7 +1940,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
                   child: TextField(
@@ -1963,7 +1963,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       isDense: true,
                       hintText: 'Type your message...',
                       hintStyle: TextStyle(
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF475569),
                         fontSize: 12.5,
                       ),
                       border: InputBorder.none,
@@ -1980,7 +1980,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 height: 40,
                 decoration: BoxDecoration(
                   color: AppTheme.navyColor,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: IconButton(
                   onPressed: () {
@@ -2237,7 +2237,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: isDark ? AppTheme.darkSurface : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(
                       color: isFocused
                           ? AppTheme.primaryColor
@@ -2329,7 +2329,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                           'COLLECTION TASK',
                                           style: TextStyle(
                                             color: Colors.white,
-                                            fontSize: 9,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
@@ -2350,7 +2350,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                           'NAVIGATING',
                                           style: TextStyle(
                                             color: Colors.white,
-                                            fontSize: 9,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
@@ -2391,7 +2391,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                           ? const Color(0xFF10B981)
                                           : AppTheme.secondaryColor)
                                       .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               job.isCollectionJob
@@ -2416,7 +2416,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 color: job.paymentMethod == 'GCash'
                                     ? const Color(0xFFEFF6FF)
                                     : const Color(0xFFFEF3C7),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                                 border: Border.all(
                                   color: job.paymentMethod == 'GCash'
                                       ? const Color(0xFF93C5FD)
@@ -2446,7 +2446,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 color: const Color(
                                   0xFF10B981,
                                 ).withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               child: const Text(
                                 'Collection Service',
@@ -2470,7 +2470,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                             color: const Color(
                               0xFF10B981,
                             ).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                             border: Border.all(
                               color: const Color(
                                 0xFF10B981,
@@ -2507,7 +2507,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.amber.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                             border: Border.all(
                               color: Colors.amber.withValues(alpha: 0.4),
                             ),
@@ -2540,7 +2540,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.blue.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: const Text(
                             '💧 Refill (Customer Owns Jugs)',
@@ -2558,7 +2558,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             '📝 Note: ${job.deliveryNote}',
@@ -2880,7 +2880,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             'Monitor customer container balances and record empty gallons collected on dispatch.',
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.white70 : const Color(0xFF64748B),
+              color: isDark ? Colors.white70 : const Color(0xFF475569),
             ),
           ),
           const SizedBox(height: 20),
@@ -2945,7 +2945,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: cardBgColor,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: borderColor),
             ),
             child: TextField(
@@ -3034,7 +3034,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: cardBgColor,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: borderColor),
               ),
               child: Column(
@@ -3051,7 +3051,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         : 'No borrowed gallons match your search.',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                      color: isDark ? Colors.white70 : const Color(0xFF475569),
                     ),
                   ),
                 ],
@@ -3142,7 +3142,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                         color: Colors.amber.withValues(
                                           alpha: 0.15,
                                         ),
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(AppRadius.sm),
                                         border: Border.all(
                                           color: Colors.amber.withValues(
                                             alpha: 0.4,
@@ -3169,7 +3169,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                       size: 14,
                                       color: isDark
                                           ? Colors.white54
-                                          : const Color(0xFF64748B),
+                                          : const Color(0xFF475569),
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
@@ -3199,7 +3199,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                           size: 13,
                                           color: isDark
                                               ? Colors.white54
-                                              : const Color(0xFF64748B),
+                                              : const Color(0xFF475569),
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
@@ -3209,7 +3209,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                             fontWeight: FontWeight.w500,
                                             color: isDark
                                                 ? Colors.white70
-                                                : const Color(0xFF64748B),
+                                                : const Color(0xFF475569),
                                           ),
                                         ),
                                       ],
@@ -3420,7 +3420,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                               : const Color(0xFFF1F5F9),
                                           foregroundColor: isDark
                                               ? Colors.white54
-                                              : const Color(0xFF64748B),
+                                              : const Color(0xFF475569),
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 12,
                                           ),
@@ -3466,7 +3466,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardBgColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: borderColor),
       ),
       child: Row(
@@ -3821,7 +3821,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Text(
               '$count',
@@ -3946,7 +3946,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                               ),
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               child: Text(
                                 statusLabel,
@@ -3993,7 +3993,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     const Icon(
                       Icons.location_on_outlined,
                       size: 14,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF475569),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -4003,7 +4003,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: Color(0xFF475569),
                         ),
                       ),
                     ),
@@ -4021,7 +4021,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF475569),
                       ),
                     ),
                   ),
@@ -4233,7 +4233,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                   size: 16,
                                   color: _supportSubTab == 0
                                       ? AppTheme.primaryColor
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -4243,7 +4243,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                     fontWeight: FontWeight.bold,
                                     color: _supportSubTab == 0
                                         ? AppTheme.primaryColor
-                                        : const Color(0xFF64748B),
+                                        : const Color(0xFF475569),
                                   ),
                                 ),
                               ],
@@ -4287,7 +4287,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                   size: 16,
                                   color: _supportSubTab == 1
                                       ? const Color(0xFFD97706)
-                                      : const Color(0xFF64748B),
+                                      : const Color(0xFF475569),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -4297,7 +4297,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                     fontWeight: FontWeight.bold,
                                     color: _supportSubTab == 1
                                         ? const Color(0xFFD97706)
-                                        : const Color(0xFF64748B),
+                                        : const Color(0xFF475569),
                                   ),
                                 ),
                                 AnimatedBuilder(
@@ -4331,13 +4331,13 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFEF4444),
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(AppRadius.md),
                                       ),
                                       child: Text(
                                         '$unread',
                                         style: const TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9.5,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -4404,7 +4404,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           'Tap to browse 4 driver topics for instant answers',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                           ),
                         ),
                         children: [
@@ -4634,13 +4634,13 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 vertical: 10,
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 borderSide: const BorderSide(
                                   color: Color(0xFFE2E8F0),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 borderSide: const BorderSide(
                                   color: AppTheme.primaryColor,
                                   width: 1.5,
@@ -4656,7 +4656,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                               : () => _sendSupportMessage(
                                   _supportInputController.text,
                                 ),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           child: Container(
                             padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
@@ -4668,7 +4668,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               boxShadow: [
                                 BoxShadow(
                                   color: AppTheme.navyColor.withValues(
@@ -4816,7 +4816,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF475569),
                             height: 1.4,
                           ),
                         ),
@@ -4924,7 +4924,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                               Text(
                                 '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}',
                                 style: TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 11,
                                   color: isMe
                                       ? Colors.white60
                                       : const Color(0xFF94A3B8),
@@ -4988,11 +4988,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       vertical: 10,
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       borderSide: const BorderSide(
                         color: Color(0xFFD97706),
                         width: 1.5,
@@ -5004,12 +5004,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
               const SizedBox(width: 8),
               InkWell(
                 onTap: () => _sendAdminChatMessage(),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
                     color: const Color(0xFFD97706),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFD97706).withValues(alpha: 0.25),
@@ -5061,7 +5061,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
           children: questions.map((q) {
             return InkWell(
               onTap: () => _sendSupportMessage(q),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 3),
                 padding: const EdgeInsets.symmetric(
@@ -5070,7 +5070,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0F9FF),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(color: const Color(0xFFBAE6FD)),
                 ),
                 child: Row(
@@ -5110,7 +5110,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   InputDecoration _boxedDecoration(String label) {
     OutlineInputBorder border(Color color, [double width = 1.2]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: color, width: width),
         );
     return InputDecoration(
@@ -5378,7 +5378,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: const Icon(
                           Icons.lock_reset_rounded,
@@ -5503,7 +5503,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
         margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 2.0),
         decoration: BoxDecoration(
           color: backgroundColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: (!active && _isHovered)
               ? Border.all(
                   color: AppTheme.primaryColor.withValues(alpha: 0.25),
@@ -5516,7 +5516,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
           hoverColor: Colors.transparent,
           dense: true,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           leading: Icon(widget.icon, size: 20, color: contentColor),
           title: Text(
@@ -5535,7 +5535,7 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEF4444),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text(
                     '${widget.badgeCount}',

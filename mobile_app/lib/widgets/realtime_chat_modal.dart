@@ -769,7 +769,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                   child: Text(
                     msg.senderRole.toUpperCase(),
                     style: TextStyle(
-                      fontSize: 8,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: isMe
                           ? Colors.white
@@ -799,7 +799,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                 Text(
                   timeStr,
                   style: TextStyle(
-                    fontSize: 8.5,
+                    fontSize: 11,
                     color: isSelected
                         ? const Color(0xFF475569)
                         : (isMe ? Colors.white60 : const Color(0xFF94A3B8)),
@@ -810,7 +810,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                   Text(
                     'Sending...',
                     style: TextStyle(
-                      fontSize: 8.5,
+                      fontSize: 11,
                       fontStyle: FontStyle.italic,
                       color: isSelected
                           ? const Color(0xFF475569)
@@ -832,7 +832,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,

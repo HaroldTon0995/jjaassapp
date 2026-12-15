@@ -42,7 +42,7 @@ class AppRoutes {
                   margin: const EdgeInsets.all(24),
                   color: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(28),
@@ -100,7 +100,7 @@ class AppRoutes {
                               backgroundColor: AppTheme.navyColor,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                               ),
                             ),
                           ),

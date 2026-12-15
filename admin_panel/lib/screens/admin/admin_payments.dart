@@ -61,14 +61,14 @@ extension _AdminPayments on _AdminDashboardState {
       return matchesQuery && matchesFilter;
     }).toList();
 
-    final cardBg = isDark ? AppTheme.darkSurface : Colors.white;
+    final cardBg = Colors.white;
     final borderColor = isDark
         ? const Color(0xFF334155)
         : const Color(0xFFE2E8F0);
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final subtextColor = isDark
-        ? const Color(0xFF64748B)
-        : const Color(0xFF64748B);
+        ? const Color(0xFF475569)
+        : const Color(0xFF475569);
 
     return Padding(
       padding: const EdgeInsets.all(24.0),
@@ -316,7 +316,7 @@ extension _AdminPayments on _AdminDashboardState {
                     hintText: 'Search by Txn Ref, Order #, or Customer...',
                     hintStyle: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF475569),
                     ),
                     prefixIcon: Icon(Icons.search, size: 18),
                     border: InputBorder.none,
@@ -374,7 +374,7 @@ extension _AdminPayments on _AdminDashboardState {
                         Icon(
                           Icons.receipt_long_outlined,
                           size: 48,
-                          color: const Color(0xFF64748B),
+                          color: const Color(0xFF475569),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -437,7 +437,7 @@ extension _AdminPayments on _AdminDashboardState {
                                         0xFF007DFE,
                                       ).withValues(alpha: 0.12)
                                     : Colors.green.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
                                 child: Icon(
@@ -489,7 +489,7 @@ extension _AdminPayments on _AdminDashboardState {
                                         child: Text(
                                           pay.paymentMethod,
                                           style: TextStyle(
-                                            fontSize: 9,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.bold,
                                             color: isGcash
                                                 ? const Color(0xFF007DFE)
@@ -555,7 +555,7 @@ extension _AdminPayments on _AdminDashboardState {
                                         color: statusColor.withValues(
                                           alpha: 0.12,
                                         ),
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: statusColor.withValues(
                                             alpha: 0.3,

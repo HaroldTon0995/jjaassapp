@@ -382,7 +382,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
                     vertical: 10,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
               ),
@@ -426,7 +426,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
             padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 20),
             decoration: BoxDecoration(
               color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
                 color: isDark ? Colors.white12 : Colors.grey.shade200,
               ),
@@ -454,7 +454,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
             width: double.infinity,
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E293B) : Colors.white,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
                 color: isDark ? Colors.white12 : Colors.grey.shade200,
               ),
@@ -483,7 +483,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
                         height: 36,
                         decoration: BoxDecoration(
                           color: color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: Icon(_actionIcon(log.action), color: color, size: 18),
                       ),
@@ -504,7 +504,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: color.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(AppRadius.sm),
                                   ),
                                   child: Text(
                                     log.actionLabel,
