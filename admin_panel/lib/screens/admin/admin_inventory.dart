@@ -1721,7 +1721,7 @@ extension _AdminInventory on _AdminDashboardState {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final cardBg = Colors.white;
+            final cardBg = AppTheme.surfaceOf(context);
             final textCol = AppTheme.bodyText;
             final subCol = AppTheme.mutedText;
             final isAllSelected = selectedBorrowKey == 'all_borrowers';

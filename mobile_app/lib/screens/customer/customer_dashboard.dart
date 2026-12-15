@@ -513,7 +513,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         fontWeight: FontWeight.w600,
       ),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: AppTheme.subtleBgOf(context),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: border(const Color(0xFFCBD5E1)),
       enabledBorder: border(const Color(0xFFCBD5E1)),
@@ -6437,7 +6437,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           color: AppTheme.primaryColor,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: AppTheme.subtleBgOf(context),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -6676,7 +6676,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       color: AppTheme.headingOf(context),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: AppTheme.subtleBgOf(context),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     border: OutlineInputBorder(

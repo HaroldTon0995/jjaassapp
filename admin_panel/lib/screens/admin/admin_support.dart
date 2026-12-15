@@ -371,16 +371,19 @@ extension _AdminSupport on _AdminDashboardState {
                     child: TextField(
                       controller: _supportInputController,
                       onSubmitted: _sendSupportMessage,
-                      style: const TextStyle(fontSize: 13.5),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: AppTheme.textOf(context),
+                      ),
                       decoration: InputDecoration(
                         hintText:
                             'Type administration request or ask anything...',
-                        hintStyle: const TextStyle(
-                          color: Color(0xFF94A3B8),
+                        hintStyle: TextStyle(
+                          color: AppTheme.mutedOf(context),
                           fontSize: 13.5,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: AppTheme.subtleBgOf(context),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,
@@ -487,9 +490,11 @@ extension _AdminSupport on _AdminDashboardState {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F9FF),
+                  color: AppTheme.infoBgOf(context),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFBAE6FD)),
+                  border: Border.all(
+                    color: AppTheme.secondaryColor.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   children: [

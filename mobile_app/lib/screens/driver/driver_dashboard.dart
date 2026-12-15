@@ -4634,7 +4634,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                 fontSize: 13,
                               ),
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppTheme.subtleBgOf(context),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 10,
@@ -4988,7 +4988,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       color: Color(0xFFD97706),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: AppTheme.subtleBgOf(context),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,

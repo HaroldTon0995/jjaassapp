@@ -61,14 +61,10 @@ extension _AdminPayments on _AdminDashboardState {
       return matchesQuery && matchesFilter;
     }).toList();
 
-    final cardBg = Colors.white;
-    final borderColor = isDark
-        ? const Color(0xFF334155)
-        : const Color(0xFFE2E8F0);
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subtextColor = isDark
-        ? const Color(0xFF475569)
-        : const Color(0xFF475569);
+    final cardBg = AppTheme.surfaceOf(context);
+    final borderColor = AppTheme.borderOf(context);
+    final titleColor = AppTheme.headingOf(context);
+    final subtextColor = AppTheme.mutedOf(context);
 
     return Padding(
       padding: const EdgeInsets.all(24.0),
