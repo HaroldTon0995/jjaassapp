@@ -2318,10 +2318,10 @@ extension _AdminInventory on _AdminDashboardState {
   // TAB 4: INVENTORY & RESERVES (Comprehensive Catalog, Full CRUD, Filters & Stocks)
   Widget _buildInventoryTab(bool isDark) {
     final orderProvider = Provider.of<OrderProvider>(context);
-    final cardBgColor = Colors.white;
-    final titleTextColor = AppTheme.mutedText;
-    final valueTextColor = AppTheme.bodyText;
-    final borderColor = AppTheme.borderSubtle;
+    final cardBgColor = AppTheme.surfaceOf(context);
+    final titleTextColor = AppTheme.mutedOf(context);
+    final valueTextColor = AppTheme.textOf(context);
+    final borderColor = AppTheme.borderSubtleOf(context);
 
     bool isLowStockItem(Map<String, dynamic> i) {
       final id = (i['id'] as String? ?? '').toLowerCase();
@@ -4487,7 +4487,7 @@ extension _AdminInventory on _AdminDashboardState {
               size: 14,
               color: isSelected
                   ? Colors.white
-                  : (AppTheme.mutedText),
+                  : AppTheme.mutedOf(context),
             ),
             const SizedBox(width: 6),
             Text(

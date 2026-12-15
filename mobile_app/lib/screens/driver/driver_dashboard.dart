@@ -623,8 +623,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
     final auth = Provider.of<AuthProvider>(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 14.0),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceOf(context),
         border: Border(
           bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
         ),
@@ -702,9 +702,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
           const SizedBox(width: 20),
           IconButton(
             onPressed: () {},
-            icon: const Icon(
+            icon: Icon(
               Icons.notifications_none_rounded,
-              color: AppTheme.navyColor,
+              color: AppTheme.headingOf(context),
             ),
           ),
           ListenableBuilder(
@@ -721,9 +721,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   IconButton(
                     tooltip: 'Dispatch & Customer Live Chat',
                     onPressed: () => RealtimeChatModal.show(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.chat_bubble_outline_rounded,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                     ),
                   ),
                   if (unread > 0)
@@ -4392,9 +4392,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
                             ),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.quiz_rounded,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(context),
                             size: 18,
                           ),
                         ),
@@ -4615,8 +4615,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   // Chat Input Bar
                   Container(
                     padding: const EdgeInsets.all(12.0),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceOf(context),
                       border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                     ),
                     child: Row(
@@ -4962,8 +4962,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
         // Bottom Input Bar for Station Admin
         Container(
           padding: const EdgeInsets.all(12.0),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceOf(context),
             border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
           ),
           child: Row(

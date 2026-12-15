@@ -1420,8 +1420,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     final auth = Provider.of<AuthProvider>(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 14.0),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceOf(context),
         border: Border(
           bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
         ),
@@ -1499,9 +1499,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           const SizedBox(width: 20),
           IconButton(
             onPressed: () {},
-            icon: const Icon(
+            icon: Icon(
               Icons.notifications_none_rounded,
-              color: AppTheme.navyColor,
+              color: AppTheme.headingOf(context),
             ),
           ),
           ListenableBuilder(
@@ -1515,9 +1515,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   IconButton(
                     tooltip: 'Live Chat Support & Driver',
                     onPressed: () => RealtimeChatModal.show(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.chat_bubble_outline_rounded,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                     ),
                   ),
                   if (unread > 0)
@@ -4000,7 +4000,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         Icon(
                           Icons.location_city_rounded,
                           size: 16,
-                          color: AppTheme.navyColor,
+                          color: AppTheme.headingOf(context),
                         ),
                         SizedBox(width: 8),
                         Expanded(
@@ -5061,7 +5061,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.chat_bubble_outline_rounded,
-                            size: 12, color: AppTheme.navyColor),
+                            size: 12, color: AppTheme.headingOf(context)),
                         SizedBox(width: 3),
                         Text(
                           'Live Chat',
@@ -5989,7 +5989,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         height: 40,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: AppTheme.surfaceOf(context),
                           border: Border.all(color: Colors.white, width: 2),
                           boxShadow: [
                             BoxShadow(
@@ -6413,8 +6413,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             // Chat Input Bar with Logo Colors
             Container(
               padding: const EdgeInsets.all(12.0),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceOf(context),
                 border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(15),
@@ -6504,8 +6504,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           color: const Color(0xFFF1F5F9),
           child: Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
-                  size: 14, color: AppTheme.navyColor),
+              Icon(Icons.info_outline_rounded,
+                  size: 14, color: AppTheme.headingOf(context)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -6650,8 +6650,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         // Station Admin Chat Input
         Container(
           padding: const EdgeInsets.all(12.0),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceOf(context),
             border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
             borderRadius: BorderRadius.only(
               bottomLeft: Radius.circular(15),
@@ -6668,12 +6668,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       color: AppTheme.textOf(context), fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Type message to Station Admin...',
-                    hintStyle: const TextStyle(
+                    hintStyle: TextStyle(
                         color: Color(0xFF94A3B8), fontSize: 12.5),
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.chat_bubble_outline_rounded,
                       size: 18,
-                      color: AppTheme.navyColor,
+                      color: AppTheme.headingOf(context),
                     ),
                     filled: true,
                     fillColor: const Color(0xFFF8FAFC),

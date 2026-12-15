@@ -361,8 +361,8 @@ extension _AdminSupport on _AdminDashboardState {
             // Chat Input Bar
             Container(
               padding: const EdgeInsets.all(14.0),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceOf(context),
                 border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
               ),
               child: Row(

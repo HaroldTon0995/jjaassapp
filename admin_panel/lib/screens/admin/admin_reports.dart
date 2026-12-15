@@ -463,7 +463,7 @@ extension _AdminReports on _AdminDashboardState {
 
           // Visual Chart Cards
           Card(
-            color: Colors.white,
+            color: AppTheme.surfaceOf(context),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -533,7 +533,7 @@ extension _AdminReports on _AdminDashboardState {
 
           // Transactions Breakdown List
           Card(
-            color: Colors.white,
+            color: AppTheme.surfaceOf(context),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),

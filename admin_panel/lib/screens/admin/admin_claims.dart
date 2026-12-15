@@ -63,7 +63,7 @@ extension _AdminClaims on _AdminDashboardState {
                     i.issueType.toLowerCase().contains(query);
               }).toList();
 
-        final cardBgColor = Colors.white;
+        final cardBgColor = AppTheme.surfaceOf(context);
         final borderColor = isDark
             ? const Color(0xFF334155)
             : const Color(0xFFE2E8F0);

@@ -81,10 +81,10 @@ extension _AdminDeliveries on _AdminDashboardState {
                 water.contains(query);
           }).toList();
 
-    final cardBgColor = Colors.white;
-    final titleTextColor = AppTheme.mutedText;
-    final valueTextColor = AppTheme.bodyText;
-    final borderColor = AppTheme.borderSubtle;
+    final cardBgColor = AppTheme.surfaceOf(context);
+    final titleTextColor = AppTheme.mutedOf(context);
+    final valueTextColor = AppTheme.textOf(context);
+    final borderColor = AppTheme.borderSubtleOf(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -122,6 +122,8 @@ extension _AdminDeliveries on _AdminDashboardState {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   ActionChip(
+                    backgroundColor: AppTheme.surfaceOf(context),
+                    side: BorderSide(color: AppTheme.borderOf(context)),
                     avatar: Icon(
                       _mapSatelliteMode
                           ? Icons.satellite_alt_rounded
@@ -131,6 +133,10 @@ extension _AdminDeliveries on _AdminDashboardState {
                     ),
                     label: Text(
                       _mapSatelliteMode ? 'Satellite Dark' : 'Vector Map',
+                      style: TextStyle(
+                        color: AppTheme.textOf(context),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     onPressed: () {
                       setState(() {

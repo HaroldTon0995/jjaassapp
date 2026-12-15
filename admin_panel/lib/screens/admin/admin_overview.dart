@@ -1885,10 +1885,10 @@ extension _AdminOverview on _AdminDashboardState {
                                       }),
                                     ],
                                     child: InputDecorator(
-                                      decoration: const InputDecoration(
+                                      decoration: InputDecoration(
                                         labelText: 'Select Driver to Dispatch',
                                         filled: true,
-                                        fillColor: Colors.white,
+                                        fillColor: AppTheme.surfaceOf(context),
                                         suffixIcon: Icon(
                                           Icons.arrow_drop_down_rounded,
                                         ),

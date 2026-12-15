@@ -778,7 +778,7 @@ extension _AdminUsers on _AdminDashboardState {
                       horizontal: 16,
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.surfaceOf(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(
