@@ -107,6 +107,7 @@ class DriverDecorations {
     double borderRadius = DriverDimensions.radiusLarge,
   }) {
     return AppDecorations.card(
+      isDark: isDark,
       borderColor: borderColor,
       backgroundColor: backgroundColor,
       borderRadius: borderRadius,
@@ -124,7 +125,7 @@ class DriverDecorations {
 
   /// Search Bar in Desktop Header (CSS: .driver-search-box)
   static BoxDecoration searchBar({bool isDark = false}) =>
-      AppDecorations.searchBar();
+      AppDecorations.searchBar(isDark: isDark);
 
   /// Status Badge / Pill (CSS: .driver-badge-pill)
   static BoxDecoration statusBadge(Color color, {bool isDark = false}) =>
@@ -132,7 +133,7 @@ class DriverDecorations {
 
   /// Chat Bubble - AquaBot AI Dispatch (CSS: .driver-chat-bot)
   static BoxDecoration botChatBubble({bool isDark = false}) =>
-      AppDecorations.botChatBubble();
+      AppDecorations.botChatBubble(isDark: isDark);
 
   /// Chat Bubble - Driver (CSS: .driver-chat-user)
   static BoxDecoration get driverChatBubble => AppDecorations.userChatBubble;

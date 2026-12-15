@@ -828,7 +828,7 @@ extension _AdminUsers on _AdminDashboardState {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: AppTheme.borderSubtle,
@@ -928,7 +928,7 @@ extension _AdminUsers on _AdminDashboardState {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isExpanded

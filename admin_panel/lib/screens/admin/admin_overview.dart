@@ -136,7 +136,7 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(18.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
@@ -359,7 +359,7 @@ extension _AdminOverview on _AdminDashboardState {
       padding: const EdgeInsets.all(20.0),
       height: 310,
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
@@ -514,7 +514,7 @@ extension _AdminOverview on _AdminDashboardState {
       padding: const EdgeInsets.all(20.0),
       height: 310,
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
@@ -685,7 +685,7 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppTheme.borderSubtle,
@@ -933,7 +933,7 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppTheme.borderSubtle,
@@ -1081,7 +1081,7 @@ extension _AdminOverview on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppTheme.borderSubtle,
@@ -1114,7 +1114,7 @@ extension _AdminOverview on _AdminDashboardState {
             width: double.infinity,
             padding: const EdgeInsets.all(12.0),
             decoration: BoxDecoration(
-              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
               borderRadius: const BorderRadius.only(
                 topRight: Radius.circular(12),
                 bottomLeft: Radius.circular(12),

@@ -106,6 +106,7 @@ class CustomerDecorations {
     double borderRadius = CustomerDimensions.radiusLarge,
   }) {
     return AppDecorations.card(
+      isDark: isDark,
       borderColor: borderColor,
       backgroundColor: backgroundColor,
       borderRadius: borderRadius,
@@ -121,7 +122,7 @@ class CustomerDecorations {
 
   /// Search Bar in Desktop Header (CSS: .search-input-box)
   static BoxDecoration searchBar({bool isDark = false}) =>
-      AppDecorations.searchBar();
+      AppDecorations.searchBar(isDark: isDark);
 
   /// Status Badge / Pill (CSS: .badge-pill)
   static BoxDecoration statusBadge(Color color, {bool isDark = false}) =>
@@ -129,7 +130,7 @@ class CustomerDecorations {
 
   /// Chat Bubble - AquaBot AI (CSS: .chat-bubble-bot)
   static BoxDecoration botChatBubble({bool isDark = false}) =>
-      AppDecorations.botChatBubble();
+      AppDecorations.botChatBubble(isDark: isDark);
 
   /// Chat Bubble - Customer (CSS: .chat-bubble-user)
   static BoxDecoration get userChatBubble => AppDecorations.userChatBubble;

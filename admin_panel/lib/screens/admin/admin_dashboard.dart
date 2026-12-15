@@ -29,6 +29,7 @@ import '../../core/utils/laptop_file_picker.dart';
 import '../../widgets/water_widgets.dart';
 import '../../widgets/gcash_payment_modal.dart';
 import '../../widgets/change_password_dialog.dart';
+import '../../widgets/appearance_settings_card.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../widgets/profile_avatar_widgets.dart';
 import '../../widgets/transaction_audit_view.dart';
@@ -1895,7 +1896,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final isWide = media.size.width >= 1100;
-    const isDark = false;
+    final isDark = AppTheme.isDark(context);
 
     final orderProvider = Provider.of<OrderProvider>(context);
     _syncRealtimeNotifications(orderProvider.orders);
@@ -1911,10 +1912,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
         }
       },
       child: Scaffold(
-      backgroundColor: AppTheme.lightBg,
+      backgroundColor: AppTheme.bgOf(context),
       drawer: (!isWide)
           ? Drawer(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               child: _buildSidebar(isDark, isDrawer: true),
             )
           : null,
@@ -2062,9 +2063,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Container(
       width: 260,
       height: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(right: BorderSide(color: Color(0xFFCBD5E1), width: 1)),
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkSurface : Colors.white,
+        border: Border(
+          right: BorderSide(
+            color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+            width: 1,
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2081,7 +2087,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: AppTheme.secondaryColor.withValues(alpha: 0.4),
@@ -2208,18 +2214,22 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
   Widget build(BuildContext context) {
     final bool active = widget.isSelected;
     final bool highlighted = active || _isHovered;
+    final bool isDark = AppTheme.isDark(context);
 
     Color backgroundColor;
     Color contentColor;
     if (active) {
-      backgroundColor = AppTheme.navyColor;
+      backgroundColor = isDark ? const Color(0xFF2563EB) : AppTheme.navyColor;
       contentColor = Colors.white;
     } else if (_isHovered) {
-      backgroundColor = const Color(0xFFE0ECFF);
-      contentColor = widget.textColor ?? AppTheme.navyColor;
+      backgroundColor =
+          isDark ? AppTheme.darkSurfaceElevated : const Color(0xFFE0ECFF);
+      contentColor =
+          widget.textColor ?? (isDark ? Colors.white : AppTheme.navyColor);
     } else {
       backgroundColor = Colors.transparent;
-      contentColor = widget.textColor ?? const Color(0xFF334155);
+      contentColor = widget.textColor ??
+          (isDark ? AppTheme.darkBodyText : const Color(0xFF334155));
     }
 
     return MouseRegion(

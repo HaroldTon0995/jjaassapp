@@ -31,26 +31,31 @@ class AppShadows {
 /// Shared BoxDecoration & InputDecoration presets for JJAASS Water Market.
 class AppDecorations {
   static BoxDecoration card({
+    bool isDark = false,
     Color? borderColor,
     Color? backgroundColor,
     double borderRadius = AppRadius.lg,
   }) {
     return BoxDecoration(
-      color: backgroundColor ?? AppTheme.lightSurface,
+      color: backgroundColor ??
+          (isDark ? AppTheme.darkSurface : AppTheme.lightSurface),
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(
-        color: borderColor ?? AppTheme.borderColor,
+        color: borderColor ??
+            (isDark ? AppTheme.darkBorder : AppTheme.borderColor),
         width: 1.2,
       ),
-      boxShadow: AppShadows.soft,
+      boxShadow: isDark ? const [] : AppShadows.soft,
     );
   }
 
-  static BoxDecoration searchBar() {
+  static BoxDecoration searchBar({bool isDark = false}) {
     return BoxDecoration(
-      color: AppTheme.lightBg,
+      color: isDark ? AppTheme.darkSurfaceElevated : AppTheme.lightBg,
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      border: Border.all(color: AppTheme.borderColor),
+      border: Border.all(
+        color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+      ),
     );
   }
 
@@ -65,9 +70,9 @@ class AppDecorations {
     );
   }
 
-  static BoxDecoration botChatBubble() {
+  static BoxDecoration botChatBubble({bool isDark = false}) {
     return BoxDecoration(
-      color: AppTheme.infoLight,
+      color: isDark ? AppTheme.darkSurfaceElevated : AppTheme.infoLight,
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(4),
         topRight: Radius.circular(AppRadius.lg),
@@ -96,31 +101,38 @@ class AppDecorations {
   );
 
   static InputDecoration input({
+    bool isDark = false,
     String? hintText,
     Widget? prefixIcon,
     Widget? suffixIcon,
   }) {
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(
-        color: AppTheme.mutedText,
+      hintStyle: TextStyle(
+        color: isDark ? AppTheme.darkMutedText : AppTheme.mutedText,
         fontSize: 13.5,
       ),
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: isDark ? AppTheme.darkSurfaceElevated : Colors.white,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 14,
       ),
       border: OutlineInputBorder(
         borderRadius: AppRadius.mdBorder,
-        borderSide: const BorderSide(color: AppTheme.borderColor, width: 1.2),
+        borderSide: BorderSide(
+          color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+          width: 1.2,
+        ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorder,
-        borderSide: const BorderSide(color: AppTheme.borderColor, width: 1.2),
+        borderSide: BorderSide(
+          color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+          width: 1.2,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorder,

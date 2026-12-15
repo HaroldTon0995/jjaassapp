@@ -28,10 +28,33 @@ class AppTheme {
   static const Color info = primaryColor;
   static const Color infoLight = Color(0xFFEFF6FF);
 
-  // Dark theme fallbacks mapped to high-contrast light/navy palette to prevent white-on-white issues
-  static const Color darkBg = Color(0xFFF1F5F9);
-  static const Color darkSurface = Colors.white;
-  static const Color darkText = Color(0xFF0F2B5C);
+  // Dark mode palette (high-contrast slate surfaces & crisp light typography)
+  static const Color darkBg = Color(0xFF0B1120);
+  static const Color darkSurface = Color(0xFF111827);
+  static const Color darkSurfaceElevated = Color(0xFF1E293B);
+  static const Color darkText = Color(0xFFF8FAFC);
+  static const Color darkBodyText = Color(0xFFE2E8F0);
+  static const Color darkMutedText = Color(0xFF94A3B8);
+  static const Color darkBorder = Color(0xFF334155);
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+  static Color bgOf(BuildContext context) =>
+      isDark(context) ? darkBg : lightBg;
+  static Color surfaceOf(BuildContext context) =>
+      isDark(context) ? darkSurface : lightSurface;
+  static Color surfaceElevatedOf(BuildContext context) =>
+      isDark(context) ? darkSurfaceElevated : lightSurface;
+  static Color headingOf(BuildContext context) =>
+      isDark(context) ? darkText : navyColor;
+  static Color textOf(BuildContext context) =>
+      isDark(context) ? darkBodyText : bodyText;
+  static Color mutedOf(BuildContext context) =>
+      isDark(context) ? darkMutedText : mutedText;
+  static Color borderOf(BuildContext context) =>
+      isDark(context) ? darkBorder : borderColor;
+  static Color borderSubtleOf(BuildContext context) =>
+      isDark(context) ? darkBorder : borderSubtle;
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -142,7 +165,118 @@ class AppTheme {
     );
   }
 
-  static ThemeData get darkTheme => lightTheme;
+  static ThemeData get darkTheme {
+    const darkPrimary = Color(0xFF3B82F6);
+    const darkAccent = Color(0xFF38BDF8);
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      highlightColor: const Color(0xFF1E3A5F),
+      splashColor: const Color(0xFF1D4ED8).withValues(alpha: 0.25),
+      colorScheme: const ColorScheme.dark(
+        primary: darkPrimary,
+        secondary: secondaryColor,
+        tertiary: darkAccent,
+        surface: darkSurface,
+        onPrimary: Colors.white,
+        onSecondary: Colors.white,
+        onSurface: darkBodyText,
+      ),
+      scaffoldBackgroundColor: darkBg,
+      cardColor: darkSurface,
+      textTheme: const TextTheme(
+        headlineLarge: TextStyle(color: darkText, fontWeight: FontWeight.w900),
+        headlineMedium: TextStyle(color: darkText, fontWeight: FontWeight.w800),
+        headlineSmall: TextStyle(color: darkText, fontWeight: FontWeight.w800),
+        titleLarge: TextStyle(color: darkText, fontWeight: FontWeight.w800),
+        titleMedium: TextStyle(color: darkBodyText, fontWeight: FontWeight.w700),
+        titleSmall: TextStyle(color: darkBodyText, fontWeight: FontWeight.w600),
+        bodyLarge: TextStyle(color: darkBodyText, fontSize: 15, height: 1.4),
+        bodyMedium: TextStyle(color: darkBodyText, fontSize: 14, height: 1.4),
+        bodySmall: TextStyle(color: darkMutedText, fontSize: 12.5, height: 1.35),
+      ),
+      cardTheme: CardThemeData(
+        color: darkSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: darkBorder, width: 1.2),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: darkSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: darkSurface,
+        foregroundColor: darkText,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: darkText,
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.3,
+        ),
+        iconTheme: IconThemeData(color: darkText),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: darkPrimary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: darkSurfaceElevated,
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 18,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: darkBorder, width: 1.2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: darkBorder, width: 1.2),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: darkAccent, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: danger, width: 1.5),
+        ),
+        labelStyle: const TextStyle(
+          color: darkMutedText,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+        hintStyle: const TextStyle(
+          color: darkMutedText,
+          fontSize: 14,
+        ),
+        prefixIconColor: darkAccent,
+        suffixIconColor: darkMutedText,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: darkBorder,
+        thickness: 1,
+      ),
+    );
+  }
 }
 
 class AppRadius {

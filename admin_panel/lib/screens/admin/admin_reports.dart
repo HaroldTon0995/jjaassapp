@@ -804,7 +804,7 @@ extension _AdminReports on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: AppTheme.borderSubtle,

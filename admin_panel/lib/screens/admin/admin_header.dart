@@ -11,10 +11,13 @@ extension _AdminHeader on _AdminDashboardState {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 14.0),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkSurface : Colors.white,
         border: Border(
-          bottom: BorderSide(color: AppTheme.borderColor, width: 1.0),
+          bottom: BorderSide(
+            color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+            width: 1.0,
+          ),
         ),
       ),
       child: Row(
@@ -31,19 +34,21 @@ extension _AdminHeader on _AdminDashboardState {
               ),
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'Welcome back, ',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.mutedText,
+                      color: isDark ? AppTheme.darkMutedText : AppTheme.mutedText,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
                     '$adminName!',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.primaryColor,
+                      color: isDark
+                          ? const Color(0xFF38BDF8)
+                          : AppTheme.primaryColor,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -56,9 +61,11 @@ extension _AdminHeader on _AdminDashboardState {
             width: 300,
             height: 40,
             decoration: BoxDecoration(
-              color: AppTheme.lightBg,
+              color: isDark ? AppTheme.darkSurfaceElevated : AppTheme.lightBg,
               borderRadius: AppRadius.mdBorder,
-              border: Border.all(color: AppTheme.borderColor),
+              border: Border.all(
+                color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+              ),
             ),
             child: TextField(
               controller: _globalSearchController,

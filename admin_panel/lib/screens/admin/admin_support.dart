@@ -7,7 +7,7 @@ extension _AdminSupport on _AdminDashboardState {
       padding: const EdgeInsets.all(24.0),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surfaceOf(context),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -42,7 +42,7 @@ extension _AdminSupport on _AdminDashboardState {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
@@ -264,7 +264,7 @@ extension _AdminSupport on _AdminDashboardState {
                             padding: const EdgeInsets.all(14),
                             constraints: const BoxConstraints(maxWidth: 720),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(4),
                                 topRight: Radius.circular(16),
@@ -458,7 +458,7 @@ extension _AdminSupport on _AdminDashboardState {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),

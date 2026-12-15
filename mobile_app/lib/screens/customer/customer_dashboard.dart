@@ -20,6 +20,7 @@ import '../../widgets/water_widgets.dart';
 import '../../widgets/google_map_widget.dart';
 import '../../widgets/gcash_payment_modal.dart';
 import '../../widgets/change_password_dialog.dart';
+import '../../widgets/appearance_settings_card.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../widgets/profile_avatar_widgets.dart';
 import '../../widgets/draggable_chat_fab.dart';
@@ -1278,7 +1279,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final isWide = media.size.width >= 1100;
-    const isDark = false;
+    final isDark = AppTheme.isDark(context);
 
     return PopScope(
       canPop: false,
@@ -1301,10 +1302,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         SystemNavigator.pop();
       },
       child: Scaffold(
-      backgroundColor: AppTheme.lightBg,
+      backgroundColor: AppTheme.bgOf(context),
       drawer: (!isWide)
           ? Drawer(
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.surfaceOf(context),
               child: _buildSidebar(isDark, isDrawer: true),
             )
           : null,
@@ -1600,9 +1601,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     return Container(
       width: 260,
       height: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(right: BorderSide(color: Color(0xFFCBD5E1), width: 1)),
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkSurface : Colors.white,
+        border: Border(
+          right: BorderSide(
+            color: isDark ? AppTheme.darkBorder : AppTheme.borderColor,
+            width: 1,
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1615,16 +1621,22 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               right: 20,
               bottom: 18,
             ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppTheme.darkSurfaceElevated
+                  : const Color(0xFFF8FAFC),
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark ? AppTheme.darkBorder : AppTheme.borderSubtle,
+                ),
+              ),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: AppTheme.secondaryColor.withValues(alpha: 0.4),
@@ -1808,7 +1820,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Row(
@@ -4631,7 +4643,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                                 borderRadius: BorderRadius.circular(AppRadius.sm),
                                 border: Border.all(color: const Color(0xFFCBD5E1)),
                               ),
@@ -4644,7 +4656,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                                 borderRadius: BorderRadius.circular(AppRadius.sm),
                                 border: Border.all(color: const Color(0xFFCBD5E1)),
                               ),
@@ -4700,7 +4712,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 height: 80,
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: const Color(0xFFE2E8F0),
@@ -4886,7 +4898,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: const Color(0xFFCBD5E1),
@@ -5617,7 +5629,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
@@ -5794,7 +5806,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: const Color(0xFFCBD5E1),
@@ -5943,7 +5955,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
           return Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
               boxShadow: [
@@ -6310,7 +6322,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               maxWidth: MediaQuery.of(context).size.width * 0.85,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(4),
                                 topRight: Radius.circular(16),
@@ -6725,7 +6737,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
@@ -7254,6 +7266,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 },
               ),
             ),
+            const SizedBox(height: 16),
+            const AppearanceSettingsCard(),
           ],
         ],
       ),
@@ -7504,18 +7518,22 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
   Widget build(BuildContext context) {
     final bool active = widget.isSelected;
     final bool highlighted = active || _isHovered;
+    final bool isDark = AppTheme.isDark(context);
 
     Color backgroundColor;
     Color contentColor;
     if (active) {
-      backgroundColor = AppTheme.navyColor;
+      backgroundColor = isDark ? const Color(0xFF2563EB) : AppTheme.navyColor;
       contentColor = Colors.white;
     } else if (_isHovered) {
-      backgroundColor = const Color(0xFFE0ECFF);
-      contentColor = widget.textColor ?? AppTheme.navyColor;
+      backgroundColor =
+          isDark ? AppTheme.darkSurfaceElevated : const Color(0xFFE0ECFF);
+      contentColor =
+          widget.textColor ?? (isDark ? Colors.white : AppTheme.navyColor);
     } else {
       backgroundColor = Colors.transparent;
-      contentColor = widget.textColor ?? const Color(0xFF334155);
+      contentColor = widget.textColor ??
+          (isDark ? AppTheme.darkBodyText : const Color(0xFF334155));
     }
 
     return MouseRegion(

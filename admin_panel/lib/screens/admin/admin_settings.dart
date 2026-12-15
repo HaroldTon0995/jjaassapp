@@ -653,7 +653,7 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppTheme.borderSubtle,
@@ -912,7 +912,7 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppTheme.borderSubtle,
@@ -1132,7 +1132,7 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppTheme.borderSubtle,
@@ -1217,6 +1217,8 @@ extension _AdminSettings on _AdminDashboardState {
               },
             ),
           ),
+          const SizedBox(height: 18),
+          const AppearanceSettingsCard(),
           ],
           if (_selectedSettingsPage == 1) ...[
             // 2. Water Refilling Station Compliance & Business Permits
@@ -1237,7 +1239,7 @@ extension _AdminSettings on _AdminDashboardState {
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: Colors.white,
+          color: AppTheme.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppTheme.borderSubtle,
@@ -1493,7 +1495,7 @@ extension _AdminSettings on _AdminDashboardState {
       width: double.infinity,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+          color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppTheme.borderSubtle,
