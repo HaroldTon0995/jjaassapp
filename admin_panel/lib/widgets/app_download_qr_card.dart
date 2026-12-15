@@ -17,6 +17,8 @@ class AppDownloadQrCard extends StatefulWidget {
 }
 
 class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
+  static const String _landingPageUrl =
+      'https://jjaassapp-adminpanel.vercel.app/download';
   static const String _latestReleaseApiUrl =
       'https://api.github.com/repos/HaroldTon0995/jjaassapp/releases/latest';
   static const String _fallbackApkUrl =
@@ -83,10 +85,15 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
   }
 
   String get _qrImageUrl =>
-      'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${Uri.encodeComponent(_apkUrl)}';
+      'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${Uri.encodeComponent(_landingPageUrl)}';
 
   Future<void> _openDownloadUrl() async {
     final uri = Uri.parse(_apkUrl);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _openLandingPage() async {
+    final uri = Uri.parse(_landingPageUrl);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -183,7 +190,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Scan this QR code with your phone camera to download the latest APK. Automatically updates whenever a new release is published.',
+                'Scan this QR code with your phone camera to open the JJAASS APK installer page. Automatically links to the latest release.',
                 textAlign: isCompact ? TextAlign.center : TextAlign.start,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -216,6 +223,30 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
                     icon: const Icon(Icons.download_rounded, size: 17),
                     label: const Text(
                       'Download APK',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _openLandingPage,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.navyColor,
+                      side: BorderSide(
+                        color: AppTheme.navyColor.withValues(alpha: 0.35),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: const Text(
+                      'Installer Page',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,

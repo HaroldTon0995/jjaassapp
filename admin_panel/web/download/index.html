@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Download JJAASS Water Market App (Android APK)</title>
+  <meta name="description" content="Download the official JJAASS Water Market Android APK for Customers and Riders." />
+  <style>
+    :root {
+      --navy: #0F2B5C;
+      --primary: #1D63B8;
+      --secondary: #4788D7;
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --text: #1E293B;
+      --muted: #475569;
+      --border: #CBD5E1;
+      --success: #059669;
+      --success-bg: #ECFDF5;
+      --info-bg: #EFF6FF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, #0F2B5C 0%, #1D63B8 260px, var(--bg) 260px);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFFFFF;
+      margin-bottom: 22px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .admin-link {
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: background 0.15s ease;
+    }
+
+    .admin-link:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.2px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15, 43, 92, 0.08);
+      margin-bottom: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .hero-copy {
+      flex: 1 1 320px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .pill-version {
+      background: var(--info-bg);
+      color: var(--primary);
+      border: 1px solid rgba(29, 99, 184, 0.25);
+    }
+
+    .pill-android {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid rgba(5, 150, 105, 0.25);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .meta-box {
+      background: var(--bg);
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+    }
+
+    .meta-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--navy), var(--primary));
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px 24px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(29, 99, 184, 0.25);
+      flex: 1 1 220px;
+      text-align: center;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #FFFFFF;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.2px solid var(--border);
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg);
+    }
+
+    .qr-box {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 14px;
+      margin: 0 auto;
+    }
+
+    .qr-box img {
+      width: 156px;
+      height: 156px;
+      border-radius: 8px;
+      background: #FFFFFF;
+      padding: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .qr-caption {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 8px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 14px;
+    }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid #E2E8F0;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+
+    .step-desc {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="brand-bar">
+      <div class="brand-left">
+        <div class="logo-badge" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 5.5 9.6 5.5 14.5C5.5 18.09 8.41 21 12 21C15.59 21 18.5 18.09 18.5 14.5C18.5 9.6 12 2.5 12 2.5Z" fill="#FFFFFF"/>
+            <path d="M9.5 15.2C9.5 16.8 10.7 18 12.3 18" stroke="#1D63B8" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">JJAASS Water Market</div>
+          <div class="brand-sub">Official Android Mobile Installer</div>
+        </div>
+      </div>
+      <a class="admin-link" href="/">Admin Portal &rarr;</a>
+    </div>
+
+    <div class="card">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <div class="pill-row">
+            <span class="pill pill-version" id="versionPill">Checking latest release...</span>
+            <span class="pill pill-android">Android 7.0+ APK</span>
+          </div>
+          <h1>Install JJAASS Mobile App</h1>
+          <p class="subtitle">
+            For <strong>Customers</strong> (order purified water refills, track deliveries, pay via GCash or COD, chat with AquaBot) and <strong>Delivery Riders</strong>.
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-box">
+              <div class="meta-label">Version</div>
+              <div class="meta-value" id="metaVersion">Latest</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">File Size</div>
+              <div class="meta-value" id="metaSize">~56 MB</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">Updated</div>
+              <div class="meta-value" id="metaDate">GitHub Release</div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a id="downloadBtn" class="btn-primary" href="https://github.com/HaroldTon0995/jjaassapp/releases/latest/download/JJAASS-Water-Market.apk" rel="noopener">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download Android APK
+            </a>
+            <button type="button" class="btn-secondary" id="copyLinkBtn" onclick="copyPageLink()">
+              Copy Link
+            </button>
+          </div>
+        </div>
+
+        <div class="qr-box">
+          <img
+            id="qrImg"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Fjjaassapp-adminpanel.vercel.app%2Fdownload"
+            alt="Scan to open JJAASS APK installer"
+          />
+          <div class="qr-caption">Scan on Your Phone</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">How to Install on Android</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <div class="step-title">Download the APK</div>
+            <div class="step-desc">Tap <strong>Download Android APK</strong> above. If Chrome asks <em>"File might be harmful"</em>, tap <strong>Download anyway</strong> (the app is distributed directly via GitHub Releases instead of the Play Store).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <div class="step-title">Allow "Install Unknown Apps"</div>
+            <div class="step-desc">Open the downloaded <code>.apk</code> file. If prompted, tap <strong>Settings</strong> and toggle on <strong>Allow from this source</strong> for your browser or Files app.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <div class="step-title">Install &amp; Sign In</div>
+            <div class="step-desc">Tap <strong>Install</strong>, then open <strong>JJAASS Water Market</strong>. Customers can sign up with Gmail or Google; Riders sign in using credentials provided by the Station Admin.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      JJAASS Water Market &bull; Direct Release Channel
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_APK = 'https://github.com/HaroldTon0995/jjaassapp/releases/latest/download/JJAASS-Water-Market.apk';
+    const RELEASE_API = 'https://api.github.com/repos/HaroldTon0995/jjaassapp/releases/latest';
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '~56 MB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function formatDate(iso) {
+      if (!iso) return 'Latest';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return 'Latest';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    async function loadLatestRelease() {
+      const versionPill = document.getElementById('versionPill');
+      const metaVersion = document.getElementById('metaVersion');
+      const metaSize = document.getElementById('metaSize');
+      const metaDate = document.getElementById('metaDate');
+      const downloadBtn = document.getElementById('downloadBtn');
+
+      try {
+        const res = await fetch(RELEASE_API, {
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const tag = (data.tag_name || '').trim() || 'Latest Release';
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const apkAsset = assets.find(a =>
+          (a.name || '').toLowerCase().endsWith('.apk') && a.browser_download_url
+        );
+
+        const apkUrl = apkAsset ? apkAsset.browser_download_url : FALLBACK_APK;
+        downloadBtn.href = apkUrl;
+        versionPill.textContent = 'Latest: ' + tag;
+        metaVersion.textContent = tag;
+        if (apkAsset && apkAsset.size) {
+          metaSize.textContent = formatBytes(apkAsset.size);
+        }
+        if (data.published_at) {
+          metaDate.textContent = formatDate(data.published_at);
+        }
+      } catch (_) {
+        versionPill.textContent = 'Latest Release';
+        downloadBtn.href = FALLBACK_APK;
+      }
+    }
+
+    function copyPageLink() {
+      const btn = document.getElementById('copyLinkBtn');
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy Link'; }, 1800);
+        }).catch(() => {});
+      }
+    }
+
+    loadLatestRelease();
+  </script>
+</body>
+</html>
