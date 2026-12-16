@@ -34,12 +34,13 @@ class DriverLocationRecord {
     return DriverLocationRecord(
       driverId: (json['driver_id'] ?? '').toString(),
       driverName: (json['driver_name'] ?? '').toString(),
-      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
-      lng: (json['lng'] as num?)?.toDouble() ?? 0.0,
+      lat: ((json['lat'] ?? json['latitude']) as num?)?.toDouble() ?? 0.0,
+      lng: ((json['lng'] ?? json['longitude']) as num?)?.toDouble() ?? 0.0,
       heading: (json['heading'] as num?)?.toDouble() ?? 0.0,
       speed: (json['speed'] as num?)?.toDouble() ?? 0.0,
-      isOnline: json['is_online'] == true,
-      activeOrderId: json['active_order_id']?.toString(),
+      isOnline: json['is_online'] != false,
+      activeOrderId:
+          (json['active_order_id'] ?? json['order_id'])?.toString(),
       updatedAt:
           DateTime.tryParse((json['updated_at'] ?? '').toString())?.toLocal() ??
           DateTime.now(),

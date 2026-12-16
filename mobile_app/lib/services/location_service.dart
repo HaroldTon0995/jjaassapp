@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../models/driver_location_model.dart';
+import 'driver_location_service.dart';
 
 class LocationService {
   static final LocationService _instance = LocationService._internal();
@@ -32,6 +33,17 @@ class LocationService {
     String? orderId,
     bool forceSimulation = false,
   }) {
+    if (!forceSimulation && !kIsWeb) {
+      DriverLocationService.instance.startBroadcasting(
+        driverId: driverId,
+        driverName: driverName,
+        activeOrderId: orderId,
+      );
+      _isBroadcasting = true;
+      _useSimulation = false;
+      return;
+    }
+
     if (_isBroadcasting) stopBroadcasting();
     _isBroadcasting = true;
     _useSimulation = forceSimulation;
@@ -47,6 +59,7 @@ class LocationService {
     _gpsBroadcastTimer?.cancel();
     _gpsBroadcastTimer = null;
     _isBroadcasting = false;
+    DriverLocationService.instance.stopBroadcasting(markOffline: true);
   }
 
   Future<void> _broadcastCurrentLocation(

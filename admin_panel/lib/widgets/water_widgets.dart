@@ -681,6 +681,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   final Map<String, DriverLocationRecord> _liveDrivers = {};
   StreamSubscription<List<DriverLocationRecord>>? _liveDriversSub;
   Timer? _liveDriversTimer;
+  bool _hasAutoFittedInitial = false;
 
   @override
   void initState() {
@@ -693,6 +694,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
         _liveDrivers
           ..clear()
           ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+        _maybeAutoFitInitial();
       });
     });
     _pollLiveDrivers();
@@ -709,7 +711,32 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
       _liveDrivers
         ..clear()
         ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+      _maybeAutoFitInitial();
     });
+  }
+
+  void _maybeAutoFitInitial() {
+    if (_hasAutoFittedInitial) return;
+    final activeDispatches = widget.orders
+        .where((o) =>
+            !o.isWalkIn &&
+            (o.orderStatus == OrderStatus.onDelivery ||
+                o.orderStatus == OrderStatus.assigned))
+        .toList();
+    final OrderModel? trackedOrder = widget.selectedOrder ??
+        (activeDispatches.isNotEmpty ? activeDispatches.first : null);
+    if (trackedOrder == null) return;
+    final live = _findLiveDriver(trackedOrder);
+    if (live != null) {
+      _hasAutoFittedInitial = true;
+      final origin = LatLng(live.lat, live.lng);
+      final dest = _getOrderCoord(trackedOrder, 0);
+      _mapCenter = LatLng(
+        (origin.latitude + dest.latitude) / 2.0,
+        (origin.longitude + dest.longitude) / 2.0,
+      );
+      _zoom = _fitZoomForPair(origin, dest);
+    }
   }
 
   @override
@@ -764,13 +791,35 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     ];
   }
 
+  DriverLocationRecord? _findLiveDriver(OrderModel order) {
+    return DriverLocationService.findForOrder(
+      _liveDrivers,
+      driverId: order.driverId,
+      driverName: order.driverName,
+      orderId: order.id,
+    );
+  }
+
+  int _fitZoomForPair(LatLng a, LatLng b) {
+    final meters = DriverLocationService.haversineMeters(
+      a.latitude,
+      a.longitude,
+      b.latitude,
+      b.longitude,
+    );
+    if (meters > 40000) return 9;
+    if (meters > 20000) return 10;
+    if (meters > 10000) return 11;
+    if (meters > 5000) return 12;
+    if (meters > 2200) return 13;
+    if (meters > 900) return 14;
+    return 15;
+  }
+
   LatLng _getRouteOrigin(OrderModel order) {
-    final did = order.driverId;
-    if (did != null && _liveDrivers.containsKey(did)) {
-      final live = _liveDrivers[did]!;
-      if (live.lat != 0 && live.lng != 0) {
-        return LatLng(live.lat, live.lng);
-      }
+    final live = _findLiveDriver(order);
+    if (live != null) {
+      return LatLng(live.lat, live.lng);
     }
     return _stationHQ;
   }
@@ -831,12 +880,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   }
 
   LatLng _getDriverCoord(OrderModel order, List<LatLng> routePts) {
-    final did = order.driverId;
-    if (did != null && _liveDrivers.containsKey(did)) {
-      final live = _liveDrivers[did]!;
-      if (live.lat != 0 && live.lng != 0) {
-        return LatLng(live.lat, live.lng);
-      }
+    final live = _findLiveDriver(order);
+    if (live != null) {
+      return LatLng(live.lat, live.lng);
     }
     if (routePts.length < 2) return _stationHQ;
     if (order.orderStatus == OrderStatus.onDelivery) {
@@ -852,10 +898,30 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   }
 
   void _zoomOut() {
-    if (_zoom > 11) setState(() => _zoom--);
+    if (_zoom > 9) setState(() => _zoom--);
   }
 
   void _resetView() {
+    final activeDispatches = widget.orders
+        .where((o) =>
+            !o.isWalkIn &&
+            (o.orderStatus == OrderStatus.onDelivery ||
+                o.orderStatus == OrderStatus.assigned))
+        .toList();
+    final tracked = widget.selectedOrder ??
+        (activeDispatches.isNotEmpty ? activeDispatches.first : null);
+    if (tracked != null) {
+      final origin = _getRouteOrigin(tracked);
+      final dest = _getOrderCoord(tracked, 0);
+      setState(() {
+        _mapCenter = LatLng(
+          (origin.latitude + dest.latitude) / 2.0,
+          (origin.longitude + dest.longitude) / 2.0,
+        );
+        _zoom = _fitZoomForPair(origin, dest);
+      });
+      return;
+    }
     final onlineDriver = _liveDrivers.values.cast<DriverLocationRecord?>().firstWhere(
           (d) => d != null && d.isOnline && d.lat != 0 && d.lng != 0,
           orElse: () => null,
@@ -876,10 +942,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
       final origin = _getRouteOrigin(widget.selectedOrder!);
       setState(() {
         _mapCenter = LatLng(
-          (dest.latitude + origin.latitude) / 2.0 - 0.001,
+          (dest.latitude + origin.latitude) / 2.0,
           (dest.longitude + origin.longitude) / 2.0,
         );
-        _zoom = 15;
+        _zoom = _fitZoomForPair(origin, dest);
       });
     }
   }
@@ -910,11 +976,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
             ? trackedOrder.driverName!.trim()
             : 'Assigned JJAASS Rider';
     final DriverLocationRecord? trackedLiveDriver =
-        (trackedOrder?.driverId != null)
-            ? _liveDrivers[trackedOrder!.driverId!]
-            : null;
+        trackedOrder != null ? _findLiveDriver(trackedOrder) : null;
     final int? trackedEta = () {
       if (trackedOrder == null) return null;
+      final cachedMapbox = _mapboxEtaCache[trackedOrder.id];
+      if (cachedMapbox != null && cachedMapbox > 0) {
+        return cachedMapbox;
+      }
       if (trackedLiveDriver != null &&
           trackedOrder.latitude != null &&
           trackedOrder.longitude != null) {
@@ -926,7 +994,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
         );
         return max(1, (meters / 400.0).ceil());
       }
-      return _mapboxEtaCache[trackedOrder.id];
+      return null;
     }();
     final String etaRangeLabel = trackedOrder?.orderStatus == OrderStatus.completed
         ? 'Delivered'
@@ -1100,8 +1168,11 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
               ),
             );
 
-            if (isActive && o.driverName != null) {
-              if (o.driverId != null && o.driverId!.isNotEmpty) {
+            if (isActive && (o.driverName != null || _findLiveDriver(o) != null)) {
+              final matchedLive = _findLiveDriver(o);
+              if (matchedLive != null) {
+                renderedDriverIds.add(matchedLive.driverId);
+              } else if (o.driverId != null && o.driverId!.isNotEmpty) {
                 renderedDriverIds.add(o.driverId!);
               }
               final drvPt = toScreen(driverCoord);
@@ -1196,8 +1267,8 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
               final newWy = _latToWorldY(_mapCenter.latitude, _zoom) - delta.dy;
               setState(() {
                 _mapCenter = LatLng(
-                  _worldYToLat(newWy, _zoom).clamp(13.0, 13.7),
-                  _worldXToLng(newWx, _zoom).clamp(123.3, 124.1),
+                  _worldYToLat(newWy, _zoom).clamp(12.8, 13.9),
+                  _worldXToLng(newWx, _zoom).clamp(123.0, 124.3),
                 );
               });
             },

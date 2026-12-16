@@ -574,10 +574,14 @@ extension _AdminDeliveries on _AdminDashboardState {
                                           const SizedBox(width: 12),
                                           Builder(
                                             builder: (_) {
-                                              final liveDrv = o.driverId != null
-                                                  ? _liveDriverLocations[
-                                                      o.driverId!]
-                                                  : null;
+                                              final liveDrv =
+                                                  DriverLocationService
+                                                      .findForOrder(
+                                                _liveDriverLocations,
+                                                driverId: o.driverId,
+                                                driverName: o.driverName,
+                                                orderId: o.id,
+                                              );
                                               if (liveDrv != null &&
                                                   o.latitude != null &&
                                                   o.longitude != null &&

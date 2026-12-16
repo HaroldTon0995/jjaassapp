@@ -32,12 +32,13 @@ class DriverLocationRecord {
     return DriverLocationRecord(
       driverId: (json['driver_id'] ?? '').toString(),
       driverName: (json['driver_name'] ?? '').toString(),
-      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
-      lng: (json['lng'] as num?)?.toDouble() ?? 0.0,
+      lat: ((json['lat'] ?? json['latitude']) as num?)?.toDouble() ?? 0.0,
+      lng: ((json['lng'] ?? json['longitude']) as num?)?.toDouble() ?? 0.0,
       heading: (json['heading'] as num?)?.toDouble() ?? 0.0,
       speed: (json['speed'] as num?)?.toDouble() ?? 0.0,
-      isOnline: json['is_online'] == true,
-      activeOrderId: json['active_order_id']?.toString(),
+      isOnline: json['is_online'] != false,
+      activeOrderId:
+          (json['active_order_id'] ?? json['order_id'])?.toString(),
       updatedAt:
           DateTime.tryParse((json['updated_at'] ?? '').toString())?.toLocal() ??
           DateTime.now(),
@@ -97,6 +98,37 @@ class DriverLocationService {
     } catch (_) {
       return [];
     }
+  }
+
+  static DriverLocationRecord? findForOrder(
+    Map<String, DriverLocationRecord> drivers, {
+    String? driverId,
+    String? driverName,
+    String? orderId,
+  }) {
+    if (drivers.isEmpty) return null;
+    if (driverId != null && driverId.isNotEmpty && drivers.containsKey(driverId)) {
+      final rec = drivers[driverId]!;
+      if (rec.lat != 0 && rec.lng != 0) return rec;
+    }
+    if (orderId != null && orderId.isNotEmpty) {
+      for (final d in drivers.values) {
+        if (d.activeOrderId == orderId && d.lat != 0 && d.lng != 0) {
+          return d;
+        }
+      }
+    }
+    final normalizedName = (driverName ?? '').trim().toLowerCase();
+    if (normalizedName.isNotEmpty) {
+      for (final d in drivers.values) {
+        if (d.driverName.trim().toLowerCase() == normalizedName &&
+            d.lat != 0 &&
+            d.lng != 0) {
+          return d;
+        }
+      }
+    }
+    return null;
   }
 
   static double haversineMeters(
