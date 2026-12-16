@@ -46,9 +46,11 @@ BEGIN
       AND kcu.column_name <> 'driver_id'
   ) THEN
     EXECUTE format('ALTER TABLE public.driver_locations DROP CONSTRAINT %I', pk_name);
+    EXECUTE 'ALTER TABLE public.driver_locations REPLICA IDENTITY FULL';
     EXECUTE 'DELETE FROM public.driver_locations WHERE driver_id IS NULL';
     EXECUTE 'DELETE FROM public.driver_locations a USING public.driver_locations b WHERE a.ctid < b.ctid AND a.driver_id = b.driver_id';
     EXECUTE 'ALTER TABLE public.driver_locations ADD PRIMARY KEY (driver_id)';
+    EXECUTE 'ALTER TABLE public.driver_locations REPLICA IDENTITY DEFAULT';
   END IF;
 
   IF EXISTS (
