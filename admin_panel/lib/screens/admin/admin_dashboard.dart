@@ -23,6 +23,7 @@ import '../../services/chat_service.dart';
 import '../../services/delivery_issue_service.dart';
 import '../../services/compliance_permit_service.dart';
 import '../../services/admin_audit_service.dart';
+import '../../services/driver_location_service.dart';
 import '../../services/psgc_service.dart';
 import '../../core/utils/download_helper.dart' as dh;
 import '../../core/utils/laptop_file_picker.dart';
@@ -61,6 +62,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _selectedSettingsPage = 0;
   List<UserModel> _allUsers = [];
   List<UserModel> _filteredUsers = [];
+  final Map<String, DriverLocationRecord> _liveDriverLocations = {};
+  StreamSubscription<List<DriverLocationRecord>>? _driverLocSub;
 
   // Tab indexing maps directly to sidebar:
   // 0: Dashboard, 1: Orders, 2: Deliveries, 3: Customers, 4: Inventory, 5: Payments, 6: Reports, 7: AI Chat Support, 8: Users, 9: Settings
@@ -446,10 +449,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
     ProfileAvatarService.loadAvatar();
     _loadAllDashboardData();
     _listenToSupabaseProfiles();
+    _driverLocSub = DriverLocationService.instance
+        .watchAllDriverLocations()
+        .listen((rows) {
+      if (!mounted) return;
+      setState(() {
+        _liveDriverLocations
+          ..clear()
+          ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+      });
+    });
   }
 
   @override
   void dispose() {
+    _driverLocSub?.cancel();
     _profilesSubscription?.cancel();
     _searchController.dispose();
     _inventorySearchController.dispose();

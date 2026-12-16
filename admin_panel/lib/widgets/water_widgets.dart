@@ -856,8 +856,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   }
 
   void _resetView() {
+    final onlineDriver = _liveDrivers.values.cast<DriverLocationRecord?>().firstWhere(
+          (d) => d != null && d.isOnline && d.lat != 0 && d.lng != 0,
+          orElse: () => null,
+        );
     setState(() {
-      _mapCenter = _stationHQ;
+      _mapCenter = onlineDriver != null
+          ? LatLng(onlineDriver.lat, onlineDriver.lng)
+          : _stationHQ;
       _zoom = 14;
     });
   }
@@ -867,10 +873,11 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     super.didUpdateWidget(oldWidget);
     if (widget.selectedOrder != null && widget.selectedOrder != oldWidget.selectedOrder) {
       final dest = _getOrderCoord(widget.selectedOrder!, 0);
+      final origin = _getRouteOrigin(widget.selectedOrder!);
       setState(() {
         _mapCenter = LatLng(
-          (dest.latitude + _stationHQ.latitude) / 2.0 - 0.001,
-          (dest.longitude + _stationHQ.longitude) / 2.0,
+          (dest.latitude + origin.latitude) / 2.0 - 0.001,
+          (dest.longitude + origin.longitude) / 2.0,
         );
         _zoom = 15;
       });
@@ -1035,6 +1042,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
           );
 
           // 2. Active & Pending Orders + Riders
+          final Set<String> renderedDriverIds = {};
           for (int i = 0; i < activeOrders.length; i++) {
             final o = activeOrders[i];
             final isSelected = trackedOrder?.id == o.id;
@@ -1093,6 +1101,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
             );
 
             if (isActive && o.driverName != null) {
+              if (o.driverId != null && o.driverId!.isNotEmpty) {
+                renderedDriverIds.add(o.driverId!);
+              }
               final drvPt = toScreen(driverCoord);
               pinWidgets.add(
                 Positioned(
@@ -1129,6 +1140,50 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                 ),
               );
             }
+          }
+
+          // 3. Plot any other online drivers broadcasting live GPS (even between deliveries)
+          for (final d in _liveDrivers.values) {
+            if (renderedDriverIds.contains(d.driverId) ||
+                !d.isOnline ||
+                d.lat == 0 ||
+                d.lng == 0) {
+              continue;
+            }
+            final drvPt = toScreen(LatLng(d.lat, d.lng));
+            final labelName =
+                d.driverName.isNotEmpty ? d.driverName : 'Online Rider';
+            pinWidgets.add(
+              Positioned(
+                left: drvPt.dx - 17,
+                top: drvPt.dy - 17,
+                child: Tooltip(
+                  message: '🛵 $labelName (Online • Live GPS)',
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF059669), Color(0xFF10B981)],
+                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF059669).withValues(alpha: 0.45),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.two_wheeler_rounded,
+                      color: Colors.white,
+                      size: 17,
+                    ),
+                  ),
+                ),
+              ),
+            );
           }
 
           return GestureDetector(

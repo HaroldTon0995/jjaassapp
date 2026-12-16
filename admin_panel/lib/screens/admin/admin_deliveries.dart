@@ -572,12 +572,52 @@ extension _AdminDeliveries on _AdminDashboardState {
                                             ),
                                           ),
                                           const SizedBox(width: 12),
-                                          Text(
-                                            'Distance: ${o.distance}',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: titleTextColor,
-                                            ),
+                                          Builder(
+                                            builder: (_) {
+                                              final liveDrv = o.driverId != null
+                                                  ? _liveDriverLocations[
+                                                      o.driverId!]
+                                                  : null;
+                                              if (liveDrv != null &&
+                                                  o.latitude != null &&
+                                                  o.longitude != null &&
+                                                  (o.orderStatus ==
+                                                          OrderStatus
+                                                              .assigned ||
+                                                      o.orderStatus ==
+                                                          OrderStatus
+                                                              .onDelivery)) {
+                                                final meters =
+                                                    DriverLocationService
+                                                        .haversineMeters(
+                                                  liveDrv.lat,
+                                                  liveDrv.lng,
+                                                  o.latitude!,
+                                                  o.longitude!,
+                                                );
+                                                final distLabel = meters < 1000
+                                                    ? '${meters.round()} m'
+                                                    : '${(meters / 1000).toStringAsFixed(1)} km';
+                                                final etaMins = (meters / 400.0)
+                                                    .ceil()
+                                                    .clamp(1, 999);
+                                                return Text(
+                                                  'Live Rider: $distLabel (~$etaMins min${etaMins == 1 ? '' : 's'})',
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppTheme.success,
+                                                  ),
+                                                );
+                                              }
+                                              return Text(
+                                                'Distance: ${o.distance}',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: titleTextColor,
+                                                ),
+                                              );
+                                            },
                                           ),
                                         ],
                                       ),
