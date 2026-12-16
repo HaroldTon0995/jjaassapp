@@ -6501,7 +6501,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          color: const Color(0xFFF1F5F9),
+          color: AppTheme.bgOf(context),
           child: Row(
             children: [
               Icon(Icons.info_outline_rounded,

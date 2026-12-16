@@ -539,12 +539,12 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
 
         // QR Code Preview (Optional)
         if (_showQrCode) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Center(
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.surfaceOf(context),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.grey.shade300),
               ),
@@ -560,18 +560,18 @@ class _GCashPaymentModalState extends State<GCashPaymentModal>
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, progress) {
                           if (progress == null) return child;
-                          return const SizedBox(
+                          return SizedBox(
                             height: 160,
                             width: 160,
                             child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
                           );
                         },
                         errorBuilder: (context, err, stack) =>
-                            const Icon(Icons.qr_code_2, size: 160, color: Colors.black87),
+                            Icon(Icons.qr_code_2, size: 160, color: AppTheme.textOf(context)),
                       ),
                     )
                   else
-                    const Icon(Icons.qr_code_2, size: 160, color: Colors.black87),
+                    Icon(Icons.qr_code_2, size: 160, color: AppTheme.textOf(context)),
                   const SizedBox(height: 8),
                   Text(
                     'Scan with GCash app to pay',

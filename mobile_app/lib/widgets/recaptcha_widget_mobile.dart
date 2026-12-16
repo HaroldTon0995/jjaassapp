@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../core/theme/app_theme.dart';
 
 class RecaptchaWidget extends StatefulWidget {
   final String siteKey;
@@ -149,7 +150,7 @@ class _RecaptchaPopupDialogState extends State<_RecaptchaPopupDialog> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surfaceOf(context),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: SizedBox(

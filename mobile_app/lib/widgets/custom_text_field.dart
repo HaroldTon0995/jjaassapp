@@ -59,7 +59,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 icon: Icon(
                   _obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                   size: 22,
-                  color: AppTheme.mutedText,
+                  color: AppTheme.mutedOf(context),
                 ),
                 onPressed: () {
                   setState(() {

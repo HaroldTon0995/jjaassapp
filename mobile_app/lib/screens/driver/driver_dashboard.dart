@@ -4726,7 +4726,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         // Desk Sub-Header with Admin Status & Full Modal Shortcut
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          color: const Color(0xFFF1F5F9),
+          color: AppTheme.bgOf(context),
           child: Row(
             children: [
               Container(

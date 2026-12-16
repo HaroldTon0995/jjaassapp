@@ -144,9 +144,10 @@ class _ProfilePhotoDialogState extends State<ProfilePhotoDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = widget.isDark || AppTheme.isDark(context);
     final previewImage = ProfileAvatarService.memoryImageFor(_previewDataUrl);
     return AlertDialog(
-      backgroundColor: widget.isDark ? AppTheme.darkSurface : Colors.white,
+      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: const Row(
         children: [

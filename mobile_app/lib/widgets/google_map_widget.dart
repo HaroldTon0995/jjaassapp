@@ -895,7 +895,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                           vertical: isCompactHeight ? 8 : 11,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.surfaceOf(context),
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
@@ -970,7 +970,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                       // Part 3: Bottom Rider Motorbike Info & Interactive Chat Action Card
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.surfaceOf(context),
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(

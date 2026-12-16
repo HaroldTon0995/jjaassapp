@@ -268,7 +268,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
         width: 720,
         height: 600,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surfaceOf(context),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -626,7 +626,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                     Expanded(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.surfaceOf(context),
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(color: const Color(0xFFCBD5E1)),
                         ),

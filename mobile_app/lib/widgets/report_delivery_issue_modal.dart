@@ -314,7 +314,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                   onPressed: _affectedCount > 1
                       ? () => setState(() => _affectedCount--)
                       : null,
-                  icon: const Icon(Icons.remove, size: 18),
+                  icon: Icon(Icons.remove, size: 18),
                   padding: EdgeInsets.zero,
                   constraints:
                       const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -324,7 +324,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.surfaceOf(context),
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
@@ -639,8 +639,8 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
     // Bottom Sheet on mobile
     if (widget.isBottomSheet) {
       return Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceOf(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: SafeArea(

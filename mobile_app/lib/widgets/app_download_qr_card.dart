@@ -99,7 +99,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDark;
+    final isDark = widget.isDark || AppTheme.isDark(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -124,7 +124,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
           final qrWidget = Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
@@ -133,13 +133,13 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
               width: 112,
               height: 112,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const SizedBox(
+              errorBuilder: (_, _, _) => SizedBox(
                 width: 112,
                 height: 112,
                 child: Icon(
                   Icons.qr_code_2_rounded,
                   size: 72,
-                  color: AppTheme.navyColor,
+                  color: AppTheme.headingOf(context),
                 ),
               ),
             ),
@@ -234,7 +234,7 @@ class _AppDownloadQrCardState extends State<AppDownloadQrCard> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.navyColor,
                       side: BorderSide(
-                        color: AppTheme.navyColor.withValues(alpha: 0.35),
+                        color: AppTheme.headingOf(context).withValues(alpha: 0.35),
                       ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
