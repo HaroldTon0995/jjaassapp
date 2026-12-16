@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
+import '../services/driver_location_service.dart';
 import '../services/tracking_service.dart';
 
 class GoogleMapWidget extends StatefulWidget {
@@ -96,10 +97,16 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
 
   void _setupRouteAndTracking() {
     final dest = _destinationCoord;
-    _originCoord = LatLng(AppConstants.stationLat, AppConstants.stationLng);
+    final liveDriver =
+        widget.isDriverView ? DriverLocationService.instance.lastPosition : null;
+    _originCoord = liveDriver != null
+        ? LatLng(liveDriver.latitude, liveDriver.longitude)
+        : LatLng(AppConstants.stationLat, AppConstants.stationLng);
     _routePoints = _buildStreetGridFallbackRoute(_originCoord, dest);
-    _routeProgress = 0.42;
-    _driverCoord = _interpolateAlongRoute(_routePoints, _routeProgress);
+    _routeProgress = liveDriver != null ? 0.05 : 0.42;
+    _driverCoord = liveDriver != null
+        ? _originCoord
+        : _interpolateAlongRoute(_routePoints, _routeProgress);
     _mapCenter = LatLng(
       (dest.latitude + _driverCoord.latitude) / 2.0 - 0.0012,
       (dest.longitude + _driverCoord.longitude) / 2.0,
@@ -116,10 +123,17 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
         oldWidget.destinationLat != widget.destinationLat ||
         oldWidget.destinationLng != widget.destinationLng) {
       final dest = _destinationCoord;
-      _originCoord = LatLng(AppConstants.stationLat, AppConstants.stationLng);
+      final liveDriver = widget.isDriverView
+          ? DriverLocationService.instance.lastPosition
+          : null;
+      _originCoord = liveDriver != null
+          ? LatLng(liveDriver.latitude, liveDriver.longitude)
+          : LatLng(AppConstants.stationLat, AppConstants.stationLng);
       _routePoints = _buildStreetGridFallbackRoute(_originCoord, dest);
-      _routeProgress = 0.42;
-      _driverCoord = _interpolateAlongRoute(_routePoints, _routeProgress);
+      _routeProgress = liveDriver != null ? 0.05 : 0.42;
+      _driverCoord = liveDriver != null
+          ? _originCoord
+          : _interpolateAlongRoute(_routePoints, _routeProgress);
       _zoomToFitMarkers();
       _fetchOsrmStreetRoute(_originCoord, dest);
     }
@@ -389,13 +403,17 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
       ).listen((Position position) {
         if (mounted && _isWithinAlbayArea(position.latitude, position.longitude)) {
           final dest = _destinationCoord;
-          final totalDist = max(0.2, _calculateDistanceKm(_originCoord, dest));
           final newPos = LatLng(position.latitude, position.longitude);
-          final remDist = _calculateDistanceKm(newPos, dest);
+          final movedFromOrigin = _calculateDistanceKm(_originCoord, newPos);
           setState(() {
             _driverCoord = newPos;
-            _routeProgress = (1.0 - (remDist / totalDist)).clamp(0.15, 0.95);
+            if (widget.isDriverView) {
+              _originCoord = newPos;
+            }
           });
+          if (widget.isDriverView && movedFromOrigin >= 0.08) {
+            _fetchOsrmStreetRoute(newPos, dest);
+          }
           TrackingService.publish(
             orderId: widget.orderId,
             driverId: 'driver',

@@ -96,6 +96,7 @@ class DriverLocationService {
       _etaCache = {};
 
   bool get isBroadcasting => _positionSub != null && _broadcastDriverId != null;
+  Position? get lastPosition => _lastPosition;
 
   Future<void> startBroadcasting({
     required String driverId,

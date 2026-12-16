@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
+import 'driver_location_service.dart';
 import '../models/order_model.dart';
 import '../providers/order_provider.dart';
 import 'compliance_permit_service.dart';
@@ -573,8 +574,9 @@ class AiSupportService {
       });
     }
 
-    double currentLat = AppConstants.stationLat;
-    double currentLng = AppConstants.stationLng;
+    final livePos = DriverLocationService.instance.lastPosition;
+    double currentLat = livePos?.latitude ?? AppConstants.stationLat;
+    double currentLng = livePos?.longitude ?? AppConstants.stationLng;
     final List<Map<String, dynamic>> optimizedPath = [];
     double totalDistance = 0.0;
 

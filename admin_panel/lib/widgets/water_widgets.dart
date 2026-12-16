@@ -675,6 +675,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   LatLng _mapCenter = LatLng(AppConstants.stationLat, AppConstants.stationLng);
   int _zoom = 14;
   final Map<String, List<LatLng>> _mapboxRouteCache = {};
+  final Map<String, LatLng> _mapboxOriginCache = {};
   final Map<String, int> _mapboxEtaCache = {};
   final Set<String> _fetchingRouteIds = {};
   final Map<String, DriverLocationRecord> _liveDrivers = {};
@@ -763,17 +764,42 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     ];
   }
 
-  Future<void> _ensureMapboxRoute(String orderId, LatLng destCoord) async {
-    if (_mapboxRouteCache.containsKey(orderId) ||
+  LatLng _getRouteOrigin(OrderModel order) {
+    final did = order.driverId;
+    if (did != null && _liveDrivers.containsKey(did)) {
+      final live = _liveDrivers[did]!;
+      if (live.lat != 0 && live.lng != 0) {
+        return LatLng(live.lat, live.lng);
+      }
+    }
+    return _stationHQ;
+  }
+
+  Future<void> _ensureMapboxRoute(
+    String orderId,
+    LatLng originCoord,
+    LatLng destCoord,
+  ) async {
+    final prevOrigin = _mapboxOriginCache[orderId];
+    final originMoved = prevOrigin == null ||
+        DriverLocationService.haversineMeters(
+              prevOrigin.latitude,
+              prevOrigin.longitude,
+              originCoord.latitude,
+              originCoord.longitude,
+            ) >=
+            100.0;
+    if ((!originMoved && _mapboxRouteCache.containsKey(orderId)) ||
         _fetchingRouteIds.contains(orderId) ||
         AppConstants.mapboxAccessToken.isEmpty) {
       return;
     }
     _fetchingRouteIds.add(orderId);
+    _mapboxOriginCache[orderId] = originCoord;
     try {
       final url = Uri.parse(
         'https://api.mapbox.com/directions/v5/mapbox/driving/'
-        '${_stationHQ.longitude},${_stationHQ.latitude};${destCoord.longitude},${destCoord.latitude}'
+        '${originCoord.longitude},${originCoord.latitude};${destCoord.longitude},${destCoord.latitude}'
         '?geometries=geojson&overview=full&access_token=${AppConstants.mapboxAccessToken}',
       );
       final res = await http.get(url).timeout(const Duration(seconds: 5));
@@ -861,10 +887,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     final OrderModel? trackedOrder = widget.selectedOrder ??
         (activeDispatches.isNotEmpty ? activeDispatches.first : null);
 
-    // Prefetch Mapbox Directions routes for active dispatches
+    // Prefetch Mapbox Directions routes for active dispatches from each driver's live GPS
     for (int i = 0; i < activeDispatches.length; i++) {
       final o = activeDispatches[i];
-      _ensureMapboxRoute(o.id, _getOrderCoord(o, i));
+      _ensureMapboxRoute(o.id, _getRouteOrigin(o), _getOrderCoord(o, i));
     }
 
     final double routeProgress = trackedOrder == null
@@ -1013,8 +1039,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
             final o = activeOrders[i];
             final isSelected = trackedOrder?.id == o.id;
             final destCoord = _getOrderCoord(o, i);
+            final originCoord = _getRouteOrigin(o);
             final routeCoords = _mapboxRouteCache[o.id] ??
-                _buildStreetRouteWaypoints(_stationHQ, destCoord);
+                _buildStreetRouteWaypoints(originCoord, destCoord);
             final driverCoord = _getDriverCoord(o, routeCoords);
             final isActive =
                 o.orderStatus == OrderStatus.onDelivery || o.orderStatus == OrderStatus.assigned;
