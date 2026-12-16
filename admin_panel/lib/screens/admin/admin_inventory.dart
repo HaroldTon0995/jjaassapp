@@ -1409,6 +1409,430 @@ extension _AdminInventory on _AdminDashboardState {
     );
   }
 
+  void _showRecordManualBorrowDialog(bool isDark) {
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final customers = _allUsers
+        .where((u) => u.role == UserRole.customer)
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    bool isRegistered = customers.isNotEmpty;
+    UserModel? selectedCustomer = customers.isNotEmpty ? customers.first : null;
+    final nameCtrl = TextEditingController(
+      text: selectedCustomer?.name ?? '',
+    );
+    final phoneCtrl = TextEditingController(
+      text: selectedCustomer?.phone ?? '',
+    );
+    final addressCtrl = TextEditingController(
+      text: selectedCustomer?.address ?? '',
+    );
+    final slimCtrl = TextEditingController(text: '1');
+    final roundCtrl = TextEditingController(text: '0');
+    final notesCtrl = TextEditingController();
+    bool isSubmitting = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final availSlim = orderProvider.remainingSlimGallons.toInt();
+          final availRound = orderProvider.remainingRoundGallons.toInt();
+
+          return AlertDialog(
+            backgroundColor: AppTheme.surfaceOf(ctx),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Row(
+              children: [
+                const Icon(
+                  Icons.playlist_add_rounded,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Record Borrowed Gallons',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(ctx),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            label: const Center(child: Text('Registered Customer')),
+                            selected: isRegistered,
+                            onSelected: customers.isEmpty
+                                ? null
+                                : (_) {
+                                    setDialogState(() {
+                                      isRegistered = true;
+                                      if (selectedCustomer != null) {
+                                        nameCtrl.text = selectedCustomer!.name;
+                                        phoneCtrl.text =
+                                            selectedCustomer!.phone;
+                                        addressCtrl.text =
+                                            selectedCustomer!.address;
+                                      }
+                                    });
+                                  },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoiceChip(
+                            label: const Center(child: Text('Walk-in Customer')),
+                            selected: !isRegistered,
+                            onSelected: (_) {
+                              setDialogState(() {
+                                isRegistered = false;
+                                nameCtrl.clear();
+                                phoneCtrl.clear();
+                                addressCtrl.clear();
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (isRegistered && customers.isNotEmpty) ...[
+                      DropdownButtonFormField<UserModel>(
+                        initialValue: selectedCustomer,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Select Customer',
+                          prefixIcon: Icon(Icons.person_search_rounded),
+                        ),
+                        items: customers.map((c) {
+                          return DropdownMenuItem<UserModel>(
+                            value: c,
+                            child: Text(
+                              '${c.name}${c.phone.isNotEmpty ? ' (${c.phone})' : ''}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setDialogState(() {
+                            selectedCustomer = val;
+                            nameCtrl.text = val.name;
+                            phoneCtrl.text = val.phone;
+                            addressCtrl.text = val.address;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ] else ...[
+                      TextField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Customer Name *',
+                          prefixIcon: Icon(Icons.person_outline_rounded),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: phoneCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Phone Number (Optional)',
+                          prefixIcon: Icon(Icons.phone_outlined),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: addressCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Address / Barangay (Optional)',
+                          prefixIcon: Icon(Icons.location_on_outlined),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: slimCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: '5-Gal Slim Qty',
+                              helperText: 'Available: $availSlim',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: roundCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: '5-Gal Round Qty',
+                              helperText: 'Available: $availRound',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: notesCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes (Optional)',
+                        hintText: 'e.g., Borrowed for fiesta / weekly refill',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton.icon(
+                onPressed: isSubmitting
+                    ? null
+                    : () async {
+                        final cleanName = nameCtrl.text.trim();
+                        final slimQty = int.tryParse(slimCtrl.text.trim()) ?? 0;
+                        final roundQty =
+                            int.tryParse(roundCtrl.text.trim()) ?? 0;
+                        if (cleanName.isEmpty) {
+                          Helpers.showSnackBar(
+                            context,
+                            'Please enter or select a customer name.',
+                            isError: true,
+                          );
+                          return;
+                        }
+                        if (slimQty <= 0 && roundQty <= 0) {
+                          Helpers.showSnackBar(
+                            context,
+                            'Enter at least 1 Slim or Round gallon.',
+                            isError: true,
+                          );
+                          return;
+                        }
+                        if (slimQty > availSlim || roundQty > availRound) {
+                          Helpers.showSnackBar(
+                            context,
+                            'Requested quantity exceeds available container stock.',
+                            isError: true,
+                          );
+                          return;
+                        }
+                        setDialogState(() => isSubmitting = true);
+                        try {
+                          await orderProvider.addManualCustomerBorrow(
+                            customerId: isRegistered ? selectedCustomer?.id : null,
+                            customerName: cleanName,
+                            customerPhone: phoneCtrl.text.trim(),
+                            deliveryAddress: addressCtrl.text.trim().isNotEmpty
+                                ? addressCtrl.text.trim()
+                                : 'Station Walk-in',
+                            slimQty: slimQty,
+                            roundQty: roundQty,
+                            notes: notesCtrl.text.trim(),
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) {
+                            Helpers.showSnackBar(
+                              context,
+                              'Recorded borrowed gallons for $cleanName.',
+                            );
+                          }
+                        } catch (e) {
+                          setDialogState(() => isSubmitting = false);
+                          if (mounted) {
+                            Helpers.showSnackBar(
+                              context,
+                              'Failed to save borrow record: $e',
+                              isError: true,
+                            );
+                          }
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                ),
+                icon: isSubmitting
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_rounded, size: 16),
+                label: const Text('Save Borrow Log'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showEditManualBorrowDialog(Map<String, dynamic> borrow) {
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final mbId = (borrow['manualBorrowId'] ?? '').toString();
+    final gallonType = (borrow['gallonType'] ?? '5-Gallon Slim').toString();
+    final qtyCtrl = TextEditingController(
+      text: '${borrow['quantity'] ?? 1}',
+    );
+    final notesCtrl = TextEditingController(
+      text: (borrow['notes'] ?? '').toString(),
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceOf(ctx),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Edit Borrowed $gallonType',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppTheme.headingOf(ctx),
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: qtyCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Quantity',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: notesCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Notes (Optional)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final newQty = int.tryParse(qtyCtrl.text.trim()) ?? 0;
+              if (newQty <= 0) {
+                Helpers.showSnackBar(
+                  context,
+                  'Quantity must be at least 1.',
+                  isError: true,
+                );
+                return;
+              }
+              try {
+                await orderProvider.updateManualCustomerBorrow(
+                  manualBorrowId: mbId,
+                  gallonType: gallonType,
+                  newQty: newQty,
+                  notes: notesCtrl.text.trim(),
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  Helpers.showSnackBar(context, 'Borrow record updated.');
+                }
+              } catch (e) {
+                if (mounted) {
+                  Helpers.showSnackBar(
+                    context,
+                    'Failed to update borrow record: $e',
+                    isError: true,
+                  );
+                }
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteManualBorrow(Map<String, dynamic> borrow) {
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final mbId = (borrow['manualBorrowId'] ?? '').toString();
+    final custName = (borrow['customerName'] ?? 'Customer').toString();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceOf(ctx),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Delete Borrow Record?',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppTheme.headingOf(ctx),
+          ),
+        ),
+        content: Text(
+          'Remove this manual borrow entry for $custName? If unreturned, the gallons will be restored to station stock.',
+          style: TextStyle(color: AppTheme.textOf(ctx)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await orderProvider.deleteManualCustomerBorrow(mbId);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  Helpers.showSnackBar(context, 'Borrow record deleted.');
+                }
+              } catch (e) {
+                if (mounted) {
+                  Helpers.showSnackBar(
+                    context,
+                    'Failed to delete borrow record: $e',
+                    isError: true,
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
   // Return Gallon Dialog
   void _showReturnGallonDialog(bool isDark, Map<String, dynamic> borrow) {
     final qtyController = TextEditingController(
@@ -3656,6 +4080,44 @@ extension _AdminInventory on _AdminDashboardState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Customer Borrowed Gallons Log',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.headingOf(context),
+                          ),
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () => _showRecordManualBorrowDialog(isDark),
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text(
+                          'Record Borrowed Gallons',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   // Search Input
                   TextField(
                     controller: _borrowSearchController,
@@ -3915,6 +4377,28 @@ extension _AdminInventory on _AdminDashboardState {
                                       ),
                                     ),
                                   ),
+                                  if (borrow['isManualBorrow'] == true) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.primaryColor
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Text(
+                                        'Manual',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.primaryColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -4105,6 +4589,33 @@ extension _AdminInventory on _AdminDashboardState {
                                         runSpacing: 6,
                                         alignment: WrapAlignment.end,
                                         children: [
+                                          if (borrow['isManualBorrow'] ==
+                                              true) ...[
+                                            IconButton(
+                                              tooltip: 'Edit Quantity',
+                                              icon: const Icon(
+                                                Icons.edit_outlined,
+                                                size: 18,
+                                                color: AppTheme.primaryColor,
+                                              ),
+                                              onPressed: () =>
+                                                  _showEditManualBorrowDialog(
+                                                    borrow,
+                                                  ),
+                                            ),
+                                            IconButton(
+                                              tooltip: 'Delete Borrow Record',
+                                              icon: const Icon(
+                                                Icons.delete_outline_rounded,
+                                                size: 18,
+                                                color: AppTheme.danger,
+                                              ),
+                                              onPressed: () =>
+                                                  _confirmDeleteManualBorrow(
+                                                    borrow,
+                                                  ),
+                                            ),
+                                          ],
                                           OutlinedButton.icon(
                                             onPressed: () =>
                                                 _showScheduleCollectionDialog(

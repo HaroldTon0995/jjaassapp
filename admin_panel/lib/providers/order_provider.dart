@@ -9,6 +9,7 @@ import '../services/inventory_storage.dart';
 
 class OrderProvider extends ChangeNotifier {
   final List<OrderModel> _orders = [];
+  final List<Map<String, dynamic>> _manualBorrows = [];
   final Map<String, double> _driverCashedOutEarnings = {};
   final Set<String> _deletedProductIds = {};
   bool _isLoading = false;
@@ -597,6 +598,60 @@ class OrderProvider extends ChangeNotifier {
         });
       }
     }
+    // Include manual admin-recorded customer_borrows
+    for (final mb in _manualBorrows) {
+      final int slimQty = (mb['slim_qty'] as num?)?.toInt() ?? 0;
+      final int roundQty = (mb['round_qty'] as num?)?.toInt() ?? 0;
+      final bool isReturned = mb['is_returned'] == true;
+      final String mbId = (mb['id'] ?? '').toString();
+      final String shortRef =
+          mbId.length >= 6 ? mbId.substring(0, 6).toUpperCase() : mbId;
+      final DateTime borrowedAt = DateTime.tryParse(
+            (mb['created_at'] ?? '').toString(),
+          )?.toLocal() ??
+          DateTime.now();
+      if (slimQty > 0) {
+        list.add({
+          'orderId': 'manual_$mbId',
+          'manualBorrowId': mbId,
+          'isManualBorrow': true,
+          'txnId': 'BORROW-$shortRef',
+          'customerId': (mb['customer_id'] ?? '').toString(),
+          'customerName': (mb['customer_name'] ?? 'Walk-in Customer').toString(),
+          'customerPhone': (mb['customer_phone'] ?? '').toString(),
+          'deliveryAddress': (mb['delivery_address'] ?? 'Station Walk-in').toString(),
+          'notes': (mb['notes'] ?? '').toString(),
+          'gallonType': '5-Gallon Slim',
+          'quantity': slimQty,
+          'orderStatus': OrderStatus.completed,
+          'borrowedAt': borrowedAt,
+          'isReturned': isReturned,
+        });
+      }
+      if (roundQty > 0) {
+        list.add({
+          'orderId': 'manual_$mbId',
+          'manualBorrowId': mbId,
+          'isManualBorrow': true,
+          'txnId': 'BORROW-$shortRef',
+          'customerId': (mb['customer_id'] ?? '').toString(),
+          'customerName': (mb['customer_name'] ?? 'Walk-in Customer').toString(),
+          'customerPhone': (mb['customer_phone'] ?? '').toString(),
+          'deliveryAddress': (mb['delivery_address'] ?? 'Station Walk-in').toString(),
+          'notes': (mb['notes'] ?? '').toString(),
+          'gallonType': '5-Gallon Round',
+          'quantity': roundQty,
+          'orderStatus': OrderStatus.completed,
+          'borrowedAt': borrowedAt,
+          'isReturned': isReturned,
+        });
+      }
+    }
+    list.sort((a, b) {
+      final da = a['borrowedAt'] as DateTime? ?? DateTime(2000);
+      final db = b['borrowedAt'] as DateTime? ?? DateTime(2000);
+      return db.compareTo(da);
+    });
     return list;
   }
 
@@ -655,6 +710,27 @@ class OrderProvider extends ChangeNotifier {
       }
 
     _returnedGallonOrderIds.add(orderId);
+    if (orderId.startsWith('manual_')) {
+      final mbId = orderId.substring('manual_'.length);
+      final mbIdx = _manualBorrows.indexWhere((b) => b['id']?.toString() == mbId);
+      if (mbIdx != -1) {
+        _manualBorrows[mbIdx]['is_returned'] = true;
+        _manualBorrows[mbIdx]['returned_at'] = DateTime.now().toIso8601String();
+      }
+      if (_isSupabaseConfigured) {
+        try {
+          Supabase.instance.client
+              .from('customer_borrows')
+              .update({
+                'is_returned': true,
+                'returned_at': DateTime.now().toUtc().toIso8601String(),
+                'updated_at': DateTime.now().toUtc().toIso8601String(),
+              })
+              .eq('id', mbId)
+              .catchError((_) {});
+        } catch (_) {}
+      }
+    }
     final orderIdx = _orders.indexWhere((o) => o.id == orderId);
     if (orderIdx != -1) {
       _orders[orderIdx].isBorrowingContainers = false;
@@ -1609,6 +1685,7 @@ class OrderProvider extends ChangeNotifier {
       // 1. Initial direct fetch
       fetchSupabaseOrders();
       fetchSupabaseInventory();
+      fetchCustomerBorrows();
       // 2. Realtime Stream
       _listenToSupabaseOrders();
       _listenToSupabaseInventory();
@@ -1616,6 +1693,7 @@ class OrderProvider extends ChangeNotifier {
       _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         fetchSupabaseOrders(silent: true);
         fetchSupabaseInventory(silent: true);
+        fetchCustomerBorrows();
       });
     } else {
       _seedMockOrders();
@@ -2385,6 +2463,189 @@ class OrderProvider extends ChangeNotifier {
 
   int getActiveDeliveriesCount() {
     return _orders.where((o) => o.orderStatus == OrderStatus.onDelivery).length;
+  }
+
+  Future<void> fetchCustomerBorrows() async {
+    if (!_isSupabaseConfigured) return;
+    try {
+      final response = await Supabase.instance.client
+          .from('customer_borrows')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(200);
+      _manualBorrows
+        ..clear()
+        ..addAll(
+          (response as List).map(
+            (e) => Map<String, dynamic>.from(e as Map),
+          ),
+        );
+      notifyListeners();
+    } catch (e) {
+      debugPrint('fetchCustomerBorrows skipped: $e');
+    }
+  }
+
+  void _adjustContainerStock(String itemId, int delta) {
+    if (delta == 0) return;
+    final idx = _inventoryItems.indexWhere((p) => p['id'] == itemId);
+    if (idx == -1) return;
+    final currentStock = (_inventoryItems[idx]['stock'] as num).toDouble();
+    final newStock = max(0.0, currentStock + delta);
+    final capacity = (_inventoryItems[idx]['capacity'] as num).toDouble();
+    _inventoryItems[idx]['stock'] = newStock;
+    _inventoryItems[idx]['capacity'] = max(capacity, newStock);
+    _syncInventoryToSupabase(_inventoryItems[idx], action: 'update');
+  }
+
+  Future<void> addManualCustomerBorrow({
+    String? customerId,
+    required String customerName,
+    String customerPhone = '',
+    String deliveryAddress = '',
+    required int slimQty,
+    required int roundQty,
+    String notes = '',
+  }) async {
+    if (slimQty <= 0 && roundQty <= 0) {
+      throw Exception('Please enter at least 1 Slim or Round gallon.');
+    }
+
+    final cleanCustomerId =
+        (customerId != null && customerId.trim().isNotEmpty)
+            ? customerId.trim()
+            : null;
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+
+    final rowsToInsert = <Map<String, dynamic>>[];
+    if (slimQty > 0) {
+      rowsToInsert.add({
+        'customer_id': ?cleanCustomerId,
+        'customer_name': customerName.trim(),
+        'customer_phone': customerPhone.trim(),
+        'delivery_address': deliveryAddress.trim(),
+        'slim_qty': slimQty,
+        'round_qty': 0,
+        'notes': notes.trim(),
+        'is_returned': false,
+        'created_at': nowIso,
+        'updated_at': nowIso,
+      });
+    }
+    if (roundQty > 0) {
+      rowsToInsert.add({
+        'customer_id': ?cleanCustomerId,
+        'customer_name': customerName.trim(),
+        'customer_phone': customerPhone.trim(),
+        'delivery_address': deliveryAddress.trim(),
+        'slim_qty': 0,
+        'round_qty': roundQty,
+        'notes': notes.trim(),
+        'is_returned': false,
+        'created_at': nowIso,
+        'updated_at': nowIso,
+      });
+    }
+
+    if (_isSupabaseConfigured) {
+      final inserted = await Supabase.instance.client
+          .from('customer_borrows')
+          .insert(rowsToInsert)
+          .select();
+      for (final row in (inserted as List)) {
+        _manualBorrows.insert(0, Map<String, dynamic>.from(row as Map));
+      }
+    } else {
+      for (int i = 0; i < rowsToInsert.length; i++) {
+        final localRow = Map<String, dynamic>.from(rowsToInsert[i]);
+        localRow['id'] = 'local_${DateTime.now().millisecondsSinceEpoch}_$i';
+        _manualBorrows.insert(0, localRow);
+      }
+    }
+
+    _adjustContainerStock('item_slim_gallon', -slimQty);
+    _adjustContainerStock('item_round_gallon', -roundQty);
+    InventoryStorage.saveInventory(_inventoryItems);
+    notifyListeners();
+  }
+
+  Future<void> updateManualCustomerBorrow({
+    required String manualBorrowId,
+    required String gallonType,
+    required int newQty,
+    String? notes,
+  }) async {
+    if (newQty <= 0) {
+      throw Exception('Quantity must be at least 1.');
+    }
+    final idx = _manualBorrows.indexWhere(
+      (b) => b['id']?.toString() == manualBorrowId,
+    );
+    if (idx == -1) return;
+
+    final row = _manualBorrows[idx];
+    final isSlim = gallonType.toLowerCase().contains('slim');
+    final int oldQty = isSlim
+        ? ((row['slim_qty'] as num?)?.toInt() ?? 0)
+        : ((row['round_qty'] as num?)?.toInt() ?? 0);
+    final bool isReturned = row['is_returned'] == true;
+    final int delta = newQty - oldQty;
+
+    final payload = <String, dynamic>{
+      if (isSlim) 'slim_qty': newQty else 'round_qty': newQty,
+      if (notes != null) 'notes': notes.trim(),
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    if (_isSupabaseConfigured && !manualBorrowId.startsWith('local_')) {
+      await Supabase.instance.client
+          .from('customer_borrows')
+          .update(payload)
+          .eq('id', manualBorrowId);
+    }
+
+    if (isSlim) {
+      row['slim_qty'] = newQty;
+    } else {
+      row['round_qty'] = newQty;
+    }
+    if (notes != null) row['notes'] = notes.trim();
+
+    if (!isReturned && delta != 0) {
+      _adjustContainerStock(
+        isSlim ? 'item_slim_gallon' : 'item_round_gallon',
+        -delta,
+      );
+      InventoryStorage.saveInventory(_inventoryItems);
+    }
+    notifyListeners();
+  }
+
+  Future<void> deleteManualCustomerBorrow(String manualBorrowId) async {
+    final idx = _manualBorrows.indexWhere(
+      (b) => b['id']?.toString() == manualBorrowId,
+    );
+    if (idx == -1) return;
+
+    final row = _manualBorrows[idx];
+    final bool isReturned = row['is_returned'] == true;
+    final int slimQty = (row['slim_qty'] as num?)?.toInt() ?? 0;
+    final int roundQty = (row['round_qty'] as num?)?.toInt() ?? 0;
+
+    if (_isSupabaseConfigured && !manualBorrowId.startsWith('local_')) {
+      await Supabase.instance.client
+          .from('customer_borrows')
+          .delete()
+          .eq('id', manualBorrowId);
+    }
+
+    _manualBorrows.removeAt(idx);
+    if (!isReturned) {
+      _adjustContainerStock('item_slim_gallon', slimQty);
+      _adjustContainerStock('item_round_gallon', roundQty);
+      InventoryStorage.saveInventory(_inventoryItems);
+    }
+    notifyListeners();
   }
 
   void _seedMockOrders() {
