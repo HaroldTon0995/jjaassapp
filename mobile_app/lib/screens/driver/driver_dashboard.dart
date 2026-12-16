@@ -2211,6 +2211,57 @@ class _DriverDashboardState extends State<DriverDashboard> {
             const SizedBox(height: 12),
           ],
 
+          ValueListenableBuilder<({bool ok, String message})?>(
+            valueListenable:
+                DriverLocationService.instance.broadcastStatusNotifier,
+            builder: (context, status, _) {
+              final ok = status?.ok ?? false;
+              final msg = status?.message ?? 'Connecting live GPS to Admin...';
+              final color = status == null
+                  ? Colors.amber
+                  : (ok ? const Color(0xFF10B981) : Colors.redAccent);
+              return Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: color.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      status == null
+                          ? Icons.gps_not_fixed_rounded
+                          : (ok
+                              ? Icons.gps_fixed_rounded
+                              : Icons.gps_off_rounded),
+                      size: 14,
+                      color: color,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        msg,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+
           // Map Area (Multi-pin map)
           Expanded(
             flex: 6,

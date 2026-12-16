@@ -17,11 +17,40 @@ CREATE TABLE IF NOT EXISTS public.driver_locations (
 
 ALTER TABLE public.driver_locations
   ADD COLUMN IF NOT EXISTS driver_name TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS lng DOUBLE PRECISION,
   ADD COLUMN IF NOT EXISTS heading DOUBLE PRECISION NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS speed DOUBLE PRECISION NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS is_online BOOLEAN NOT NULL DEFAULT true,
   ADD COLUMN IF NOT EXISTS active_order_id TEXT,
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- Relax legacy NOT NULL constraints (latitude/longitude/order_id) if table was created with old schema
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'driver_locations' AND column_name = 'latitude'
+  ) THEN
+    EXECUTE 'UPDATE public.driver_locations SET lat = COALESCE(lat, latitude) WHERE lat IS NULL';
+    EXECUTE 'ALTER TABLE public.driver_locations ALTER COLUMN latitude DROP NOT NULL';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'driver_locations' AND column_name = 'longitude'
+  ) THEN
+    EXECUTE 'UPDATE public.driver_locations SET lng = COALESCE(lng, longitude) WHERE lng IS NULL';
+    EXECUTE 'ALTER TABLE public.driver_locations ALTER COLUMN longitude DROP NOT NULL';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'driver_locations' AND column_name = 'order_id'
+  ) THEN
+    EXECUTE 'ALTER TABLE public.driver_locations ALTER COLUMN order_id DROP NOT NULL';
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_driver_locations_online
   ON public.driver_locations (is_online, updated_at DESC);

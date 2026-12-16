@@ -95,6 +95,9 @@ class DriverLocationService {
   final Map<String, ({DateTime fetchedAt, RouteEtaEstimate estimate})>
   _etaCache = {};
 
+  final ValueNotifier<({bool ok, String message})?> broadcastStatusNotifier =
+      ValueNotifier<({bool ok, String message})?>(null);
+
   bool get isBroadcasting => _positionSub != null && _broadcastDriverId != null;
   Position? get lastPosition => _lastPosition;
 
@@ -282,8 +285,17 @@ class DriverLocationService {
         'active_order_id': _activeOrderId,
         'updated_at': now.toUtc().toIso8601String(),
       });
+      broadcastStatusNotifier.value = (
+        ok: true,
+        message:
+            'Synced to Admin (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})',
+      );
     } catch (e) {
       debugPrint('driver_locations upsert skipped: $e');
+      broadcastStatusNotifier.value = (
+        ok: false,
+        message: 'GPS Sync Error: ${e.toString().split('\n').first}',
+      );
     }
   }
 
