@@ -5,7 +5,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../models/driver_location_model.dart';
-import 'driver_location_service.dart';
 
 class LocationService {
   static final LocationService _instance = LocationService._internal();
@@ -33,17 +32,6 @@ class LocationService {
     String? orderId,
     bool forceSimulation = false,
   }) {
-    if (!forceSimulation && !kIsWeb) {
-      DriverLocationService.instance.startBroadcasting(
-        driverId: driverId,
-        driverName: driverName,
-        activeOrderId: orderId,
-      );
-      _isBroadcasting = true;
-      _useSimulation = false;
-      return;
-    }
-
     if (_isBroadcasting) stopBroadcasting();
     _isBroadcasting = true;
     _useSimulation = forceSimulation;
@@ -59,7 +47,6 @@ class LocationService {
     _gpsBroadcastTimer?.cancel();
     _gpsBroadcastTimer = null;
     _isBroadcasting = false;
-    DriverLocationService.instance.stopBroadcasting(markOffline: true);
   }
 
   Future<void> _broadcastCurrentLocation(
@@ -121,10 +108,9 @@ class LocationService {
     if (_isSupabaseConfigured) {
       try {
         final client = Supabase.instance.client;
-        await client.from('driver_locations').upsert(
-          locationData.toJson(),
-          onConflict: 'driver_id',
-        );
+        await client
+            .from('driver_locations')
+            .upsert(locationData.toJson(), onConflict: 'driver_id');
       } catch (e) {
         debugPrint('Failed to broadcast driver location to Supabase: $e');
       }
@@ -133,8 +119,12 @@ class LocationService {
 
   void _advanceSimulation() {
     final random = Random();
-    final deltaLat = (0.0003 + random.nextDouble() * 0.0002) * (random.nextBool() ? 1 : -0.5);
-    final deltaLng = (0.0003 + random.nextDouble() * 0.0002) * (random.nextBool() ? 1 : -0.5);
+    final deltaLat =
+        (0.0003 + random.nextDouble() * 0.0002) *
+        (random.nextBool() ? 1 : -0.5);
+    final deltaLng =
+        (0.0003 + random.nextDouble() * 0.0002) *
+        (random.nextBool() ? 1 : -0.5);
     _simLatitude += deltaLat;
     _simLongitude += deltaLng;
     _simHeading = (_simHeading + 10) % 360;
@@ -150,7 +140,10 @@ class LocationService {
       return client
           .from('driver_locations')
           .stream(primaryKey: ['driver_id'])
-          .map((data) => data.map((json) => DriverLocationModel.fromJson(json)).toList());
+          .map(
+            (data) =>
+                data.map((json) => DriverLocationModel.fromJson(json)).toList(),
+          );
     } catch (e) {
       debugPrint('Driver locations stream error: $e');
       return Stream.value([]);

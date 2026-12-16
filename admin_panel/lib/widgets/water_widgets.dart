@@ -35,9 +35,7 @@ class WaterDropletLogo extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => SizedBox(
           width: size,
           height: size,
-          child: CustomPaint(
-            painter: _WaterDropletPainter(),
-          ),
+          child: CustomPaint(painter: _WaterDropletPainter()),
         ),
       ),
     );
@@ -103,10 +101,7 @@ class JjaassFullLogo extends StatelessWidget {
     );
 
     if (borderRadius != null) {
-      return ClipRRect(
-        borderRadius: borderRadius!,
-        child: image,
-      );
+      return ClipRRect(borderRadius: borderRadius!, child: image);
     }
     return image;
   }
@@ -128,15 +123,21 @@ class _WaterDropletPainter extends CustomPainter {
     path.moveTo(size.width / 2, size.height * 0.08);
     // Left shoulder / curve
     path.cubicTo(
-      size.width * 0.22, size.height * 0.45,
-      size.width * 0.08, size.height * 0.65,
-      size.width * 0.5, size.height * 0.95,
+      size.width * 0.22,
+      size.height * 0.45,
+      size.width * 0.08,
+      size.height * 0.65,
+      size.width * 0.5,
+      size.height * 0.95,
     );
     // Right shoulder / curve
     path.cubicTo(
-      size.width * 0.92, size.height * 0.65,
-      size.width * 0.78, size.height * 0.45,
-      size.width / 2, size.height * 0.08,
+      size.width * 0.92,
+      size.height * 0.65,
+      size.width * 0.78,
+      size.height * 0.45,
+      size.width / 2,
+      size.height * 0.08,
     );
     path.close();
 
@@ -149,12 +150,16 @@ class _WaterDropletPainter extends CustomPainter {
     final highlightPath = Path();
     highlightPath.moveTo(size.width * 0.46, size.height * 0.28);
     highlightPath.quadraticBezierTo(
-      size.width * 0.25, size.height * 0.48,
-      size.width * 0.32, size.height * 0.68,
+      size.width * 0.25,
+      size.height * 0.48,
+      size.width * 0.32,
+      size.height * 0.68,
     );
     highlightPath.quadraticBezierTo(
-      size.width * 0.36, size.height * 0.48,
-      size.width * 0.46, size.height * 0.28,
+      size.width * 0.36,
+      size.height * 0.48,
+      size.width * 0.46,
+      size.height * 0.28,
     );
     canvas.drawPath(highlightPath, highlightPaint);
   }
@@ -184,11 +189,7 @@ class WaveBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        Positioned.fill(
-          child: CustomPaint(
-            painter: WaveBackgroundPainter(),
-          ),
-        ),
+        Positioned.fill(child: CustomPaint(painter: WaveBackgroundPainter())),
         child,
       ],
     );
@@ -206,12 +207,16 @@ class WaveBackgroundPainter extends CustomPainter {
     final path1 = Path();
     path1.moveTo(0, size.height * 0.86);
     path1.quadraticBezierTo(
-      size.width * 0.25, size.height * 0.80,
-      size.width * 0.55, size.height * 0.89,
+      size.width * 0.25,
+      size.height * 0.80,
+      size.width * 0.55,
+      size.height * 0.89,
     );
     path1.quadraticBezierTo(
-      size.width * 0.8, size.height * 0.95,
-      size.width, size.height * 0.88,
+      size.width * 0.8,
+      size.height * 0.95,
+      size.width,
+      size.height * 0.88,
     );
     path1.lineTo(size.width, size.height);
     path1.lineTo(0, size.height);
@@ -226,12 +231,16 @@ class WaveBackgroundPainter extends CustomPainter {
     final path2 = Path();
     path2.moveTo(0, size.height * 0.92);
     path2.quadraticBezierTo(
-      size.width * 0.35, size.height * 0.97,
-      size.width * 0.65, size.height * 0.89,
+      size.width * 0.35,
+      size.height * 0.97,
+      size.width * 0.65,
+      size.height * 0.89,
     );
     path2.quadraticBezierTo(
-      size.width * 0.85, size.height * 0.84,
-      size.width, size.height * 0.92,
+      size.width * 0.85,
+      size.height * 0.84,
+      size.width,
+      size.height * 0.92,
     );
     path2.lineTo(size.width, size.height);
     path2.lineTo(0, size.height);
@@ -281,7 +290,9 @@ class _SalesOverviewLineChartState extends State<SalesOverviewLineChart> {
             final double stepX = widget.dataPoints.length > 1
                 ? width / (widget.dataPoints.length - 1)
                 : width;
-            final int tappedIndex = (details.localPosition.dx / stepX).round().clamp(0, widget.dataPoints.length - 1);
+            final int tappedIndex = (details.localPosition.dx / stepX)
+                .round()
+                .clamp(0, widget.dataPoints.length - 1);
             setState(() {
               _hoveredIndex = tappedIndex;
             });
@@ -345,13 +356,17 @@ class _SalesOverviewPainter extends CustomPainter {
     }
     final double valRange = maxVal - minVal;
 
-    final double stepX = data.length > 1 ? gridWidth / (data.length - 1) : gridWidth;
+    final double stepX = data.length > 1
+        ? gridWidth / (data.length - 1)
+        : gridWidth;
 
     double getX(int index) => index * stepX;
     double getY(double val) {
       final double normalized = (val - minVal) / valRange;
       // Keep within comfortable padding bounds
-      return gridHeight - (normalized * gridHeight * 0.60) - (gridHeight * 0.15);
+      return gridHeight -
+          (normalized * gridHeight * 0.60) -
+          (gridHeight * 0.15);
     }
 
     final path = Path();
@@ -442,7 +457,10 @@ class _SalesOverviewPainter extends CustomPainter {
         // Draw Dynamic Tooltip Box above the point
         final double boxWidth = 92;
         final double boxHeight = 38;
-        double boxLeft = (pt.dx - boxWidth / 2).clamp(4.0, gridWidth - boxWidth - 4.0);
+        double boxLeft = (pt.dx - boxWidth / 2).clamp(
+          4.0,
+          gridWidth - boxWidth - 4.0,
+        );
         double boxTop = pt.dy - boxHeight - 12;
         if (boxTop < 2) boxTop = pt.dy + 12;
 
@@ -455,13 +473,17 @@ class _SalesOverviewPainter extends CustomPainter {
           ..strokeWidth = 1
           ..style = PaintingStyle.stroke;
 
-        final RRect rrect = RRect.fromRectAndRadius(boxRect, const Radius.circular(8));
+        final RRect rrect = RRect.fromRectAndRadius(
+          boxRect,
+          const Radius.circular(8),
+        );
         canvas.drawRRect(rrect, boxPaint);
         canvas.drawRRect(rrect, borderPaint);
 
         // Day label and formatted Revenue
         final String dayText = i < labels.length ? labels[i] : 'Day ${i + 1}';
-        final String valText = '₱${data[i].toStringAsFixed(data[i] % 1 == 0 ? 0 : 2)}';
+        final String valText =
+            '₱${data[i].toStringAsFixed(data[i] % 1 == 0 ? 0 : 2)}';
 
         final textStyleDay = TextStyle(
           color: isDark ? Colors.white60 : Colors.grey.shade600,
@@ -522,7 +544,8 @@ class OrderStatusDonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int total = completedCount + onDeliveryCount + pendingCount + cancelledCount;
+    final int total =
+        completedCount + onDeliveryCount + pendingCount + cancelledCount;
 
     final double pctCompleted = total > 0 ? completedCount / total : 0.0;
     final double pctOnDelivery = total > 0 ? onDeliveryCount / total : 0.0;
@@ -538,7 +561,12 @@ class OrderStatusDonutChart extends StatelessWidget {
             Positioned.fill(
               child: CustomPaint(
                 painter: _DonutChartPainter(
-                  percentages: [pctCompleted, pctOnDelivery, pctPending, pctCancelled],
+                  percentages: [
+                    pctCompleted,
+                    pctOnDelivery,
+                    pctPending,
+                    pctCancelled,
+                  ],
                   total: total,
                   isDark: isDark,
                 ),
@@ -668,12 +696,15 @@ class LiveFleetGpsMapWidget extends StatefulWidget {
   State<LiveFleetGpsMapWidget> createState() => _LiveFleetGpsMapWidgetState();
 }
 
-class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
+class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
+    with SingleTickerProviderStateMixin {
   // Exact Business Origin: 7R96+J8H, Bacacay, Albay (13.269063, 123.810859)
-  LatLng get _stationHQ => LatLng(AppConstants.stationLat, AppConstants.stationLng);
+  LatLng get _stationHQ =>
+      LatLng(AppConstants.stationLat, AppConstants.stationLng);
 
   LatLng _mapCenter = LatLng(AppConstants.stationLat, AppConstants.stationLng);
   int _zoom = 14;
+  bool _followRider = false;
   final Map<String, List<LatLng>> _mapboxRouteCache = {};
   final Map<String, LatLng> _mapboxOriginCache = {};
   final Map<String, int> _mapboxEtaCache = {};
@@ -681,68 +712,79 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   final Map<String, DriverLocationRecord> _liveDrivers = {};
   StreamSubscription<List<DriverLocationRecord>>? _liveDriversSub;
   Timer? _liveDriversTimer;
-  bool _hasAutoFittedInitial = false;
+  Timer? _ageRefreshTimer;
+  late final AnimationController _pulseController;
 
   @override
   void initState() {
     super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat();
     _liveDriversSub = DriverLocationService.instance
         .watchAllDriverLocations()
         .listen((rows) {
-      if (!mounted) return;
-      setState(() {
-        _liveDrivers
-          ..clear()
-          ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
-        _maybeAutoFitInitial();
-      });
-    });
+          if (!mounted) return;
+          setState(() {
+            _liveDrivers
+              ..clear()
+              ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+            _syncFollowCamera();
+          });
+        });
     _pollLiveDrivers();
     _liveDriversTimer = Timer.periodic(
       const Duration(seconds: 10),
       (_) => _pollLiveDrivers(),
     );
-  }
-
-  Future<void> _pollLiveDrivers() async {
-    final rows = await DriverLocationService.instance.fetchAllDriverLocations();
-    if (!mounted || rows.isEmpty) return;
-    setState(() {
-      _liveDrivers
-        ..clear()
-        ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
-      _maybeAutoFitInitial();
+    _ageRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted && _liveDrivers.isNotEmpty) setState(() {});
     });
   }
 
-  void _maybeAutoFitInitial() {
-    if (_hasAutoFittedInitial) return;
+  void _syncFollowCamera() {
+    if (!_followRider) return;
     final activeDispatches = widget.orders
         .where((o) =>
             !o.isWalkIn &&
             (o.orderStatus == OrderStatus.onDelivery ||
                 o.orderStatus == OrderStatus.assigned))
         .toList();
-    final OrderModel? trackedOrder = widget.selectedOrder ??
+    final tracked = widget.selectedOrder ??
         (activeDispatches.isNotEmpty ? activeDispatches.first : null);
-    if (trackedOrder == null) return;
-    final live = _findLiveDriver(trackedOrder);
+    if (tracked == null) return;
+    final live = DriverLocationService.findForOrder(
+      _liveDrivers,
+      driverId: tracked.driverId,
+      driverName: tracked.driverName,
+      orderId: tracked.id,
+    );
     if (live != null) {
-      _hasAutoFittedInitial = true;
-      final origin = LatLng(live.lat, live.lng);
-      final dest = _getOrderCoord(trackedOrder, 0);
-      _mapCenter = LatLng(
-        (origin.latitude + dest.latitude) / 2.0,
-        (origin.longitude + dest.longitude) / 2.0,
-      );
-      _zoom = _fitZoomForPair(origin, dest);
+      _mapCenter = LatLng(live.lat, live.lng);
+      if (_zoom < 14) _zoom = 15;
     }
+  }
+
+  Future<void> _pollLiveDrivers() async {
+    final rows = await DriverLocationService.instance.fetchAllDriverLocations();
+    if (!mounted) return;
+    setState(() {
+      if (rows.isNotEmpty) {
+        _liveDrivers
+          ..clear()
+          ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+        _syncFollowCamera();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _pulseController.dispose();
     _liveDriversSub?.cancel();
     _liveDriversTimer?.cancel();
+    _ageRefreshTimer?.cancel();
     super.dispose();
   }
 
@@ -754,7 +796,8 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   static double _latToWorldY(double lat, int zoom) {
     final worldSize = 256.0 * (1 << zoom);
     final sinLat = sin(lat * pi / 180.0).clamp(-0.9999, 0.9999);
-    return (0.5 - log((1.0 + sinLat) / (1.0 - sinLat)) / (4.0 * pi)) * worldSize;
+    return (0.5 - log((1.0 + sinLat) / (1.0 - sinLat)) / (4.0 * pi)) *
+        worldSize;
   }
 
   static double _worldXToLng(double wx, int zoom) {
@@ -774,8 +817,12 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     }
     final hash = order.id.hashCode;
     final latOffset = ((hash % 100) / 10000.0) - 0.005 + (index * 0.0018);
-    final lngOffset = (((hash >> 4) % 100) / 10000.0) - 0.005 - (index * 0.0016);
-    return LatLng(_stationHQ.latitude + latOffset, _stationHQ.longitude + lngOffset);
+    final lngOffset =
+        (((hash >> 4) % 100) / 10000.0) - 0.005 - (index * 0.0016);
+    return LatLng(
+      _stationHQ.latitude + latOffset,
+      _stationHQ.longitude + lngOffset,
+    );
   }
 
   List<LatLng> _buildStreetRouteWaypoints(LatLng start, LatLng end) {
@@ -791,35 +838,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     ];
   }
 
-  DriverLocationRecord? _findLiveDriver(OrderModel order) {
-    return DriverLocationService.findForOrder(
-      _liveDrivers,
-      driverId: order.driverId,
-      driverName: order.driverName,
-      orderId: order.id,
-    );
-  }
-
-  int _fitZoomForPair(LatLng a, LatLng b) {
-    final meters = DriverLocationService.haversineMeters(
-      a.latitude,
-      a.longitude,
-      b.latitude,
-      b.longitude,
-    );
-    if (meters > 40000) return 9;
-    if (meters > 20000) return 10;
-    if (meters > 10000) return 11;
-    if (meters > 5000) return 12;
-    if (meters > 2200) return 13;
-    if (meters > 900) return 14;
-    return 15;
-  }
-
   LatLng _getRouteOrigin(OrderModel order) {
-    final live = _findLiveDriver(order);
-    if (live != null) {
-      return LatLng(live.lat, live.lng);
+    final did = order.driverId;
+    if (did != null && _liveDrivers.containsKey(did)) {
+      final live = _liveDrivers[did]!;
+      if (live.lat != 0 && live.lng != 0) {
+        return LatLng(live.lat, live.lng);
+      }
     }
     return _stationHQ;
   }
@@ -830,7 +855,8 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     LatLng destCoord,
   ) async {
     final prevOrigin = _mapboxOriginCache[orderId];
-    final originMoved = prevOrigin == null ||
+    final originMoved =
+        prevOrigin == null ||
         DriverLocationService.haversineMeters(
               prevOrigin.latitude,
               prevOrigin.longitude,
@@ -857,16 +883,24 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
         final routes = data['routes'] as List<dynamic>?;
         if (routes != null && routes.isNotEmpty) {
           final firstRoute = routes.first as Map<String, dynamic>;
-          final coords = (firstRoute['geometry'] as Map<String, dynamic>?)?['coordinates'] as List<dynamic>?;
+          final coords =
+              (firstRoute['geometry'] as Map<String, dynamic>?)?['coordinates']
+                  as List<dynamic>?;
           final durationSecs = (firstRoute['duration'] as num?)?.toDouble();
           if (coords != null && coords.length >= 2) {
             setState(() {
               _mapboxRouteCache[orderId] = coords.map((c) {
                 final pair = c as List<dynamic>;
-                return LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
+                return LatLng(
+                  (pair[1] as num).toDouble(),
+                  (pair[0] as num).toDouble(),
+                );
               }).toList();
               if (durationSecs != null && durationSecs > 0) {
-                _mapboxEtaCache[orderId] = max(2, (durationSecs / 60.0).round());
+                _mapboxEtaCache[orderId] = max(
+                  2,
+                  (durationSecs / 60.0).round(),
+                );
               }
             });
           }
@@ -880,15 +914,24 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   }
 
   LatLng _getDriverCoord(OrderModel order, List<LatLng> routePts) {
-    final live = _findLiveDriver(order);
-    if (live != null) {
-      return LatLng(live.lat, live.lng);
+    final did = order.driverId;
+    if (did != null && _liveDrivers.containsKey(did)) {
+      final live = _liveDrivers[did]!;
+      if (live.lat != 0 && live.lng != 0) {
+        return LatLng(live.lat, live.lng);
+      }
     }
     if (routePts.length < 2) return _stationHQ;
     if (order.orderStatus == OrderStatus.onDelivery) {
-      return routePts[(routePts.length * 0.68).floor().clamp(0, routePts.length - 1)];
+      return routePts[(routePts.length * 0.68).floor().clamp(
+        0,
+        routePts.length - 1,
+      )];
     } else if (order.orderStatus == OrderStatus.assigned) {
-      return routePts[(routePts.length * 0.30).floor().clamp(0, routePts.length - 1)];
+      return routePts[(routePts.length * 0.30).floor().clamp(
+        0,
+        routePts.length - 1,
+      )];
     }
     return _stationHQ;
   }
@@ -898,31 +941,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   }
 
   void _zoomOut() {
-    if (_zoom > 9) setState(() => _zoom--);
+    if (_zoom > 11) setState(() => _zoom--);
   }
 
   void _resetView() {
-    final activeDispatches = widget.orders
-        .where((o) =>
-            !o.isWalkIn &&
-            (o.orderStatus == OrderStatus.onDelivery ||
-                o.orderStatus == OrderStatus.assigned))
-        .toList();
-    final tracked = widget.selectedOrder ??
-        (activeDispatches.isNotEmpty ? activeDispatches.first : null);
-    if (tracked != null) {
-      final origin = _getRouteOrigin(tracked);
-      final dest = _getOrderCoord(tracked, 0);
-      setState(() {
-        _mapCenter = LatLng(
-          (origin.latitude + dest.latitude) / 2.0,
-          (origin.longitude + dest.longitude) / 2.0,
-        );
-        _zoom = _fitZoomForPair(origin, dest);
-      });
-      return;
-    }
-    final onlineDriver = _liveDrivers.values.cast<DriverLocationRecord?>().firstWhere(
+    final onlineDriver = _liveDrivers.values
+        .cast<DriverLocationRecord?>()
+        .firstWhere(
           (d) => d != null && d.isOnline && d.lat != 0 && d.lng != 0,
           orElse: () => null,
         );
@@ -937,15 +962,16 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   @override
   void didUpdateWidget(covariant LiveFleetGpsMapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.selectedOrder != null && widget.selectedOrder != oldWidget.selectedOrder) {
+    if (widget.selectedOrder != null &&
+        widget.selectedOrder != oldWidget.selectedOrder) {
       final dest = _getOrderCoord(widget.selectedOrder!, 0);
       final origin = _getRouteOrigin(widget.selectedOrder!);
       setState(() {
         _mapCenter = LatLng(
-          (dest.latitude + origin.latitude) / 2.0,
+          (dest.latitude + origin.latitude) / 2.0 - 0.001,
           (dest.longitude + origin.longitude) / 2.0,
         );
-        _zoom = _fitZoomForPair(origin, dest);
+        _zoom = 15;
       });
     }
   }
@@ -955,9 +981,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     final isDark = widget.isDark;
     final activeOrders = widget.orders.where((o) => !o.isWalkIn).toList();
     final activeDispatches = activeOrders
-        .where((o) => o.orderStatus == OrderStatus.onDelivery || o.orderStatus == OrderStatus.assigned)
+        .where(
+          (o) =>
+              o.orderStatus == OrderStatus.onDelivery ||
+              o.orderStatus == OrderStatus.assigned,
+        )
         .toList();
-    final OrderModel? trackedOrder = widget.selectedOrder ??
+    final OrderModel? trackedOrder =
+        widget.selectedOrder ??
         (activeDispatches.isNotEmpty ? activeDispatches.first : null);
 
     // Prefetch Mapbox Directions routes for active dispatches from each driver's live GPS
@@ -969,20 +1000,21 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
     final double routeProgress = trackedOrder == null
         ? 0.0
         : (trackedOrder.orderStatus == OrderStatus.completed
-            ? 1.0
-            : (trackedOrder.orderStatus == OrderStatus.onDelivery ? 0.68 : 0.32));
+              ? 1.0
+              : (trackedOrder.orderStatus == OrderStatus.onDelivery
+                    ? 0.68
+                    : 0.32));
     final String driverLabel =
-        (trackedOrder?.driverName != null && trackedOrder!.driverName!.trim().isNotEmpty)
-            ? trackedOrder.driverName!.trim()
-            : 'Assigned JJAASS Rider';
+        (trackedOrder?.driverName != null &&
+            trackedOrder!.driverName!.trim().isNotEmpty)
+        ? trackedOrder.driverName!.trim()
+        : 'Assigned JJAASS Rider';
     final DriverLocationRecord? trackedLiveDriver =
-        trackedOrder != null ? _findLiveDriver(trackedOrder) : null;
+        (trackedOrder?.driverId != null)
+        ? _liveDrivers[trackedOrder!.driverId!]
+        : null;
     final int? trackedEta = () {
       if (trackedOrder == null) return null;
-      final cachedMapbox = _mapboxEtaCache[trackedOrder.id];
-      if (cachedMapbox != null && cachedMapbox > 0) {
-        return cachedMapbox;
-      }
       if (trackedLiveDriver != null &&
           trackedOrder.latitude != null &&
           trackedOrder.longitude != null) {
@@ -994,15 +1026,16 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
         );
         return max(1, (meters / 400.0).ceil());
       }
-      return null;
+      return _mapboxEtaCache[trackedOrder.id];
     }();
-    final String etaRangeLabel = trackedOrder?.orderStatus == OrderStatus.completed
+    final String etaRangeLabel =
+        trackedOrder?.orderStatus == OrderStatus.completed
         ? 'Delivered'
         : (trackedEta != null
-            ? (trackedLiveDriver != null
-                ? 'Live GPS • ~$trackedEta min${trackedEta == 1 ? '' : 's'}'
-                : '${max(2, trackedEta - 2)} – ${trackedEta + 3} mins')
-            : '5 – 10 mins');
+              ? (trackedLiveDriver != null
+                    ? 'Live GPS • ~$trackedEta min${trackedEta == 1 ? '' : 's'}'
+                    : '${max(2, trackedEta - 2)} – ${trackedEta + 3} mins')
+              : '5 – 10 mins');
 
     return Container(
       height: 460,
@@ -1019,8 +1052,12 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth > 0 ? constraints.maxWidth : 800.0;
-          final height = constraints.maxHeight > 0 ? constraints.maxHeight : 460.0;
-          final mapViewportHeight = trackedOrder != null ? height * 0.64 : height;
+          final height = constraints.maxHeight > 0
+              ? constraints.maxHeight
+              : 460.0;
+          final mapViewportHeight = trackedOrder != null
+              ? height * 0.64
+              : height;
 
           final centerWx = _lngToWorldX(_mapCenter.longitude, _zoom);
           final centerWy = _latToWorldY(_mapCenter.latitude, _zoom);
@@ -1040,7 +1077,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
               final tileTop = ty * 256.0 - topWy;
               tiles.add(
                 Positioned(
-                  key: ValueKey('admin_mb_${widget.satelliteMode}_${_zoom}_${tx}_$ty'),
+                  key: ValueKey(
+                    'admin_mb_${widget.satelliteMode}_${_zoom}_${tx}_$ty',
+                  ),
                   left: tileLeft,
                   top: tileTop,
                   width: 256,
@@ -1059,11 +1098,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       return Image.network(
                         'https://tile.openstreetmap.org/$_zoom/$tx/$ty.png',
                         headers: const {
-                          'User-Agent': 'JJAASSWaterMarket/1.0 (water delivery app)'
+                          'User-Agent':
+                              'JJAASSWaterMarket/1.0 (water delivery app)',
                         },
                         fit: BoxFit.cover,
                         errorBuilder: (c, e, s) => Container(
-                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                          color: isDark
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFFE2E8F0),
                         ),
                       );
                     },
@@ -1074,9 +1116,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
           }
 
           Offset toScreen(LatLng pt) => Offset(
-                _lngToWorldX(pt.longitude, _zoom) - leftWx,
-                _latToWorldY(pt.latitude, _zoom) - topWy,
-              );
+            _lngToWorldX(pt.longitude, _zoom) - leftWx,
+            _latToWorldY(pt.latitude, _zoom) - topWy,
+          );
 
           final routeOverlays = <Map<String, dynamic>>[];
           final pinWidgets = <Widget>[];
@@ -1103,7 +1145,11 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.store_rounded, color: Colors.white, size: 18),
+                  child: const Icon(
+                    Icons.store_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ),
               ),
             ),
@@ -1116,11 +1162,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
             final isSelected = trackedOrder?.id == o.id;
             final destCoord = _getOrderCoord(o, i);
             final originCoord = _getRouteOrigin(o);
-            final routeCoords = _mapboxRouteCache[o.id] ??
+            final routeCoords =
+                _mapboxRouteCache[o.id] ??
                 _buildStreetRouteWaypoints(originCoord, destCoord);
             final driverCoord = _getDriverCoord(o, routeCoords);
             final isActive =
-                o.orderStatus == OrderStatus.onDelivery || o.orderStatus == OrderStatus.assigned;
+                o.orderStatus == OrderStatus.onDelivery ||
+                o.orderStatus == OrderStatus.assigned;
             final isCompleted = o.orderStatus == OrderStatus.completed;
 
             if (isActive) {
@@ -1138,7 +1186,8 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                 child: GestureDetector(
                   onTap: () => widget.onSelectOrder?.call(o),
                   child: Tooltip(
-                    message: '${o.id} • ${o.customerName} (${o.orderStatus.displayName})',
+                    message:
+                        '${o.id} • ${o.customerName} (${o.orderStatus.displayName})',
                     child: Container(
                       width: 30,
                       height: 30,
@@ -1146,8 +1195,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                         color: isSelected
                             ? const Color(0xFF0F172A)
                             : (isCompleted
-                                ? const Color(0xFF10B981)
-                                : (isActive ? const Color(0xFF0284C7) : const Color(0xFFF59E0B))),
+                                  ? const Color(0xFF10B981)
+                                  : (isActive
+                                        ? const Color(0xFF0284C7)
+                                        : const Color(0xFFF59E0B))),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2),
                         boxShadow: [
@@ -1168,42 +1219,121 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
               ),
             );
 
-            if (isActive && (o.driverName != null || _findLiveDriver(o) != null)) {
-              final matchedLive = _findLiveDriver(o);
+            if (isActive && o.driverName != null) {
+              final matchedLive = DriverLocationService.findForOrder(
+                _liveDrivers,
+                driverId: o.driverId,
+                driverName: o.driverName,
+                orderId: o.id,
+              );
               if (matchedLive != null) {
                 renderedDriverIds.add(matchedLive.driverId);
               } else if (o.driverId != null && o.driverId!.isNotEmpty) {
                 renderedDriverIds.add(o.driverId!);
               }
               final drvPt = toScreen(driverCoord);
+              final ageText = matchedLive != null
+                  ? DriverLocationService.formatAge(matchedLive.updatedAt)
+                  : 'Estimated';
               pinWidgets.add(
-                Positioned(
-                  left: drvPt.dx - 17,
-                  top: drvPt.dy - 17,
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 500),
+                  curve: Curves.easeOutCubic,
+                  left: drvPt.dx - 46,
+                  top: drvPt.dy - 24,
                   child: GestureDetector(
                     onTap: () => widget.onSelectOrder?.call(o),
                     child: Tooltip(
-                      message: '🛵 Rider: ${o.driverName} (${o.id})',
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF0284C7), Color(0xFF1D63B8)],
-                          ),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF0284C7).withValues(alpha: 0.45),
-                              blurRadius: 8,
+                      message: matchedLive != null
+                          ? '🛵 ${o.driverName} (${o.id}) • ${matchedLive.lat.toStringAsFixed(5)}, ${matchedLive.lng.toStringAsFixed(5)} ($ageText)'
+                          : '🛵 Rider: ${o.driverName} (${o.id})',
+                      child: SizedBox(
+                        width: 92,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  if (matchedLive != null)
+                                    AnimatedBuilder(
+                                      animation: _pulseController,
+                                      builder: (_, _) {
+                                        final v = _pulseController.value;
+                                        return Container(
+                                          width: 34 + (v * 14),
+                                          height: 34 + (v * 14),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: const Color(0xFF10B981)
+                                                .withValues(alpha: (1.0 - v) * 0.45),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: matchedLive != null
+                                            ? const [Color(0xFF059669), Color(0xFF10B981)]
+                                            : const [Color(0xFF0284C7), Color(0xFF1D63B8)],
+                                      ),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2.5,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: (matchedLive != null
+                                                  ? const Color(0xFF10B981)
+                                                  : const Color(0xFF0284C7))
+                                              .withValues(alpha: 0.45),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.two_wheeler_rounded,
+                                      color: Colors.white,
+                                      size: 17,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: matchedLive != null
+                                      ? const Color(0xFF10B981)
+                                      : Colors.white24,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Text(
+                                '${o.driverName!.split(' ').first} • $ageText',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ],
-                        ),
-                        child: const Icon(
-                          Icons.two_wheeler_rounded,
-                          color: Colors.white,
-                          size: 17,
                         ),
                       ),
                     ),
@@ -1222,8 +1352,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
               continue;
             }
             final drvPt = toScreen(LatLng(d.lat, d.lng));
-            final labelName =
-                d.driverName.isNotEmpty ? d.driverName : 'Online Rider';
+            final labelName = d.driverName.isNotEmpty
+                ? d.driverName
+                : 'Online Rider';
             pinWidgets.add(
               Positioned(
                 left: drvPt.dx - 17,
@@ -1241,7 +1372,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       border: Border.all(color: Colors.white, width: 2.5),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF059669).withValues(alpha: 0.45),
+                          color: const Color(
+                            0xFF059669,
+                          ).withValues(alpha: 0.45),
                           blurRadius: 8,
                         ),
                       ],
@@ -1263,13 +1396,15 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
             onScaleUpdate: (details) {
               final delta = details.focalPointDelta;
               if (delta.dx == 0 && delta.dy == 0) return;
-              final newWx = _lngToWorldX(_mapCenter.longitude, _zoom) - delta.dx;
+              final newWx =
+                  _lngToWorldX(_mapCenter.longitude, _zoom) - delta.dx;
               final newWy = _latToWorldY(_mapCenter.latitude, _zoom) - delta.dy;
               setState(() {
                 _mapCenter = LatLng(
                   _worldYToLat(newWy, _zoom).clamp(12.8, 13.9),
                   _worldXToLng(newWx, _zoom).clamp(123.0, 124.3),
                 );
+                _followRider = false;
               });
             },
             child: Stack(
@@ -1287,66 +1422,140 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
 
                 ...pinWidgets,
 
-                // Map Header Legend & Badge
+                // Map Header Legend & Live GPS Coordinate Pill
                 Positioned(
                   top: 14,
                   left: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF0F172A).withValues(alpha: 0.90)
-                          : Colors.white.withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(
-                        color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 9,
-                          height: 9,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF10B981),
-                            shape: BoxShape.circle,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+                              : Colors.white.withValues(alpha: 0.95),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white12
+                                : const Color(0xFFE2E8F0),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Mapbox Live Fleet • ${AppConstants.stationPlusCode}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1E293B),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          child: Text(
-                            '${activeDispatches.length} Active Dispatches',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.primaryColor,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.12),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
                             ),
-                          ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF10B981),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Mapbox Live Fleet • ${AppConstants.stationPlusCode}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E293B),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.15,
+                                ),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
+                              ),
+                              child: Text(
+                                '${activeDispatches.length} Active Dispatches',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (trackedOrder != null) ...[
+                        const SizedBox(height: 6),
+                        Builder(
+                          builder: (_) {
+                            final err = DriverLocationService.instance.lastError;
+                            final hasLive = trackedLiveDriver != null;
+                            final statusText = hasLive
+                                ? 'Live GPS • ${trackedLiveDriver.lat.toStringAsFixed(5)}, ${trackedLiveDriver.lng.toStringAsFixed(5)} • ${DriverLocationService.formatAge(trackedLiveDriver.updatedAt)}'
+                                : (err != null
+                                    ? 'GPS Stream Error — Check Supabase driver_locations RLS'
+                                    : 'Driver GPS Offline — Showing Store Origin');
+                            final pillColor = hasLive
+                                ? const Color(0xFF10B981)
+                                : (err != null
+                                    ? const Color(0xFFEF4444)
+                                    : const Color(0xFFF59E0B));
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+                                    : Colors.white.withValues(alpha: 0.95),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
+                                border: Border.all(
+                                  color: pillColor.withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    hasLive
+                                        ? Icons.my_location_rounded
+                                        : Icons.location_searching_rounded,
+                                    size: 13,
+                                    color: pillColor,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    statusText,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
 
@@ -1362,11 +1571,16 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       borderRadius: BorderRadius.circular(AppRadius.lg),
                       onTap: widget.onHelpTap,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                           border: Border.all(
-                            color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
+                            color: isDark
+                                ? Colors.white24
+                                : const Color(0xFF94A3B8),
                           ),
                         ),
                         child: Text(
@@ -1374,7 +1588,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
                           ),
                         ),
                       ),
@@ -1404,9 +1620,28 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       const SizedBox(height: 6),
                       _buildMapButton(
                         icon: Icons.gps_fixed_rounded,
-                        tooltip: 'Recenter Route',
+                        tooltip: 'Fit Route',
                         isDark: isDark,
-                        onTap: _resetView,
+                        onTap: () {
+                          setState(() => _followRider = false);
+                          _resetView();
+                        },
+                      ),
+                      const SizedBox(height: 6),
+                      _buildMapButton(
+                        icon: _followRider
+                            ? Icons.two_wheeler_rounded
+                            : Icons.near_me_rounded,
+                        tooltip: _followRider
+                            ? 'Following Rider (Tap to Stop)'
+                            : 'Follow Live Rider',
+                        isDark: isDark,
+                        onTap: () {
+                          setState(() {
+                            _followRider = !_followRider;
+                            _syncFollowCamera();
+                          });
+                        },
                       ),
                     ],
                   ),
@@ -1422,14 +1657,21 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF0F172A).withValues(alpha: 0.96)
+                                ? const Color(
+                                    0xFF0F172A,
+                                  ).withValues(alpha: 0.96)
                                 : Colors.white.withValues(alpha: 0.98),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                              color: isDark
+                                  ? Colors.white12
+                                  : const Color(0xFFE2E8F0),
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -1453,17 +1695,25 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                           style: TextStyle(
                                             fontSize: 22,
                                             fontWeight: FontWeight.w900,
-                                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                            color: isDark
+                                                ? Colors.white
+                                                : const Color(0xFF0F172A),
                                             letterSpacing: -0.5,
                                             height: 1.1,
                                           ),
                                         ),
                                         const SizedBox(width: 10),
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
                                           decoration: BoxDecoration(
-                                            color: AppTheme.primaryColor.withValues(alpha: 0.14),
-                                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                                            color: AppTheme.primaryColor
+                                                .withValues(alpha: 0.14),
+                                            borderRadius: BorderRadius.circular(
+                                              AppRadius.sm,
+                                            ),
                                           ),
                                           child: Text(
                                             trackedOrder.id,
@@ -1480,13 +1730,16 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                     Text(
                                       trackedOrder.isCollectionJob
                                           ? 'Collecting empty gallons'
-                                          : (trackedOrder.orderStatus == OrderStatus.assigned
-                                              ? 'Rider assigned & preparing'
-                                              : 'On the way'),
+                                          : (trackedOrder.orderStatus ==
+                                                    OrderStatus.assigned
+                                                ? 'Rider assigned & preparing'
+                                                : 'On the way'),
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w800,
-                                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A),
                                       ),
                                     ),
                                     Text(
@@ -1495,7 +1748,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 11.5,
-                                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                        color: isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF475569),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -1507,14 +1762,19 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                 width: 60,
                                 height: 60,
                                 child: CustomPaint(
-                                  painter: _AdminTrackerRingPainter(progress: routeProgress),
+                                  painter: _AdminTrackerRingPainter(
+                                    progress: routeProgress,
+                                  ),
                                   child: Center(
                                     child: Container(
                                       width: 32,
                                       height: 32,
                                       decoration: BoxDecoration(
                                         gradient: const LinearGradient(
-                                          colors: [Color(0xFF0284C7), Color(0xFF1D63B8)],
+                                          colors: [
+                                            Color(0xFF0284C7),
+                                            Color(0xFF1D63B8),
+                                          ],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         ),
@@ -1536,11 +1796,15 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                         Container(
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF0F172A).withValues(alpha: 0.96)
+                                ? const Color(
+                                    0xFF0F172A,
+                                  ).withValues(alpha: 0.96)
                                 : Colors.white.withValues(alpha: 0.98),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                              color: isDark
+                                  ? Colors.white12
+                                  : const Color(0xFFE2E8F0),
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -1554,7 +1818,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
                                 child: Row(
                                   children: [
                                     Container(
@@ -1579,7 +1846,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                          color: isDark
+                                              ? Colors.white
+                                              : const Color(0xFF1E293B),
                                         ),
                                       ),
                                     ),
@@ -1588,7 +1857,9 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                               ),
                               Divider(
                                 height: 1,
-                                color: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
+                                color: isDark
+                                    ? Colors.white10
+                                    : const Color(0xFFF1F5F9),
                               ),
                               Material(
                                 color: Colors.transparent,
@@ -1598,13 +1869,18 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                   ),
                                   onTap: widget.onChatTap,
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 9,
+                                    ),
                                     child: Row(
                                       children: [
                                         Icon(
                                           Icons.chat_bubble_outline_rounded,
                                           size: 16,
-                                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                          color: isDark
+                                              ? Colors.white70
+                                              : const Color(0xFF334155),
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
@@ -1613,14 +1889,18 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF0F172A),
                                             ),
                                           ),
                                         ),
                                         Icon(
                                           Icons.chevron_right_rounded,
                                           size: 18,
-                                          color: isDark ? Colors.white54 : const Color(0xFF475569),
+                                          color: isDark
+                                              ? Colors.white54
+                                              : const Color(0xFF475569),
                                         ),
                                       ],
                                     ),

@@ -32,13 +32,12 @@ class DriverLocationRecord {
     return DriverLocationRecord(
       driverId: (json['driver_id'] ?? '').toString(),
       driverName: (json['driver_name'] ?? '').toString(),
-      lat: ((json['lat'] ?? json['latitude']) as num?)?.toDouble() ?? 0.0,
-      lng: ((json['lng'] ?? json['longitude']) as num?)?.toDouble() ?? 0.0,
+      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
+      lng: (json['lng'] as num?)?.toDouble() ?? 0.0,
       heading: (json['heading'] as num?)?.toDouble() ?? 0.0,
       speed: (json['speed'] as num?)?.toDouble() ?? 0.0,
-      isOnline: json['is_online'] != false,
-      activeOrderId:
-          (json['active_order_id'] ?? json['order_id'])?.toString(),
+      isOnline: json['is_online'] == true,
+      activeOrderId: json['active_order_id']?.toString(),
       updatedAt:
           DateTime.tryParse((json['updated_at'] ?? '').toString())?.toLocal() ??
           DateTime.now(),
@@ -72,7 +71,17 @@ class DriverLocationService {
   static final DriverLocationService instance = DriverLocationService._();
 
   final Map<String, ({DateTime fetchedAt, RouteEtaEstimate estimate})>
-      _etaCache = {};
+  _etaCache = {};
+  String? lastError;
+
+  static String formatAge(DateTime updatedAt) {
+    final secs = DateTime.now().difference(updatedAt).inSeconds;
+    if (secs <= 3) return 'Just now';
+    if (secs < 60) return '${secs}s ago';
+    final mins = secs ~/ 60;
+    if (mins < 60) return '${mins}m ago';
+    return '${mins ~/ 60}h ago';
+  }
 
   Stream<List<DriverLocationRecord>> watchAllDriverLocations() {
     if (!AppConstants.isSupabaseConfigured) {
@@ -81,9 +90,10 @@ class DriverLocationService {
     return Supabase.instance.client
         .from('driver_locations')
         .stream(primaryKey: ['driver_id'])
-        .map(
-          (rows) => rows.map(DriverLocationRecord.fromJson).toList(),
-        );
+        .map((rows) {
+          lastError = null;
+          return rows.map(DriverLocationRecord.fromJson).toList();
+        });
   }
 
   Future<List<DriverLocationRecord>> fetchAllDriverLocations() async {
@@ -92,10 +102,12 @@ class DriverLocationService {
       final rows = await Supabase.instance.client
           .from('driver_locations')
           .select();
+      lastError = null;
       return (rows as List)
           .map((e) => DriverLocationRecord.fromJson(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } catch (e) {
+      lastError = e.toString();
       return [];
     }
   }
@@ -107,7 +119,9 @@ class DriverLocationService {
     String? orderId,
   }) {
     if (drivers.isEmpty) return null;
-    if (driverId != null && driverId.isNotEmpty && drivers.containsKey(driverId)) {
+    if (driverId != null &&
+        driverId.isNotEmpty &&
+        drivers.containsKey(driverId)) {
       final rec = drivers[driverId]!;
       if (rec.lat != 0 && rec.lng != 0) return rec;
     }
@@ -191,7 +205,8 @@ class DriverLocationService {
         if (routes.isNotEmpty) {
           final r = routes.first as Map<String, dynamic>;
           final dist = (r['distance'] as num?)?.toDouble() ?? straightMeters;
-          final durSec = (r['duration'] as num?)?.toDouble() ?? (fallbackMins * 60);
+          final durSec =
+              (r['duration'] as num?)?.toDouble() ?? (fallbackMins * 60);
           final mins = max(1, (durSec / 60.0).ceil());
           final coords =
               (r['geometry']?['coordinates'] as List<dynamic>? ?? []);

@@ -574,14 +574,10 @@ extension _AdminDeliveries on _AdminDashboardState {
                                           const SizedBox(width: 12),
                                           Builder(
                                             builder: (_) {
-                                              final liveDrv =
-                                                  DriverLocationService
-                                                      .findForOrder(
-                                                _liveDriverLocations,
-                                                driverId: o.driverId,
-                                                driverName: o.driverName,
-                                                orderId: o.id,
-                                              );
+                                              final liveDrv = o.driverId != null
+                                                  ? _liveDriverLocations[o
+                                                        .driverId!]
+                                                  : null;
                                               if (liveDrv != null &&
                                                   o.latitude != null &&
                                                   o.longitude != null &&
@@ -592,13 +588,12 @@ extension _AdminDeliveries on _AdminDashboardState {
                                                           OrderStatus
                                                               .onDelivery)) {
                                                 final meters =
-                                                    DriverLocationService
-                                                        .haversineMeters(
-                                                  liveDrv.lat,
-                                                  liveDrv.lng,
-                                                  o.latitude!,
-                                                  o.longitude!,
-                                                );
+                                                    DriverLocationService.haversineMeters(
+                                                      liveDrv.lat,
+                                                      liveDrv.lng,
+                                                      o.latitude!,
+                                                      o.longitude!,
+                                                    );
                                                 final distLabel = meters < 1000
                                                     ? '${meters.round()} m'
                                                     : '${(meters / 1000).toStringAsFixed(1)} km';

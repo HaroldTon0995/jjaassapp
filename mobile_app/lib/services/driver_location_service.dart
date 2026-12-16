@@ -34,13 +34,12 @@ class DriverLocationRecord {
     return DriverLocationRecord(
       driverId: (json['driver_id'] ?? '').toString(),
       driverName: (json['driver_name'] ?? '').toString(),
-      lat: ((json['lat'] ?? json['latitude']) as num?)?.toDouble() ?? 0.0,
-      lng: ((json['lng'] ?? json['longitude']) as num?)?.toDouble() ?? 0.0,
+      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
+      lng: (json['lng'] as num?)?.toDouble() ?? 0.0,
       heading: (json['heading'] as num?)?.toDouble() ?? 0.0,
       speed: (json['speed'] as num?)?.toDouble() ?? 0.0,
-      isOnline: json['is_online'] != false,
-      activeOrderId:
-          (json['active_order_id'] ?? json['order_id'])?.toString(),
+      isOnline: json['is_online'] == true,
+      activeOrderId: json['active_order_id']?.toString(),
       updatedAt:
           DateTime.tryParse((json['updated_at'] ?? '').toString())?.toLocal() ??
           DateTime.now(),
@@ -94,7 +93,7 @@ class DriverLocationService {
 
   // Mapbox Directions cache to avoid excessive API calls
   final Map<String, ({DateTime fetchedAt, RouteEtaEstimate estimate})>
-      _etaCache = {};
+  _etaCache = {};
 
   bool get isBroadcasting => _positionSub != null && _broadcastDriverId != null;
   Position? get lastPosition => _lastPosition;
@@ -144,21 +143,19 @@ class DriverLocationService {
         await _upsertPosition(initial, isOnline: true, force: true);
       } catch (_) {}
 
-      _positionSub = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
-        ),
-      ).listen(
-        (pos) {
-          _lastPosition = pos;
-          _upsertPosition(pos, isOnline: true);
-        },
-        onError: (e) => debugPrint('Driver GPS stream error: $e'),
-      );
+      _positionSub =
+          Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              distanceFilter: 5,
+            ),
+          ).listen((pos) {
+            _lastPosition = pos;
+            _upsertPosition(pos, isOnline: true);
+          }, onError: (e) => debugPrint('Driver GPS stream error: $e'));
 
       _heartbeatTimer?.cancel();
-      _heartbeatTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      _heartbeatTimer = Timer.periodic(const Duration(seconds: 8), (_) {
         if (_lastPosition != null && _broadcastDriverId != null) {
           _upsertPosition(_lastPosition!, isOnline: true, force: true);
         }
@@ -205,11 +202,13 @@ class DriverLocationService {
     required bool isOnline,
     bool force = false,
   }) async {
-    if (_broadcastDriverId == null || !AppConstants.isSupabaseConfigured) return;
+    if (_broadcastDriverId == null || !AppConstants.isSupabaseConfigured) {
+      return;
+    }
     final now = DateTime.now();
     if (!force &&
         _lastUpsertAt != null &&
-        now.difference(_lastUpsertAt!).inSeconds < 4) {
+        now.difference(_lastUpsertAt!).inSeconds < 3) {
       return;
     }
     _lastUpsertAt = now;
@@ -321,7 +320,8 @@ class DriverLocationService {
         if (routes.isNotEmpty) {
           final r = routes.first as Map<String, dynamic>;
           final dist = (r['distance'] as num?)?.toDouble() ?? straightMeters;
-          final durSec = (r['duration'] as num?)?.toDouble() ?? (fallbackMins * 60);
+          final durSec =
+              (r['duration'] as num?)?.toDouble() ?? (fallbackMins * 60);
           final mins = max(1, (durSec / 60.0).ceil());
           final coords =
               (r['geometry']?['coordinates'] as List<dynamic>? ?? []);
