@@ -188,6 +188,19 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: darkBg,
       cardColor: darkSurface,
+      canvasColor: darkSurfaceElevated,
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFF60A5FA),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      dropdownMenuTheme: const DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(darkSurfaceElevated),
+        ),
+        textStyle: TextStyle(color: darkBodyText, fontSize: 14),
+      ),
       textTheme: const TextTheme(
         headlineLarge: TextStyle(color: darkText, fontWeight: FontWeight.w900),
         headlineMedium: TextStyle(color: darkText, fontWeight: FontWeight.w800),
