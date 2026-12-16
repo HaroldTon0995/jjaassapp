@@ -25,9 +25,32 @@ ALTER TABLE public.driver_locations
   ADD COLUMN IF NOT EXISTS active_order_id TEXT,
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
--- Relax legacy NOT NULL constraints (latitude/longitude/order_id) if table was created with old schema
+-- Relax legacy primary key / NOT NULL constraints if table was created with old schema (e.g. order_id PK)
 DO $$
+DECLARE
+  pk_name TEXT;
 BEGIN
+  SELECT tc.constraint_name INTO pk_name
+  FROM information_schema.table_constraints tc
+  WHERE tc.table_schema = 'public'
+    AND tc.table_name = 'driver_locations'
+    AND tc.constraint_type = 'PRIMARY KEY'
+  LIMIT 1;
+
+  IF pk_name IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM information_schema.key_column_usage kcu
+    WHERE kcu.table_schema = 'public'
+      AND kcu.table_name = 'driver_locations'
+      AND kcu.constraint_name = pk_name
+      AND kcu.column_name <> 'driver_id'
+  ) THEN
+    EXECUTE format('ALTER TABLE public.driver_locations DROP CONSTRAINT %I', pk_name);
+    EXECUTE 'DELETE FROM public.driver_locations WHERE driver_id IS NULL';
+    EXECUTE 'DELETE FROM public.driver_locations a USING public.driver_locations b WHERE a.ctid < b.ctid AND a.driver_id = b.driver_id';
+    EXECUTE 'ALTER TABLE public.driver_locations ADD PRIMARY KEY (driver_id)';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'driver_locations' AND column_name = 'latitude'
