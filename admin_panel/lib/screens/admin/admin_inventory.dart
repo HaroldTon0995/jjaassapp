@@ -2412,31 +2412,13 @@ extension _AdminInventory on _AdminDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Bar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Inventory & Gallon Tracking',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textOf(context),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Manage products, container stocks, and borrowed gallons.',
-                    style: TextStyle(fontSize: 12, color: titleTextColor),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
+          // Action Bar
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 10,
                 children: [
                   OutlinedButton.icon(
                     onPressed: () => _showSetAllInventoryDialog(isDark),
@@ -2486,7 +2468,6 @@ extension _AdminInventory on _AdminDashboardState {
                   ),
                 ],
               ),
-            ],
           ),
           const SizedBox(height: 16),
 
