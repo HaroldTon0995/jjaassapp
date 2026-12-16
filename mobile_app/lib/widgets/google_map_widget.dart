@@ -390,6 +390,12 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
           lat: _driverCoord.latitude,
           lng: _driverCoord.longitude,
         );
+        if (useReal) {
+          DriverLocationService.instance.reportPosition(
+            pos,
+            activeOrderId: widget.orderId,
+          );
+        }
         if (!useReal) {
           _startMockDriverMovement();
         }
@@ -419,6 +425,10 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
             driverId: 'driver',
             lat: position.latitude,
             lng: position.longitude,
+          );
+          DriverLocationService.instance.reportPosition(
+            position,
+            activeOrderId: widget.orderId,
           );
         }
       });

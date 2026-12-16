@@ -129,19 +129,44 @@ class DriverLocationService {
       }
 
       await stopBroadcasting(markOffline: false);
-      _broadcastDriverId = driverId;
+      final authUid = Supabase.instance.client.auth.currentUser?.id;
+      _broadcastDriverId = (authUid != null && authUid.isNotEmpty)
+          ? authUid
+          : driverId;
       _broadcastDriverName = driverName;
       _activeOrderId = activeOrderId;
 
+      // 1. Immediately seed with last known GPS if available (instant pin on Admin map)
+      try {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) {
+          _lastPosition = lastKnown;
+          await _upsertPosition(lastKnown, isOnline: true, force: true);
+        }
+      } catch (_) {}
+
+      // 2. Fetch fresh high-accuracy GPS (fallback to medium accuracy on timeout)
       try {
         final initial = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 8),
           ),
-        ).timeout(const Duration(seconds: 8));
+        );
         _lastPosition = initial;
         await _upsertPosition(initial, isOnline: true, force: true);
-      } catch (_) {}
+      } catch (_) {
+        try {
+          final fallback = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 6),
+            ),
+          );
+          _lastPosition = fallback;
+          await _upsertPosition(fallback, isOnline: true, force: true);
+        } catch (_) {}
+      }
 
       _positionSub =
           Geolocator.getPositionStream(
@@ -155,13 +180,45 @@ class DriverLocationService {
           }, onError: (e) => debugPrint('Driver GPS stream error: $e'));
 
       _heartbeatTimer?.cancel();
-      _heartbeatTimer = Timer.periodic(const Duration(seconds: 8), (_) {
-        if (_lastPosition != null && _broadcastDriverId != null) {
-          _upsertPosition(_lastPosition!, isOnline: true, force: true);
+      _heartbeatTimer = Timer.periodic(const Duration(seconds: 8), (_) async {
+        if (_broadcastDriverId == null) return;
+        if (_lastPosition == null) {
+          try {
+            final lastKnown = await Geolocator.getLastKnownPosition();
+            if (lastKnown != null) {
+              _lastPosition = lastKnown;
+            }
+          } catch (_) {}
+        }
+        if (_lastPosition != null) {
+          await _upsertPosition(_lastPosition!, isOnline: true, force: true);
         }
       });
     } finally {
       _isStarting = false;
+    }
+  }
+
+  void reportPosition(Position pos, {String? activeOrderId}) {
+    _lastPosition = pos;
+    if (activeOrderId != null && activeOrderId.isNotEmpty) {
+      _activeOrderId = activeOrderId;
+    }
+    if (_broadcastDriverId == null) {
+      final authUser = Supabase.instance.client.auth.currentUser;
+      if (authUser != null) {
+        _broadcastDriverId = authUser.id;
+        final metaName = (authUser.userMetadata?['name'] ??
+                authUser.userMetadata?['full_name'] ??
+                '')
+            .toString();
+        if (_broadcastDriverName.isEmpty && metaName.isNotEmpty) {
+          _broadcastDriverName = metaName;
+        }
+      }
+    }
+    if (_broadcastDriverId != null) {
+      _upsertPosition(pos, isOnline: true);
     }
   }
 
