@@ -424,7 +424,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                                 size: 14,
                                 color: isSelected
                                     ? Colors.white
-                                    : AppTheme.navyColor,
+                                    : AppTheme.headingOf(context),
                               ),
                               const SizedBox(width: 5),
                               Text('${ch['title']}$dateTag'),
@@ -434,9 +434,11 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                       ),
                       selected: isSelected,
                       selectedColor: AppTheme.primaryColor,
+                      backgroundColor: AppTheme.surfaceElevatedOf(context),
+                      side: BorderSide(color: AppTheme.borderOf(context)),
                       labelStyle: TextStyle(
                         color:
-                            isSelected ? Colors.white : const Color(0xFF1E293B),
+                            isSelected ? Colors.white : AppTheme.textOf(context),
                         fontWeight: FontWeight.bold,
                         fontSize: 11.5,
                       ),
@@ -617,9 +619,11 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: AppTheme.subtleBgOf(context),
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: Border(
+                    top: BorderSide(color: AppTheme.borderOf(context)),
+                  ),
                   borderRadius:
-                      BorderRadius.vertical(bottom: Radius.circular(16)),
+                      const BorderRadius.vertical(bottom: Radius.circular(16)),
                 ),
                 child: Row(
                   children: [
@@ -628,18 +632,21 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                         decoration: BoxDecoration(
                           color: AppTheme.surfaceOf(context),
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: AppTheme.borderOf(context)),
                         ),
                         child: TextField(
                           controller: _textController,
                           onSubmitted: (_) => _sendMessage(),
-                          style: const TextStyle(fontSize: 13),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textOf(context),
+                          ),
                           decoration: InputDecoration(
                             hintText:
                                 'Type your message to $_currentPartnerName...',
-                            hintStyle: const TextStyle(
+                            hintStyle: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.mutedOf(context),
                             ),
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
@@ -723,8 +730,12 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFDBEAFE)
-              : (isMe ? AppTheme.primaryColor : const Color(0xFFF1F5F9)),
+              ? (AppTheme.isDark(context)
+                  ? const Color(0xFF1E3A8A)
+                  : const Color(0xFFDBEAFE))
+              : (isMe
+                  ? AppTheme.primaryColor
+                  : AppTheme.surfaceElevatedOf(context)),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(14),
             topRight: const Radius.circular(14),
@@ -735,7 +746,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
           ),
           border: isSelected
               ? Border.all(color: AppTheme.primaryColor, width: 1.5)
-              : (isMe ? null : Border.all(color: const Color(0xFFCBD5E1))),
+              : (isMe ? null : Border.all(color: AppTheme.borderOf(context))),
         ),
         child: Column(
           crossAxisAlignment:
@@ -749,7 +760,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: isMe ? Colors.white70 : AppTheme.navyColor,
+                    color: isMe ? Colors.white70 : AppTheme.headingOf(context),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -774,10 +785,16 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                       color: isMe
                           ? Colors.white
                           : (msg.senderRole == 'admin'
-                              ? Colors.purple
+                              ? (AppTheme.isDark(context)
+                                  ? Colors.purple.shade200
+                                  : Colors.purple)
                               : (msg.senderRole == 'driver'
-                                  ? Colors.orange.shade800
-                                  : Colors.blue.shade800)),
+                                  ? (AppTheme.isDark(context)
+                                      ? Colors.orange.shade300
+                                      : Colors.orange.shade800)
+                                  : (AppTheme.isDark(context)
+                                      ? Colors.lightBlue.shade300
+                                      : Colors.blue.shade800))),
                     ),
                   ),
                 ),
@@ -788,7 +805,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
               msg.message,
               style: TextStyle(
                 fontSize: 12.5,
-                color: isMe ? Colors.white : const Color(0xFF1E293B),
+                color: isMe ? Colors.white : AppTheme.textOf(context),
                 height: 1.35,
               ),
             ),
@@ -801,8 +818,10 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                   style: TextStyle(
                     fontSize: 11,
                     color: isSelected
-                        ? const Color(0xFF475569)
-                        : (isMe ? Colors.white60 : const Color(0xFF94A3B8)),
+                        ? (AppTheme.isDark(context)
+                            ? Colors.white70
+                            : const Color(0xFF475569))
+                        : (isMe ? Colors.white60 : AppTheme.mutedOf(context)),
                   ),
                 ),
                 if (isMe && msg.sendStatus == ChatSendStatus.sending) ...[
@@ -813,7 +832,9 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                       fontSize: 11,
                       fontStyle: FontStyle.italic,
                       color: isSelected
-                          ? const Color(0xFF475569)
+                          ? (AppTheme.isDark(context)
+                              ? Colors.white70
+                              : const Color(0xFF475569))
                           : Colors.white70,
                     ),
                   ),

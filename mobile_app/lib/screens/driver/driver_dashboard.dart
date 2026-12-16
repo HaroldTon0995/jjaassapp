@@ -4243,7 +4243,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   decoration: BoxDecoration(
                     color: AppTheme.subtleBgOf(context),
                     border: Border(
-                      bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                      bottom: BorderSide(color: AppTheme.borderOf(context)),
                     ),
                   ),
                   child: Row(
@@ -4255,7 +4255,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: _supportSubTab == 0
-                                  ? Colors.white
+                                  ? AppTheme.surfaceOf(context)
                                   : Colors.transparent,
                               border: Border(
                                 bottom: BorderSide(
@@ -4273,8 +4273,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                   Icons.smart_toy_rounded,
                                   size: 16,
                                   color: _supportSubTab == 0
-                                      ? AppTheme.primaryColor
-                                      : const Color(0xFF475569),
+                                      ? (AppTheme.isDark(context)
+                                          ? const Color(0xFF38BDF8)
+                                          : AppTheme.primaryColor)
+                                      : AppTheme.mutedOf(context),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -4283,8 +4285,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     color: _supportSubTab == 0
-                                        ? AppTheme.primaryColor
-                                        : const Color(0xFF475569),
+                                        ? (AppTheme.isDark(context)
+                                            ? const Color(0xFF38BDF8)
+                                            : AppTheme.primaryColor)
+                                        : AppTheme.mutedOf(context),
                                   ),
                                 ),
                               ],
@@ -5078,12 +5082,16 @@ class _DriverDashboardState extends State<DriverDashboard> {
     required Color color,
     required List<String> questions,
   }) {
+    final isDark = AppTheme.isDark(context);
+    final effectiveColor = (isDark && color.computeLuminance() < 0.2)
+        ? const Color(0xFF60A5FA)
+        : color;
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-          color: AppTheme.surfaceOf(context),
+        color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppTheme.borderOf(context)),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -5091,12 +5099,14 @@ class _DriverDashboardState extends State<DriverDashboard> {
           visualDensity: VisualDensity.compact,
           tilePadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
           childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          iconColor: effectiveColor,
+          collapsedIconColor: AppTheme.mutedOf(context),
           title: Text(
             title,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: effectiveColor,
             ),
           ),
           children: questions.map((q) {
@@ -5110,16 +5120,18 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F9FF),
+                  color: AppTheme.infoBgOf(context),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: const Color(0xFFBAE6FD)),
+                  border: Border.all(color: AppTheme.borderOf(context)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.help_outline_rounded,
                       size: 14,
-                      color: AppTheme.primaryColor,
+                      color: isDark
+                          ? const Color(0xFF38BDF8)
+                          : AppTheme.primaryColor,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
