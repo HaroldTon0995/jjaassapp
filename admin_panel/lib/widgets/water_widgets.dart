@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
 import '../models/order_model.dart';
 import '../models/user_model.dart';
+import '../services/driver_location_service.dart';
 
 /// Renders the JJAASS Water Market logo emblem.
 class WaterDropletLogo extends StatelessWidget {
@@ -675,6 +677,46 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   final Map<String, List<LatLng>> _mapboxRouteCache = {};
   final Map<String, int> _mapboxEtaCache = {};
   final Set<String> _fetchingRouteIds = {};
+  final Map<String, DriverLocationRecord> _liveDrivers = {};
+  StreamSubscription<List<DriverLocationRecord>>? _liveDriversSub;
+  Timer? _liveDriversTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _liveDriversSub = DriverLocationService.instance
+        .watchAllDriverLocations()
+        .listen((rows) {
+      if (!mounted) return;
+      setState(() {
+        _liveDrivers
+          ..clear()
+          ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+      });
+    });
+    _pollLiveDrivers();
+    _liveDriversTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _pollLiveDrivers(),
+    );
+  }
+
+  Future<void> _pollLiveDrivers() async {
+    final rows = await DriverLocationService.instance.fetchAllDriverLocations();
+    if (!mounted || rows.isEmpty) return;
+    setState(() {
+      _liveDrivers
+        ..clear()
+        ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveDriversSub?.cancel();
+    _liveDriversTimer?.cancel();
+    super.dispose();
+  }
 
   static double _lngToWorldX(double lng, int zoom) {
     final worldSize = 256.0 * (1 << zoom);
@@ -763,6 +805,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
   }
 
   LatLng _getDriverCoord(OrderModel order, List<LatLng> routePts) {
+    final did = order.driverId;
+    if (did != null && _liveDrivers.containsKey(did)) {
+      final live = _liveDrivers[did]!;
+      if (live.lat != 0 && live.lng != 0) {
+        return LatLng(live.lat, live.lng);
+      }
+    }
     if (routePts.length < 2) return _stationHQ;
     if (order.orderStatus == OrderStatus.onDelivery) {
       return routePts[(routePts.length * 0.68).floor().clamp(0, routePts.length - 1)];
@@ -827,11 +876,31 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget> {
         (trackedOrder?.driverName != null && trackedOrder!.driverName!.trim().isNotEmpty)
             ? trackedOrder.driverName!.trim()
             : 'Assigned JJAASS Rider';
-    final int? trackedEta = trackedOrder != null ? _mapboxEtaCache[trackedOrder.id] : null;
+    final DriverLocationRecord? trackedLiveDriver =
+        (trackedOrder?.driverId != null)
+            ? _liveDrivers[trackedOrder!.driverId!]
+            : null;
+    final int? trackedEta = () {
+      if (trackedOrder == null) return null;
+      if (trackedLiveDriver != null &&
+          trackedOrder.latitude != null &&
+          trackedOrder.longitude != null) {
+        final meters = DriverLocationService.haversineMeters(
+          trackedLiveDriver.lat,
+          trackedLiveDriver.lng,
+          trackedOrder.latitude!,
+          trackedOrder.longitude!,
+        );
+        return max(1, (meters / 400.0).ceil());
+      }
+      return _mapboxEtaCache[trackedOrder.id];
+    }();
     final String etaRangeLabel = trackedOrder?.orderStatus == OrderStatus.completed
         ? 'Delivered'
         : (trackedEta != null
-            ? '${max(2, trackedEta - 2)} – ${trackedEta + 3} mins'
+            ? (trackedLiveDriver != null
+                ? 'Live GPS • ~$trackedEta min${trackedEta == 1 ? '' : 's'}'
+                : '${max(2, trackedEta - 2)} – ${trackedEta + 3} mins')
             : '5 – 10 mins');
 
     return Container(

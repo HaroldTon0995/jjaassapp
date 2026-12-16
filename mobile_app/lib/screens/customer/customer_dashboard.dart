@@ -31,6 +31,7 @@ import '../../models/delivery_issue_model.dart';
 import '../../services/delivery_issue_service.dart';
 import '../../widgets/report_delivery_issue_modal.dart';
 import '../../widgets/app_download_qr_card.dart';
+import '../../widgets/live_rider_tracker_card.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'customer_styles.dart';
 
@@ -7448,8 +7449,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           ),
           const SizedBox(height: 14),
 
-          // Foodpanda-Style Live Order Tracker (Street Polyline + Floating ETA Ring + Rider Chat Card)
-          Container(
+          if ((activeDelivery.driverId ?? '').isNotEmpty &&
+              (activeDelivery.orderStatus == OrderStatus.assigned ||
+                  activeDelivery.orderStatus == OrderStatus.onDelivery))
+            LiveRiderTrackerCard(order: activeDelivery)
+          else ...[
+            // Pre-dispatch map view before rider assignment
+            Container(
             height: 390,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
@@ -7486,6 +7492,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               ),
             ),
           ),
+          ],
         ],
       ),
     );

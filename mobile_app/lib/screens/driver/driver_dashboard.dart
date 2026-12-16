@@ -10,6 +10,7 @@ import '../../providers/order_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/ai_support_service.dart';
 import '../../services/navigation_launcher.dart';
+import '../../services/driver_location_service.dart';
 import '../../services/chat_service.dart';
 import '../../widgets/realtime_chat_modal.dart';
 import '../../widgets/water_widgets.dart';
@@ -76,10 +77,40 @@ class _DriverDashboardState extends State<DriverDashboard> {
     );
     ProfileAvatarService.loadAvatar();
     _loadDashboardData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncDriverGpsBroadcast();
+    });
+  }
+
+  void _syncDriverGpsBroadcast() {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final user = auth.currentUser;
+    if (user == null) return;
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final activeOrder = orderProvider.orders.cast<OrderModel?>().firstWhere(
+          (o) =>
+              o != null &&
+              o.driverId == user.id &&
+              (o.orderStatus == OrderStatus.assigned ||
+                  o.orderStatus == OrderStatus.onDelivery),
+          orElse: () => null,
+        );
+    final shouldBroadcast = user.role.name == 'driver' || activeOrder != null;
+    if (shouldBroadcast) {
+      DriverLocationService.instance.startBroadcasting(
+        driverId: user.id,
+        driverName: user.name,
+        activeOrderId: activeOrder?.id,
+      );
+    } else {
+      DriverLocationService.instance.stopBroadcasting(markOffline: true);
+    }
   }
 
   @override
   void dispose() {
+    DriverLocationService.instance.stopBroadcasting(markOffline: false);
     _supportInputController.dispose();
     _chatScrollController.dispose();
     _faqScrollController.dispose();
@@ -472,8 +503,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Future<void> _handleLogout() async {
-    ChatService.instance.resetSession();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    await DriverLocationService.instance.stopBroadcasting(markOffline: true);
+    ChatService.instance.resetSession();
     await authProvider.logout();
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(AppRoutes.login);
@@ -484,6 +516,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
     final media = MediaQuery.of(context);
     final isWide = media.size.width >= 1100;
     final isDark = AppTheme.isDark(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncDriverGpsBroadcast();
+    });
 
     return PopScope(
       canPop: false,
