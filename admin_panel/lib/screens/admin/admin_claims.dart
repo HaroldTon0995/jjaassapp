@@ -821,46 +821,52 @@ extension _AdminClaims on _AdminDashboardState {
             const SizedBox(height: 16),
             const Divider(height: 1),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 8,
               children: [
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    await DeliveryIssueService.instance.completeTransaction(
-                      claim.id,
-                    );
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            '✓ Transaction for Claim #${claim.id} completed. Removed from active queue.',
-                          ),
-                          backgroundColor: const Color(0xFF059669),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF059669).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: const Color(0xFF059669).withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.hourglass_top_rounded,
+                        size: 14,
+                        color: Color(0xFF059669),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Waiting for Customer to Redeem on Next Order (${claim.affectedGallons} Free Gal)',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF059669),
                         ),
-                      );
-                    }
-                  },
-                  icon: const Icon(
-                    Icons.check_circle_outline_rounded,
-                    size: 14,
-                    color: Colors.white,
+                      ),
+                    ],
                   ),
-                  label: const Text(
-                    'Complete Transaction & Dismiss',
+                ),
+                TextButton(
+                  onPressed: () => _confirmManualClaimComplete(context, claim),
+                  child: const Text(
+                    'Mark Walk-in Done',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF059669),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
                     ),
                   ),
                 ),
@@ -1215,31 +1221,16 @@ extension _AdminClaims on _AdminDashboardState {
               ),
             ),
           ] else if (issue.isApproved && !issue.isDone) ...[
-            ElevatedButton(
-              onPressed: () async {
+            TextButton(
+              onPressed: () {
                 Navigator.pop(ctx);
-                await DeliveryIssueService.instance.completeTransaction(
-                  issue.id,
-                );
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        '✓ Transaction for Claim #${issue.id} completed. Removed from active queue.',
-                      ),
-                      backgroundColor: const Color(0xFF059669),
-                    ),
-                  );
-                }
+                _confirmManualClaimComplete(context, issue);
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF059669),
-              ),
               child: const Text(
-                'Complete Transaction',
+                'Mark Walk-in Done',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF64748B),
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1247,6 +1238,50 @@ extension _AdminClaims on _AdminDashboardState {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmManualClaimComplete(
+    BuildContext context,
+    DeliveryIssueModel issue,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark Swap Resolved Manually?'),
+        content: Text(
+          'Claim #${issue.id} is currently waiting for ${issue.customerName} to redeem ${issue.affectedGallons} free gallon(s) on their next order.\n\nOnly mark it done manually if the replacement was already handed over in person / walk-in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF059669),
+            ),
+            child: const Text(
+              'Confirm Walk-in Done',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await DeliveryIssueService.instance.completeTransaction(issue.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '✓ Claim #${issue.id} marked done manually.',
+            ),
+            backgroundColor: const Color(0xFF059669),
+          ),
+        );
+      }
+    }
   }
 
   void _showDeclineClaimDialog(BuildContext context, DeliveryIssueModel issue) {
