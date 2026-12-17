@@ -2963,7 +2963,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           child: Column(
                             children: [
                               Text(
-                                'Purified Water Only',
+                                'Refill',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 13,
@@ -2998,11 +2998,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             _isSelectProductMode = true;
                             final setProd = orderProvider.waterProducts.firstWhere(
                               (p) => (p['id']?.toString() == 'prod_set_a') ||
+                                  p['name'].toString().toLowerCase().contains('complete set') ||
                                   p['name'].toString().toLowerCase().contains('set a') ||
                                   p['name'].toString().toLowerCase().contains('new container'),
                               orElse: () => orderProvider.waterProducts.isNotEmpty
                                   ? orderProvider.waterProducts.last
-                                  : <String, dynamic>{'name': '19L Water + New Container (Set A)'},
+                                  : <String, dynamic>{'name': 'Complete Set'},
                             );
                             _selectedWaterType = setProd['name'] as String;
                             _isBorrowingContainers = false;
@@ -3039,7 +3040,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '19L + Water Set & Station Items',
+                                'Complete Set & Station Items',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 10.5,
@@ -3060,7 +3061,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
                 // Product / Order Option Details (No decorative logo, full multi-line description visible)
                 Text(
-                  _isSelectProductMode ? 'Selected Set Product' : 'Purified Water Refill',
+                  _isSelectProductMode ? 'Products' : 'Water Refill',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -3106,6 +3107,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         final id = prod['id']?.toString() ?? '';
                         final nameLower = (prod['name']?.toString() ?? '').toLowerCase();
                         final isSetProduct = id == 'prod_set_a' ||
+                            nameLower.contains('complete set') ||
                             nameLower.contains('set a') ||
                             nameLower.contains('new container');
                         return _isSelectProductMode ? isSetProduct : !isSetProduct;

@@ -246,11 +246,15 @@ class OrderProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get refillProducts =>
       _inventoryItems.where((i) {
         final active = (i['is_active'] ?? true) == true;
+        final id = i['id']?.toString() ?? '';
+        final lowerName = i['name'].toString().toLowerCase();
         final isRefill = i['is_refill'] == true ||
+            id == 'prod_set_a' ||
+            lowerName.contains('complete set') ||
             (i['category'] == 'water' &&
                 (i['unit']?.toString().toLowerCase() == 'gallons' ||
-                    i['name'].toString().toLowerCase().contains('refill') ||
-                    i['name'].toString().toLowerCase().contains('19l')));
+                    lowerName.contains('refill') ||
+                    lowerName.contains('19l')));
         return active && isRefill;
       }).toList();
 
@@ -264,10 +268,12 @@ class OrderProvider extends ChangeNotifier {
             name == '5-gallon slim container' ||
             name == '5-gallon round container';
         final isRefill = i['is_refill'] == true ||
+            id == 'prod_set_a' ||
+            name.contains('complete set') ||
             (i['category'] == 'water' &&
                 (i['unit']?.toString().toLowerCase() == 'gallons' ||
-                    i['name'].toString().toLowerCase().contains('refill') ||
-                    i['name'].toString().toLowerCase().contains('19l')));
+                    name.contains('refill') ||
+                    name.contains('19l')));
         final isSeal = i['category'] == 'seal';
         return active && !isCoreJug && !isRefill && !isSeal;
       }).toList();
