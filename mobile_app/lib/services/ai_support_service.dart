@@ -15,7 +15,7 @@ class AiQuotaExceededException implements Exception {
   final int retryAfterSeconds;
 
   const AiQuotaExceededException({
-    this.limit = 20,
+    this.limit = 25,
     required this.retryAfterSeconds,
   });
 }
@@ -327,7 +327,7 @@ class AiSupportService {
               : 86400;
           final lim = details is Map && details['limit'] is num
               ? (details['limit'] as num).toInt()
-              : 20;
+              : 25;
           throw AiQuotaExceededException(
             limit: lim,
             retryAfterSeconds: secs,

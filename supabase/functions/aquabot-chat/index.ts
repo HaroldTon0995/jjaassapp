@@ -62,7 +62,7 @@ serve(async (req) => {
         "check_and_increment_ai_quota",
         {
           target_user_id: userData.user.id,
-          max_requests: 20,
+          max_requests: 25,
           window_hours: 24,
         },
       );
@@ -77,7 +77,7 @@ serve(async (req) => {
           return jsonResponse(
             {
               error: "ai_limit_reached",
-              limit: 20,
+              limit: 25,
               retryAfterSeconds: quotaRow.retry_after_seconds ?? 86400,
               resetAt: quotaRow.reset_at ?? null,
             },
