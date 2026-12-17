@@ -272,7 +272,7 @@ class ChatService extends ChangeNotifier {
       final List<dynamic> res;
       if (_lastSyncedAt != null) {
         res = await query
-            .gt('created_at', _lastSyncedAt!.toIso8601String())
+            .gt('created_at', _lastSyncedAt!.toUtc().toIso8601String())
             .order('created_at', ascending: true)
             .limit(pageSize);
       } else {
@@ -311,7 +311,7 @@ class ChatService extends ChangeNotifier {
     try {
       final client = Supabase.instance.client;
       const pageSize = 100;
-      final oldest = _messages.first.createdAt.toIso8601String();
+      final oldest = _messages.first.createdAt.toUtc().toIso8601String();
       var query = client.from('chat_messages').select().lt('created_at', oldest);
 
       final uid = _effectiveUserId;
@@ -395,6 +395,7 @@ class ChatService extends ChangeNotifier {
     );
 
     _messages.add(newMsg);
+    _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     notifyListeners();
 
     return _persistAndBroadcast(newMsg);

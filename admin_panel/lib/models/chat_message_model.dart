@@ -63,7 +63,7 @@ class ChatMessageModel {
         'receiver_role': receiverRole,
         'message': message,
         'is_read': isRead,
-        'created_at': createdAt.toIso8601String(),
+        'created_at': createdAt.toUtc().toIso8601String(),
       };
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) =>
@@ -92,10 +92,11 @@ class ChatMessageModel {
         message: json['message']?.toString() ?? '',
         isRead: json['is_read'] == true || json['isRead'] == true,
         createdAt: json['created_at'] != null
-            ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+            ? (DateTime.tryParse(json['created_at'].toString())?.toLocal() ??
+                DateTime.now())
             : (json['createdAt'] != null
-                ? DateTime.tryParse(json['createdAt'].toString()) ??
-                    DateTime.now()
+                ? (DateTime.tryParse(json['createdAt'].toString())?.toLocal() ??
+                    DateTime.now())
                 : DateTime.now()),
         sendStatus: ChatSendStatus.sent,
       );
