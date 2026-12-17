@@ -21,10 +21,9 @@ class AiQuotaExceededException implements Exception {
 
 class AiSupportService {
   static const List<String> _geminiModels = [
-    'gemini-3.5-flash-lite',
-    'gemini-2.5-flash',
-    'gemini-3.6-flash',
     'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
   ];
 
   // Multi-turn conversation memory per user role/session
@@ -229,6 +228,10 @@ class AiSupportService {
             .timeout(const Duration(seconds: 25));
         final data = fnRes.data;
         if (data is Map && data['reply'] != null) {
+          final usedModel = (data['model_used'] ?? data['model'])?.toString();
+          if (usedModel != null && usedModel.isNotEmpty) {
+            debugPrint('AquaBot reply via model: $usedModel');
+          }
           final reply = data['reply'].toString().trim();
           if (reply.isNotEmpty) {
             history.add({

@@ -1,5 +1,6 @@
 // Supabase Edge Function: aquabot-chat
-// Proxies Gemini API calls using server-side GEMINI_API_KEY secret.
+// Proxies Gemini API calls using server-side GEMINI_API_KEY secret
+// with ordered Free-Tier model fallback and graceful static fallback.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -11,11 +12,19 @@ const corsHeaders = {
 };
 
 const GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-3.6-flash",
   "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
 ];
+
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const NON_RETRYABLE_STATUSES = new Set([400, 401, 403]);
+
+const STATIC_FALLBACK_REPLY =
+  "AquaBot AI is currently experiencing high demand. Here is our quick station info:\n\n" +
+  "- Station Hours: 7:00 AM – 6:00 PM daily (7R96+J8H, Bacacay, Albay)\n" +
+  "- Water Refills: 5-Gallon Slim & Round Purified Water refills available for Cash on Delivery (COD) or GCash\n" +
+  "- Need urgent help with an order, delivery, or gallon swap? Please send a direct message to our Station Admin in the chat desk and we will assist you right away.";
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -85,7 +94,13 @@ serve(async (req) => {
 
     const geminiApiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
     if (!geminiApiKey) {
-      return jsonResponse({ error: "GEMINI_API_KEY secret is not configured" }, 503);
+      console.error("GEMINI_API_KEY secret is not configured; returning static fallback.");
+      return jsonResponse({
+        reply: STATIC_FALLBACK_REPLY,
+        model_used: "static-fallback",
+        is_fallback: true,
+        remaining: remainingQuota,
+      });
     }
 
     const payload = await req.json();
@@ -93,6 +108,7 @@ serve(async (req) => {
     const contents = payload.contents ?? [];
 
     const errors: string[] = [];
+    let clientErrorResponse: { status: number; message: string } | null = null;
 
     for (const model of GEMINI_MODELS) {
       try {
@@ -122,21 +138,63 @@ serve(async (req) => {
             "";
           const reply = String(text).trim();
           if (reply) {
-            return jsonResponse({ reply, model, remaining: remainingQuota });
+            return jsonResponse({
+              reply,
+              model_used: model,
+              model,
+              remaining: remainingQuota,
+            });
           }
+          console.warn(`aquabot-chat: ${model} returned empty reply, trying next model.`);
           errors.push(`${model}: empty reply`);
-        } else {
-          const errText = await res.text();
-          errors.push(`${model} (${res.status}): ${errText.slice(0, 180)}`);
+          continue;
         }
+
+        const errText = await res.text();
+        const snippet = errText.slice(0, 180);
+
+        if (NON_RETRYABLE_STATUSES.has(res.status)) {
+          console.error(`aquabot-chat: non-retryable ${res.status} from ${model}: ${snippet}`);
+          clientErrorResponse = {
+            status: res.status,
+            message: `Gemini API error (${res.status}): ${snippet}`,
+          };
+          break;
+        }
+
+        if (RETRYABLE_STATUSES.has(res.status)) {
+          console.warn(`aquabot-chat: ${model} failed with HTTP ${res.status}, falling back to next model.`);
+          errors.push(`${model} (${res.status}): ${snippet}`);
+          continue;
+        }
+
+        console.warn(`aquabot-chat: ${model} returned HTTP ${res.status}, trying next model.`);
+        errors.push(`${model} (${res.status}): ${snippet}`);
       } catch (modelErr) {
+        console.warn(`aquabot-chat: ${model} request exception: ${String(modelErr)}`);
         errors.push(`${model}: ${String(modelErr)}`);
       }
     }
 
-    console.error("aquabot-chat error:", errors.join(" | "));
-    return jsonResponse({ error: "AI service unavailable" }, 502);
+    if (clientErrorResponse) {
+      return jsonResponse(
+        {
+          error: clientErrorResponse.message,
+          status: clientErrorResponse.status,
+        },
+        clientErrorResponse.status,
+      );
+    }
+
+    console.error("aquabot-chat: all fallback models failed:", errors.join(" | "));
+    return jsonResponse({
+      reply: STATIC_FALLBACK_REPLY,
+      model_used: "static-fallback",
+      is_fallback: true,
+      remaining: remainingQuota,
+    });
   } catch (err) {
+    console.error("aquabot-chat unhandled error:", String(err));
     return jsonResponse({ error: String(err) }, 500);
   }
 });
