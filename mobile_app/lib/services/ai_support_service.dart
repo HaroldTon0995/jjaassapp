@@ -432,17 +432,17 @@ class AiSupportService {
         "Order Counts: ${orderProvider.getPendingCount()} Pending, ${orderProvider.getActiveDeliveriesCount()} Active Deliveries, ${orderProvider.getCompletedCount()} Completed (Total: ${orderProvider.orders.length})",
       );
       buffer.writeln(
-        "Bulk Water Reservoir: ${orderProvider.waterReservoirLiters.toInt()}L / ${orderProvider.waterReservoirCapacity.toInt()}L (${orderProvider.availableRefillsCount} 5-gallon refills available)",
-      );
-      buffer.writeln(
         "Container Stocks: Slim ${orderProvider.remainingSlimGallons.toInt()}/${orderProvider.slimGallonCapacity.toInt()}, Round ${orderProvider.remainingRoundGallons.toInt()}/${orderProvider.roundGallonCapacity.toInt()}, Refilled Reserves: ${orderProvider.refilledContainerStocks}, Empty Reserves: ${orderProvider.emptyContainerStocks}",
       );
       buffer.writeln(
         "Active Borrowed Gallons by Customers: ${orderProvider.totalActiveBorrowedGallons} total (${orderProvider.activeSlimBorrowedGallons} Slim, ${orderProvider.activeRoundBorrowedGallons} Round)",
       );
       for (var p in orderProvider.inventoryItems) {
+        final isWater = p['category'] == 'water' || p['is_refill'] == true;
         buffer.writeln(
-          "- Item: ${p['name']}, Price: ₱${p['price']}, Stock: ${p['stock']}/${p['capacity']}",
+          isWater
+              ? "- Sellable Product: ${p['name']}, Price: ₱${p['price']} (Always Available)"
+              : "- Physical Item: ${p['name']}, Stock: ${p['stock']}/${p['capacity']}",
         );
       }
 

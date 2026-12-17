@@ -363,19 +363,60 @@ class AiSupportService {
         "Order Counts: ${orderProvider.getPendingCount()} Pending, ${orderProvider.getActiveDeliveriesCount()} Active Deliveries, ${orderProvider.getCompletedCount()} Completed (Total: ${orderProvider.orders.length})",
       );
       buffer.writeln(
-        "Bulk Water Reservoir: ${orderProvider.waterReservoirLiters.toInt()}L / ${orderProvider.waterReservoirCapacity.toInt()}L (${orderProvider.availableRefillsCount} 5-gallon refills available)",
-      );
-      buffer.writeln(
         "Container Stocks: Slim ${orderProvider.remainingSlimGallons.toInt()}/${orderProvider.slimGallonCapacity.toInt()}, Round ${orderProvider.remainingRoundGallons.toInt()}/${orderProvider.roundGallonCapacity.toInt()}, Refilled Reserves: ${orderProvider.refilledContainerStocks}, Empty Reserves: ${orderProvider.emptyContainerStocks}",
       );
-      buffer.writeln(
-        "Active Borrowed Gallons by Customers: ${orderProvider.totalActiveBorrowedGallons} total (${orderProvider.activeSlimBorrowedGallons} Slim, ${orderProvider.activeRoundBorrowedGallons} Round)",
-      );
-      for (var p in orderProvider.inventoryItems) {
+
+      final sellableItems = orderProvider.inventoryItems.where((p) {
+        final cat = (p['category'] ?? '').toString();
+        return cat == 'water' || p['is_refill'] == true;
+      }).toList();
+      final physicalItems = orderProvider.inventoryItems.where((p) {
+        final cat = (p['category'] ?? '').toString();
+        return cat != 'water' && p['is_refill'] != true;
+      }).toList();
+
+      buffer.writeln("\n--- SELLABLE PRODUCTS (UNCAPPED / UNCOUNTED CATALOG) ---");
+      for (var p in sellableItems) {
+        buffer.writeln("- ${p['name']}: ₱${p['price']} (Always Available)");
+      }
+
+      buffer.writeln("\n--- PHYSICAL INVENTORY (CONTAINERS & PLASTIC SEALS) ---");
+      for (var p in physicalItems) {
+        final cat = (p['category'] ?? '').toString();
+        final kind = cat == 'seal' ? 'Plastic Seal' : 'Container';
         buffer.writeln(
-          "- Item: ${p['name']}, Price: ₱${p['price']}, Stock: ${p['stock']}/${p['capacity']}",
+          "- [$kind] ${p['name']}: ${p['stock']}/${p['capacity']} ${p['unit'] ?? 'Units'}",
         );
       }
+
+      final activeBorrows = orderProvider.customerBorrows
+          .where((b) => b['isReturned'] != true)
+          .toList();
+      buffer.writeln(
+        "\n--- CUSTOMER BORROWED GALLONS LOG (${orderProvider.totalActiveBorrowedGallons} active: ${orderProvider.activeSlimBorrowedGallons} Slim, ${orderProvider.activeRoundBorrowedGallons} Round) ---",
+      );
+      for (var b in activeBorrows.take(8)) {
+        buffer.writeln(
+          "- ${b['customerName']}: ${b['quantity']} x ${b['gallonType']} (Status: Unreturned)",
+        );
+      }
+
+      buffer.writeln("\n=== CURRENT SYSTEM RULES (ADMIN REFERENCE) ===");
+      buffer.writeln(
+        "- Sellable Products vs Physical Inventory: Water Refills and sellable water products are uncounted catalog items (no stock limit); only Physical Inventory (Slim/Round Containers and Plastic Seals) tracks stock.",
+      );
+      buffer.writeln(
+        "- Plastic Seals Consumption: When a water order is confirmed/dispatched, each Slim Gallon consumes 1 Faucet Seal + 1 Big Cap Seal + 1 Small Cap Seal, and each Round Gallon consumes 1 Round Jug Cap Seal (refunded if cancelled).",
+      );
+      buffer.writeln(
+        "- Admin Security & Login: Admin portal uses Email & Password only (no Google Sign-In) with a 3-attempt security lockout and persistent countdown timer.",
+      );
+      buffer.writeln(
+        "- Live Fleet GPS: Admin Deliveries & Customer Live Tracker read driver GPS coordinates from Supabase driver_locations (5m/3s updates) and compute Driver GPS to Customer Pin route & ETA.",
+      );
+      buffer.writeln(
+        "- Defect Swap Claims: When Admin approves a defect claim, it waits for the customer to toggle 'Approved Replacement Swap' at Checkout (₱0 for covered gallons), and the Driver sees a DEFECT SWAP banner and FREE SWAP label.",
+      );
 
       buffer.writeln("\n=== LIVE DELIVERY DEFECT & SWAP CLAIMS ===");
       buffer.writeln(

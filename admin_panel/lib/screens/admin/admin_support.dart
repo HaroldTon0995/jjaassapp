@@ -120,7 +120,7 @@ extension _AdminSupport on _AdminDashboardState {
                         _supportMessages.add({
                           'sender': 'AquaBot',
                           'message':
-                              "Hello Administrator! I'm AquaBot 💧, your JJAASS Water Market management assistant.\n\nTap any topic in the Quick Inquiry Guide above, or type your question below for instant guidance on inventory, bulk reservoir levels, driver dispatches, or sales reports!",
+                              "Hello Administrator! I'm AquaBot 💧, your JJAASS Water Market management assistant.\n\nTap any topic in the Quick Inquiry Guide above, or type your question below for instant guidance on sellable products, physical containers & plastic seals, live driver GPS, borrowed gallons, or sales reports!",
                         });
                       });
                     },
@@ -184,21 +184,21 @@ extension _AdminSupport on _AdminDashboardState {
                           child: Column(
                             children: [
                               _buildInquiryCategoryTile(
-                                title: '💧 Inventory & Bulk Reservoir',
+                                title: '💧 Sellable Products, Containers & Plastic Seals',
                                 color: const Color(0xFF0284C7),
                                 questions: [
-                                  'How does the 10,000L Bulk Water Reservoir deplete during 5-gallon refills?',
-                                  'How do I restock physical Slim and Round container inventory?',
-                                  'How do I monitor active customer gallon borrowings across all orders?',
+                                  'How do I add a Sellable Water Refill product without physical stock counting?',
+                                  'How do Plastic Seals (Faucet, Big Cap, Small Cap, Round Jug Cap) get consumed on Slim and Round orders?',
+                                  'How do I restock physical containers & plastic seals or log Customer Borrowed Gallons?',
                                 ],
                               ),
                               _buildInquiryCategoryTile(
-                                title: '🚚 Dispatching & Drivers',
+                                title: '🚚 Live Fleet GPS & Dispatching',
                                 color: const Color(0xFF10B981),
                                 questions: [
                                   'How do I assign pending delivery orders to an active driver?',
-                                  'How do I track which driver is currently holding unreturned gallons?',
-                                  'How do I view live delivery routes and driver status?',
+                                  'How does Live Fleet GPS track the exact location and ETA of the driver?',
+                                  'How do I schedule weekly collection routes for borrowed gallons?',
                                 ],
                               ),
                               _buildInquiryCategoryTile(
@@ -206,22 +206,22 @@ extension _AdminSupport on _AdminDashboardState {
                                 color: const Color(0xFF0F2B5C),
                                 questions: [
                                   'How do I check today total revenue from GCash vs Cash on Delivery?',
-                                  'Where can I see total liters of water dispensed this week?',
+                                  'How many completed orders and pending payments do we have right now?',
                                 ],
                               ),
                               _buildInquiryCategoryTile(
-                                title: '👥 Accounts, Roles & Security',
+                                title: '👥 User Management, Roles & Security',
                                 color: const Color(0xFFD97706),
                                 questions: [
-                                  'How do I create or manage Driver and Customer accounts?',
-                                  'How does the 5-attempt security lockout and password reset work?',
+                                  'How do I view registered customer details and manage Driver or Customer accounts?',
+                                  'How does the 3-attempt Admin login security lockout and password reset work?',
                                 ],
                               ),
                               _buildInquiryCategoryTile(
-                                title: '🛡️ Defect Claims, Permits & All Roles',
+                                title: '🛡️ Defect Claims, Swap Credits & Permits',
                                 color: const Color(0xFF7C3AED),
                                 questions: [
-                                  'How do I review customer defect photo evidence and approve swap claims?',
+                                  'How do defect swap claims work from Admin approval to Customer checkout redemption?',
                                   'How do I replace station compliance permits from my laptop?',
                                   'What can Admin, Driver, and Customer roles do across the system?',
                                 ],
@@ -231,8 +231,8 @@ extension _AdminSupport on _AdminDashboardState {
                                 color: const Color(0xFF0D9488),
                                 questions: [
                                   'Magkano po ang kabuuang kita ngayon mula sa GCash at Cash on Delivery?',
-                                  'Ilan po ang natitirang tubig sa imbakang tangke at mga lalagyang galon?',
-                                  'Pakiayos po ang pinakamainam na ruta ng mga nakatalagang paghahatid.',
+                                  'Ilan po ang natitirang Slim at Round container at mga Plastic Seal sa Physical Inventory?',
+                                  'Sino-sino po ang mga customer na may hiniram na galon o nakabinbing swap claim?',
                                 ],
                               ),
                             ],
