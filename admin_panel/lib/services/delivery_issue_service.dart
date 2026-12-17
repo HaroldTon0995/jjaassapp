@@ -127,6 +127,8 @@ class DeliveryIssueService extends ChangeNotifier {
     }
   }
 
+  String? lastError;
+
   Future<void> _fetchDirectIssues({bool silent = false}) async {
     if (!isSupabaseConfigured) return;
     try {
@@ -136,6 +138,7 @@ class DeliveryIssueService extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false)
           .limit(100);
+      lastError = null;
       final fetched = res
           .map((m) => DeliveryIssueModel.fromJson(m as Map<String, dynamic>))
           .toList();
@@ -164,7 +167,8 @@ class DeliveryIssueService extends ChangeNotifier {
         _saveToCache();
         notifyListeners();
       }
-    } catch (_) {
+    } catch (e) {
+      lastError = e.toString();
       // Retain local cached issues silently if offline or table pending
     }
   }
@@ -418,17 +422,24 @@ class DeliveryIssueService extends ChangeNotifier {
   }
 
   int getCustomerApprovedSwapGallons(String customerId, String customerName) {
+    final normName = customerName.trim().toLowerCase();
     return _issues
         .where((i) =>
-            (i.customerId == customerId || i.customerName == customerName) &&
+            ((customerId.isNotEmpty && i.customerId == customerId) ||
+                (normName.isNotEmpty &&
+                    i.customerName.trim().toLowerCase() == normName)) &&
             i.status == 'accepted' &&
             !i.isTransactionDone)
         .fold(0, (sum, i) => sum + i.affectedGallonsCount);
   }
 
   List<DeliveryIssueModel> getCustomerIssues(String customerId, String customerName) {
+    final normName = customerName.trim().toLowerCase();
     return _issues
-        .where((i) => i.customerId == customerId || i.customerName == customerName)
+        .where((i) =>
+            (customerId.isNotEmpty && i.customerId == customerId) ||
+            (normName.isNotEmpty &&
+                i.customerName.trim().toLowerCase() == normName))
         .toList();
   }
 

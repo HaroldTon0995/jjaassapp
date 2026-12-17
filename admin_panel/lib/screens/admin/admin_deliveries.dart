@@ -551,6 +551,11 @@ extension _AdminDeliveries on _AdminDashboardState {
                                         ],
                                       ),
                                       const SizedBox(height: 2),
+                                      _buildCustomerIssueBadges(
+                                        o.customerId,
+                                        _resolveCustomerDisplayName(o),
+                                      ),
+                                      const SizedBox(height: 2),
                                       Row(
                                         children: [
                                           const Icon(

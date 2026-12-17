@@ -201,7 +201,7 @@ class DeliveryIssueService extends ChangeNotifier {
     }
   }
 
-  Future<void> submitIssue({
+  Future<String?> submitIssue({
     required String orderId,
     required String customerId,
     required String customerName,
@@ -212,11 +212,16 @@ class DeliveryIssueService extends ChangeNotifier {
     String? photoBase64,
     required String description,
   }) async {
+    final authUid = isSupabaseConfigured
+        ? Supabase.instance.client.auth.currentUser?.id
+        : null;
+    final resolvedCustomerId =
+        (authUid != null && authUid.isNotEmpty) ? authUid : customerId;
     final cleanId = 'CLM-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     final newIssue = DeliveryIssueModel(
       id: cleanId,
       orderId: orderId,
-      customerId: customerId,
+      customerId: resolvedCustomerId,
       customerName: customerName,
       customerPhone: customerPhone,
       issueType: issueType,
@@ -246,8 +251,10 @@ class DeliveryIssueService extends ChangeNotifier {
         await client.from('delivery_issues').upsert(newIssue.toJson());
       } catch (e) {
         debugPrint('Supabase insert delivery issue error: $e');
+        return e.toString();
       }
     }
+    return null;
   }
 
   Future<void> acceptIssue(String issueId, {String? adminFeedback, bool markDone = false}) async {
@@ -342,21 +349,40 @@ class DeliveryIssueService extends ChangeNotifier {
     }
   }
 
-  void redeemSwap(String customerId, int gallonsCount) {
+  List<String> redeemSwap(
+    String customerId,
+    int gallonsCount, {
+    String customerName = '',
+  }) {
+    final redeemedIds = <String>[];
+    final normName = customerName.trim().toLowerCase();
     int remainingToRedeem = gallonsCount;
     for (int i = 0; i < _issues.length; i++) {
-      if ((_issues[i].customerId == customerId || _issues[i].customerName == customerId) &&
-          _issues[i].status == 'accepted') {
-        _issues[i] = _issues[i].copyWith(
+      final issue = _issues[i];
+      final matches = (customerId.isNotEmpty && issue.customerId == customerId) ||
+          (normName.isNotEmpty &&
+              issue.customerName.trim().toLowerCase() == normName) ||
+          (customerId.isNotEmpty && issue.customerName == customerId);
+      if (matches && issue.status == 'accepted' && !issue.isTransactionDone) {
+        final updated = issue.copyWith(
           status: 'redeemed',
           isTransactionDone: true,
+          resolvedAt: DateTime.now(),
         );
-        remainingToRedeem -= _issues[i].affectedGallonsCount;
+        _issues[i] = updated;
+        redeemedIds.add(updated.id);
+        remainingToRedeem -= updated.affectedGallonsCount;
         if (isSupabaseConfigured) {
+          try {
+            _broadcastChannel?.sendBroadcastMessage(
+              event: 'issue_updated',
+              payload: updated.toJson(),
+            );
+          } catch (_) {}
           try {
             Supabase.instance.client
                 .from('delivery_issues')
-                .upsert(_issues[i].toJson())
+                .upsert(updated.toJson())
                 .catchError((_) {});
           } catch (_) {}
         }
@@ -364,12 +390,16 @@ class DeliveryIssueService extends ChangeNotifier {
       }
     }
     notifyListeners();
+    return redeemedIds;
   }
 
   int getCustomerApprovedSwapGallons(String customerId, String customerName) {
+    final normName = customerName.trim().toLowerCase();
     return _issues
         .where((i) =>
-            (i.customerId == customerId || i.customerName == customerName) &&
+            ((customerId.isNotEmpty && i.customerId == customerId) ||
+                (normName.isNotEmpty &&
+                    i.customerName.trim().toLowerCase() == normName)) &&
             i.status == 'accepted' &&
             !i.isTransactionDone)
         .fold(0, (sum, i) => sum + i.affectedGallonsCount);

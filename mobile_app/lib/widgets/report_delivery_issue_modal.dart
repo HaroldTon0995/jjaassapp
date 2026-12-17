@@ -175,7 +175,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
         ? auth.currentPhone
         : widget.order.customerPhone;
 
-    await DeliveryIssueService.instance.submitIssue(
+    final submitError = await DeliveryIssueService.instance.submitIssue(
       orderId: widget.order.id,
       customerId: customerId,
       customerName: customerName,
@@ -189,6 +189,14 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
+    if (submitError != null) {
+      Helpers.showSnackBar(
+        context,
+        'Could not send report to Admin: ${submitError.split('\n').first}',
+        isError: true,
+      );
+      return;
+    }
     Navigator.of(context).pop();
 
     Helpers.showSnackBar(

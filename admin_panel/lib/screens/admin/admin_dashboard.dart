@@ -2139,23 +2139,31 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: ListView.builder(
-              itemCount: menuItems.length,
-              itemBuilder: (context, index) {
-                final item = menuItems[index];
-                final bool isSelected = _activeSidebarMenu == index;
-                return _SidebarItemTile(
-                  icon: item['icon'] as IconData,
-                  title: item['title'] as String,
-                  isSelected: isSelected,
-                  onTap: () {
-                    setState(() {
-                      _activeSidebarMenu = index;
-                      _selectedTab = index;
-                    });
-                    if (isDrawer) {
-                      Navigator.of(context).pop();
-                    }
+            child: ListenableBuilder(
+              listenable: DeliveryIssueService.instance,
+              builder: (context, _) {
+                final pendingIssues =
+                    DeliveryIssueService.instance.pendingCount;
+                return ListView.builder(
+                  itemCount: menuItems.length,
+                  itemBuilder: (context, index) {
+                    final item = menuItems[index];
+                    final bool isSelected = _activeSidebarMenu == index;
+                    return _SidebarItemTile(
+                      icon: item['icon'] as IconData,
+                      title: item['title'] as String,
+                      isSelected: isSelected,
+                      badgeCount: index == 1 ? pendingIssues : 0,
+                      onTap: () {
+                        setState(() {
+                          _activeSidebarMenu = index;
+                          _selectedTab = index;
+                        });
+                        if (isDrawer) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                    );
                   },
                 );
               },
@@ -2200,6 +2208,84 @@ class _AdminDashboardState extends State<AdminDashboard> {
         return _buildOverviewTab(isDark, width);
     }
   }
+  Widget _buildCustomerIssueBadges(
+    String customerId,
+    String customerName,
+  ) {
+    return ListenableBuilder(
+      listenable: DeliveryIssueService.instance,
+      builder: (context, _) {
+        final swapGal = DeliveryIssueService.instance
+            .getCustomerApprovedSwapGallons(customerId, customerName);
+        final allIssues = DeliveryIssueService.instance
+            .getCustomerIssues(customerId, customerName);
+        final pendingIssues =
+            allIssues.where((i) => i.status == 'pending').length;
+        if (swapGal <= 0 && allIssues.isEmpty) return const SizedBox.shrink();
+
+        return Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            if (pendingIssues > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFEF4444).withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Text(
+                  'NEW ISSUE ($pendingIssues)',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+              ),
+            if (swapGal > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Text(
+                  'SWAP DUE: $swapGal gal',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFD97706),
+                  ),
+                ),
+              )
+            else if (allIssues.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF64748B).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Issue Record (${allIssues.length})',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _SidebarItemTile extends StatefulWidget {
@@ -2208,6 +2294,7 @@ class _SidebarItemTile extends StatefulWidget {
   final bool isSelected;
   final VoidCallback onTap;
   final Color? textColor;
+  final int badgeCount;
 
   const _SidebarItemTile({
     required this.icon,
@@ -2215,6 +2302,7 @@ class _SidebarItemTile extends StatefulWidget {
     required this.isSelected,
     required this.onTap,
     this.textColor,
+    this.badgeCount = 0,
   });
 
   @override
@@ -2272,13 +2360,38 @@ class _SidebarItemTileState extends State<_SidebarItemTile> {
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           leading: Icon(widget.icon, size: 20, color: contentColor),
-          title: Text(
-            widget.title,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: highlighted ? FontWeight.w800 : FontWeight.w500,
-              color: contentColor,
-            ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: highlighted ? FontWeight.w800 : FontWeight.w500,
+                    color: contentColor,
+                  ),
+                ),
+              ),
+              if (widget.badgeCount > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${widget.badgeCount}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

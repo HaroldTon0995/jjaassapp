@@ -1014,12 +1014,25 @@ extension _AdminUsers on _AdminDashboardState {
                               ),
                               subtitle: Padding(
                                 padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  user.email,
-                                  style: TextStyle(
-                                    color: AppTheme.mutedOf(context),
-                                    fontSize: 12,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      user.email,
+                                      style: TextStyle(
+                                        color: AppTheme.mutedOf(context),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    if (user.role == UserRole.customer)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: _buildCustomerIssueBadges(
+                                          user.id,
+                                          user.name,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                           trailing: Row(

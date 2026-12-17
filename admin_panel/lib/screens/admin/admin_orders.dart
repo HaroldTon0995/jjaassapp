@@ -326,6 +326,13 @@ extension _AdminOrders on _AdminDashboardState {
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: _buildCustomerIssueBadges(
+                                          order.customerId,
+                                          _resolveCustomerDisplayName(order),
+                                        ),
+                                      ),
                                       Text('Products: ${order.itemsSummary}'),
                                       Text(
                                         'Delivery Address: ${order.deliveryAddress}',

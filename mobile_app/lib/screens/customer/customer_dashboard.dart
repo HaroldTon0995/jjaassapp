@@ -734,12 +734,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             : availableSwap;
         final discount = swapCount * pricePerJug;
         grandTotal = (grandTotal - discount).clamp(0.0, double.infinity);
+        final redeemedIds = DeliveryIssueService.instance.redeemSwap(
+          user?.id ?? '',
+          swapCount,
+          customerName: user?.name ?? '',
+        );
+        final claimTag = redeemedIds.isNotEmpty
+            ? ' #${redeemedIds.join(', #')}'
+            : '';
         final swapTag =
-            '[SWAP_REPLACEMENT: $swapCount Gallons Free Replacement]';
+            '[SWAP CLAIM$claimTag: $swapCount Gallons Free Replacement]';
         finalDeliveryNote = finalDeliveryNote.isNotEmpty
             ? '$finalDeliveryNote • $swapTag'
             : swapTag;
-        DeliveryIssueService.instance.redeemSwap(user?.id ?? '', swapCount);
         _applySwapCredit = false;
       }
     }
@@ -4166,7 +4173,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     final pricePerJug = (match['price'] as num?)?.toDouble() ?? 30.0;
                     final waterTotal = _totalOrderQuantity * pricePerJug;
                     final addonsTotal = _calculateAddonsTotal(orderProvider);
-                    final grandTotal = waterTotal + addonsTotal;
+                    final auth = Provider.of<AuthProvider>(context, listen: false);
+                    final availableSwap = _applySwapCredit && _totalOrderQuantity > 0
+                        ? DeliveryIssueService.instance.getCustomerApprovedSwapGallons(
+                            auth.currentUser?.id ?? '',
+                            auth.currentUser?.name ?? '',
+                          )
+                        : 0;
+                    final appliedSwapCount = availableSwap > _totalOrderQuantity
+                        ? _totalOrderQuantity
+                        : availableSwap;
+                    final swapDiscount = appliedSwapCount * pricePerJug;
+                    final grandTotal = (waterTotal + addonsTotal - swapDiscount)
+                        .clamp(0.0, double.infinity);
                     final totalStationItemsCount = _selectedAddonQuantities.values.fold<int>(0, (sum, count) => sum + count);
                     final hasValidOrder = _totalOrderQuantity > 0 || totalStationItemsCount > 0;
 
@@ -4179,6 +4198,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       breakdownText = '$totalStationItemsCount station ${totalStationItemsCount == 1 ? 'product' : 'products'} selected';
                     } else {
                       breakdownText = 'Please select at least 1 container or product to order';
+                    }
+                    if (appliedSwapCount > 0 && hasValidOrder) {
+                      breakdownText =
+                          '$breakdownText • Swap Credit: -$appliedSwapCount gal (-₱${swapDiscount.toStringAsFixed(0)})';
                     }
 
                     return Column(
