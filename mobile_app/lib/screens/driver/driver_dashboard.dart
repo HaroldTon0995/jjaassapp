@@ -152,6 +152,44 @@ class _DriverDashboardState extends State<DriverDashboard> {
     }
   }
 
+  bool _isSwapReplacementOrder(OrderModel o) {
+    final note = o.deliveryNote ?? '';
+    return note.contains('[SWAP CLAIM') || note.contains('[SWAP_REPLACEMENT:');
+  }
+
+  Widget _buildSwapReplacementBanner() {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3E8FF),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFC084FC), width: 1.5),
+      ),
+      child: const Row(
+        children: [
+          Icon(
+            Icons.swap_horizontal_circle_rounded,
+            color: Color(0xFF7E22CE),
+            size: 18,
+          ),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '🔁 DEFECT SWAP: Bring replacement container & collect defective gallon from customer',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF6B21A8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _acceptDeliveryJob(OrderModel order) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
@@ -1666,6 +1704,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                               ),
                           ],
                         ),
+                        if (_isSwapReplacementOrder(job))
+                          _buildSwapReplacementBanner(),
                         const SizedBox(height: 12),
 
                         // Action Button
@@ -2515,14 +2555,20 @@ class _DriverDashboardState extends State<DriverDashboard> {
                                       : const Color(0xFFFCD34D),
                                 ),
                               ),
-                              child: Text(
-                                job.paymentMethod == 'GCash'
-                                    ? '₱${job.totalAmount.toStringAsFixed(2)} • Paid GCash'
-                                    : '₱${job.totalAmount.toStringAsFixed(2)} • Collect COD',
+                                child: Text(
+                                  (_isSwapReplacementOrder(job) &&
+                                          job.totalAmount <= 0)
+                                      ? '₱0.00 • FREE SWAP (Do Not Charge)'
+                                      : (job.paymentMethod == 'GCash'
+                                          ? '₱${job.totalAmount.toStringAsFixed(2)} • Paid GCash'
+                                          : '₱${job.totalAmount.toStringAsFixed(2)} • Collect COD'),
                                 style: TextStyle(
-                                  color: job.paymentMethod == 'GCash'
-                                      ? const Color(0xFF1D4ED8)
-                                      : const Color(0xFFB45309),
+                                  color: (_isSwapReplacementOrder(job) &&
+                                          job.totalAmount <= 0)
+                                      ? const Color(0xFF7E22CE)
+                                      : (job.paymentMethod == 'GCash'
+                                          ? const Color(0xFF1D4ED8)
+                                          : const Color(0xFFB45309)),
                                   fontWeight: FontWeight.bold,
                                   fontSize: 11.5,
                                 ),
@@ -2664,45 +2710,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           ),
                         ),
                       ],
-                      if (job.deliveryNote?.contains('[SWAP_REPLACEMENT:') ==
-                          true) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF3E8FF),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(0xFFC084FC),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(
-                                Icons.swap_horizontal_circle_rounded,
-                                color: Color(0xFF7E22CE),
-                                size: 18,
-                              ),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '🔁 DEFECT SWAP: Bring replacement container & collect defective gallon from customer',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF6B21A8),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      if (_isSwapReplacementOrder(job))
+                        _buildSwapReplacementBanner(),
                       const SizedBox(height: 10),
                       Wrap(
                         alignment: WrapAlignment.end,

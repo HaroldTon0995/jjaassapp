@@ -4974,6 +4974,32 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               fontSize: 13,
                             ),
                           ),
+                          if ((order.deliveryNote ?? '').contains('[SWAP CLAIM') ||
+                              (order.deliveryNote ?? '')
+                                  .contains('[SWAP_REPLACEMENT:')) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF3E8FF),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFFC084FC),
+                                ),
+                              ),
+                              child: const Text(
+                                '🔁 Swap Replacement',
+                                style: TextStyle(
+                                  color: Color(0xFF7E22CE),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                           const Spacer(),
                           Container(
                             padding: const EdgeInsets.symmetric(
