@@ -78,6 +78,11 @@ class AiSupportService {
     }
 
     try {
+      try {
+        await orderProvider
+            .fetchSupabaseInventory(silent: true)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
       final aiReply = await _getGeminiResponse(
         query: trimmed,
         isDriver: isDriver,
@@ -195,6 +200,7 @@ class AiSupportService {
         "  * If the user writes in Filipino, Tagalog, or Taglish, reply in PURE, FORMAL FILIPINO / TAGALOG ONLY using respectful 'po' and 'opo'. Avoid unnecessary English words and translate operational terms naturally into formal Filipino (keep only proper nouns like JJAASS Water Market, GCash, Xendit, or exact order IDs).\n"
         "  * If the user writes in English, reply in clear, professional English.\n"
         "- Answer accurately, conversationally, and concisely using only the live data above.\n"
+        "- If any price, stock, or order detail in earlier conversation history differs from ALLOWED LIVE DATA FOR THIS ROLE above, ALWAYS use the live data above as the latest source of truth.\n"
         "- Do not invent prices, addresses, phone numbers, hours, or order IDs that are not present in the live data.\n"
         "- Format currency in Philippine Pesos (₱).\n"
         "- Use plain text ONLY: do NOT use asterisks, bold/italic markdown, hashtags, backticks, or any emojis/icons.";
@@ -367,25 +373,29 @@ class AiSupportService {
       );
 
       final sellableItems = orderProvider.inventoryItems.where((p) {
+        if (p['is_active'] == false) return false;
         final cat = (p['category'] ?? '').toString();
         return cat == 'water' || p['is_refill'] == true;
       }).toList();
       final physicalItems = orderProvider.inventoryItems.where((p) {
+        if (p['is_active'] == false) return false;
         final cat = (p['category'] ?? '').toString();
         return cat != 'water' && p['is_refill'] != true;
       }).toList();
 
       buffer.writeln("\n--- SELLABLE PRODUCTS (UNCAPPED / UNCOUNTED CATALOG) ---");
       for (var p in sellableItems) {
-        buffer.writeln("- ${p['name']}: ₱${p['price']} (Always Available)");
+        final price = ((p['price'] as num?)?.toDouble() ?? 0.0).toStringAsFixed(2);
+        buffer.writeln("- ${p['name']}: ₱$price / ${p['unit'] ?? 'Refill'} (Always Available)");
       }
 
       buffer.writeln("\n--- PHYSICAL INVENTORY (CONTAINERS & PLASTIC SEALS) ---");
       for (var p in physicalItems) {
         final cat = (p['category'] ?? '').toString();
         final kind = cat == 'seal' ? 'Plastic Seal' : 'Container';
+        final price = ((p['price'] as num?)?.toDouble() ?? 0.0).toStringAsFixed(2);
         buffer.writeln(
-          "- [$kind] ${p['name']}: ${p['stock']}/${p['capacity']} ${p['unit'] ?? 'Units'}",
+          "- [$kind] ${p['name']}: ${p['stock']}/${p['capacity']} ${p['unit'] ?? 'Units'} (Unit value: ₱$price)",
         );
       }
 
