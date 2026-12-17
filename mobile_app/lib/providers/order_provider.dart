@@ -23,8 +23,8 @@ class OrderProvider extends ChangeNotifier {
         return Colors.blue;
       case 'container':
         return Colors.indigo;
-      case 'accessory':
-        return Colors.amber;
+      case 'seal':
+        return Colors.teal;
       default:
         return Colors.blueGrey;
     }
@@ -36,8 +36,8 @@ class OrderProvider extends ChangeNotifier {
         return Icons.water_drop_rounded;
       case 'container':
         return Icons.local_drink_rounded;
-      case 'accessory':
-        return Icons.inventory_2_rounded;
+      case 'seal':
+        return Icons.verified_rounded;
       default:
         return Icons.inventory_2_rounded;
     }
@@ -201,7 +201,8 @@ class OrderProvider extends ChangeNotifier {
                 (i['unit']?.toString().toLowerCase() == 'gallons' ||
                     i['name'].toString().toLowerCase().contains('refill') ||
                     i['name'].toString().toLowerCase().contains('19l')));
-        return active && !isCoreJug && !isRefill;
+        final isSeal = i['category'] == 'seal';
+        return active && !isCoreJug && !isRefill && !isSeal;
       }).toList();
 
   List<Map<String, dynamic>> get waterProducts {

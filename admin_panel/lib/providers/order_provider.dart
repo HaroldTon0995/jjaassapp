@@ -24,8 +24,8 @@ class OrderProvider extends ChangeNotifier {
         return Colors.blue;
       case 'container':
         return Colors.indigo;
-      case 'accessory':
-        return Colors.amber;
+      case 'seal':
+        return Colors.teal;
       default:
         return Colors.blueGrey;
     }
@@ -37,8 +37,8 @@ class OrderProvider extends ChangeNotifier {
         return Icons.water_drop_rounded;
       case 'container':
         return Icons.local_drink_rounded;
-      case 'accessory':
-        return Icons.inventory_2_rounded;
+      case 'seal':
+        return Icons.verified_rounded;
       default:
         return Icons.inventory_2_rounded;
     }
@@ -102,6 +102,62 @@ class OrderProvider extends ChangeNotifier {
       'icon': Icons.crop_portrait_rounded,
       'image': 'assets/images/round_container.jpg',
       'description': 'Heavy-duty standard round water bottle',
+      'is_refill': false,
+      'is_active': true,
+    },
+    {
+      'id': 'seal_faucet',
+      'name': 'Faucet Seal (Slim Gallon)',
+      'category': 'seal',
+      'unit': 'Pieces',
+      'price': 0.0,
+      'stock': 500.0,
+      'capacity': 1000.0,
+      'color': Colors.teal,
+      'icon': Icons.verified_rounded,
+      'description': 'Heat-shrink plastic faucet seal consumed per Slim Gallon refill',
+      'is_refill': false,
+      'is_active': true,
+    },
+    {
+      'id': 'seal_big_cap',
+      'name': 'Big Cap Seal (Slim Gallon)',
+      'category': 'seal',
+      'unit': 'Pieces',
+      'price': 0.0,
+      'stock': 500.0,
+      'capacity': 1000.0,
+      'color': Colors.teal,
+      'icon': Icons.verified_rounded,
+      'description': 'Heat-shrink plastic big cap seal consumed per Slim Gallon refill',
+      'is_refill': false,
+      'is_active': true,
+    },
+    {
+      'id': 'seal_small_cap',
+      'name': 'Small Cap Seal (Slim Gallon)',
+      'category': 'seal',
+      'unit': 'Pieces',
+      'price': 0.0,
+      'stock': 500.0,
+      'capacity': 1000.0,
+      'color': Colors.teal,
+      'icon': Icons.verified_rounded,
+      'description': 'Heat-shrink plastic small cap seal consumed per Slim Gallon refill',
+      'is_refill': false,
+      'is_active': true,
+    },
+    {
+      'id': 'seal_round_cap',
+      'name': 'Round Jug Cap Seal (Round Gallon)',
+      'category': 'seal',
+      'unit': 'Pieces',
+      'price': 0.0,
+      'stock': 500.0,
+      'capacity': 1000.0,
+      'color': Colors.cyan,
+      'icon': Icons.verified_rounded,
+      'description': 'Heat-shrink plastic cap seal consumed per Round Gallon refill',
       'is_refill': false,
       'is_active': true,
     },
@@ -212,7 +268,8 @@ class OrderProvider extends ChangeNotifier {
                 (i['unit']?.toString().toLowerCase() == 'gallons' ||
                     i['name'].toString().toLowerCase().contains('refill') ||
                     i['name'].toString().toLowerCase().contains('19l')));
-        return active && !isCoreJug && !isRefill;
+        final isSeal = i['category'] == 'seal';
+        return active && !isCoreJug && !isRefill && !isSeal;
       }).toList();
 
   List<Map<String, dynamic>> get waterProducts {
@@ -2212,6 +2269,7 @@ class OrderProvider extends ChangeNotifier {
     _orders[index].driverId = driverId;
     _orders[index].driverName = driverName;
     _orders[index].orderStatus = OrderStatus.assigned;
+    consumePlasticSealsForOrder(_orders[index]);
 
     if (_isSupabaseConfigured) {
       try {
@@ -2245,6 +2303,13 @@ class OrderProvider extends ChangeNotifier {
     final previousStatus = _orders[index].orderStatus;
     _orders[index].orderStatus = newStatus;
 
+    if (newStatus == OrderStatus.confirmed ||
+        newStatus == OrderStatus.assigned ||
+        newStatus == OrderStatus.onDelivery ||
+        newStatus == OrderStatus.completed) {
+      consumePlasticSealsForOrder(_orders[index]);
+    }
+
     if (newStatus == OrderStatus.completed && previousStatus != OrderStatus.completed) {
       _orders[index].paymentStatus = 'Paid';
       _orders[index].completedAt = DateTime.now();
@@ -2271,6 +2336,7 @@ class OrderProvider extends ChangeNotifier {
         borrowedSlimQty: _orders[index].borrowedSlimCount,
         borrowedRoundQty: _orders[index].borrowedRoundCount,
       );
+      refundPlasticSealsForOrder(_orders[index]);
       _returnedGallonOrderIds.remove(orderId);
       _orders[index].paymentStatus =
           _orders[index].paymentStatus == 'Paid' ? 'Refund Pending' : 'Cancelled';
@@ -2484,6 +2550,71 @@ class OrderProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('fetchCustomerBorrows skipped: $e');
     }
+  }
+
+  final Set<String> _consumedSealOrderIds = {};
+
+  ({int slim, int round}) _parseSlimAndRoundCounts(OrderModel order) {
+    final lower = order.waterType.toLowerCase();
+    final slimMatch = RegExp(r'(\d+)\s*slim', caseSensitive: false).firstMatch(lower);
+    final roundMatch = RegExp(r'(\d+)\s*round', caseSensitive: false).firstMatch(lower);
+    int slimQty = slimMatch != null ? int.tryParse(slimMatch.group(1)!) ?? 0 : 0;
+    int roundQty = roundMatch != null ? int.tryParse(roundMatch.group(1)!) ?? 0 : 0;
+    if (slimQty == 0 && roundQty == 0 && order.quantity > 0) {
+      if (lower.contains('round')) {
+        roundQty = order.quantity;
+      } else {
+        slimQty = order.quantity;
+      }
+    }
+    return (slim: slimQty, round: roundQty);
+  }
+
+  void _adjustSealStock(String sealId, int delta) {
+    final idx = _inventoryItems.indexWhere((p) => p['id'] == sealId);
+    if (idx == -1) return;
+    final currentStock = (_inventoryItems[idx]['stock'] as num).toDouble();
+    final capacity = (_inventoryItems[idx]['capacity'] as num).toDouble();
+    final newStock = max(0.0, currentStock + delta);
+    _inventoryItems[idx]['stock'] = newStock;
+    _inventoryItems[idx]['capacity'] = max(capacity, newStock);
+    _syncInventoryToSupabase(_inventoryItems[idx], action: 'update');
+  }
+
+  /// Consumes plastic seals when water preparation is completed (order confirmed/dispatched):
+  /// - Slim Gallon -> Faucet Seal, Big Cap Seal, Small Cap Seal
+  /// - Round Gallon -> Round Jug Cap Seal
+  void consumePlasticSealsForOrder(OrderModel order) {
+    if (order.isCollectionJob || _consumedSealOrderIds.contains(order.id)) return;
+    final counts = _parseSlimAndRoundCounts(order);
+    if (counts.slim <= 0 && counts.round <= 0) return;
+
+    _consumedSealOrderIds.add(order.id);
+    if (counts.slim > 0) {
+      _adjustSealStock('seal_faucet', -counts.slim);
+      _adjustSealStock('seal_big_cap', -counts.slim);
+      _adjustSealStock('seal_small_cap', -counts.slim);
+    }
+    if (counts.round > 0) {
+      _adjustSealStock('seal_round_cap', -counts.round);
+    }
+    InventoryStorage.saveInventory(_inventoryItems);
+    notifyListeners();
+  }
+
+  void refundPlasticSealsForOrder(OrderModel order) {
+    if (!_consumedSealOrderIds.remove(order.id)) return;
+    final counts = _parseSlimAndRoundCounts(order);
+    if (counts.slim > 0) {
+      _adjustSealStock('seal_faucet', counts.slim);
+      _adjustSealStock('seal_big_cap', counts.slim);
+      _adjustSealStock('seal_small_cap', counts.slim);
+    }
+    if (counts.round > 0) {
+      _adjustSealStock('seal_round_cap', counts.round);
+    }
+    InventoryStorage.saveInventory(_inventoryItems);
+    notifyListeners();
   }
 
   void _adjustContainerStock(String itemId, int delta) {

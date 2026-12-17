@@ -119,8 +119,8 @@ extension _AdminInventory on _AdminDashboardState {
                             child: Text('🪣 Container & Jug Reserve'),
                           ),
                           DropdownMenuItem(
-                            value: 'accessory',
-                            child: Text('📦 Accessory & Parts'),
+                            value: 'seal',
+                            child: Text('🛡️ Plastic Seals (Slim / Round)'),
                           ),
                         ],
                         onChanged: (val) {
@@ -132,10 +132,10 @@ extension _AdminInventory on _AdminDashboardState {
                                 selectedColor = Colors.blue;
                                 selectedIcon = Icons.water_drop_rounded;
                                 isRefill = true;
-                              } else if (val == 'accessory') {
+                              } else if (val == 'seal') {
                                 selectedUnit = 'Pieces';
-                                selectedColor = Colors.amber;
-                                selectedIcon = Icons.inventory_2_rounded;
+                                selectedColor = Colors.teal;
+                                selectedIcon = Icons.verified_rounded;
                                 isRefill = false;
                               } else {
                                 selectedUnit = 'Units';
@@ -2830,7 +2830,7 @@ extension _AdminInventory on _AdminDashboardState {
           id == 'item_round_gallon' ||
           name == '5-gallon slim container' ||
           name == '5-gallon round container';
-      return isCoreJug || i['category'] == 'container';
+      return isCoreJug || i['category'] == 'container' || i['category'] == 'seal';
     }
 
     final scopedItems = _inventorySubTab == 3
@@ -3705,7 +3705,7 @@ extension _AdminInventory on _AdminDashboardState {
                     decoration: InputDecoration(
                       isDense: true,
                       hintText:
-                          'Search products, refills, containers, or accessories...',
+                          'Search products, refills, containers, or plastic seals...',
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _inventorySearchController.text.isNotEmpty
                           ? IconButton(
@@ -3749,9 +3749,9 @@ extension _AdminInventory on _AdminDashboardState {
                         ),
                         const SizedBox(width: 8),
                         _buildInventoryCategoryFilterChip(
-                          'accessory',
-                          'Accessories (${orderProvider.inventoryItems.where((i) => i['category'] == 'accessory').length})',
-                          Icons.shopping_bag_rounded,
+                          'seal',
+                          'Plastic Seals (${orderProvider.inventoryItems.where((i) => i['category'] == 'seal').length})',
+                          Icons.verified_rounded,
                           isDark,
                         ),
                         const SizedBox(width: 8),
@@ -3864,8 +3864,8 @@ extension _AdminInventory on _AdminDashboardState {
                       ? 'Water Refill'
                       : (category == 'water'
                             ? 'Water Product'
-                            : (category == 'accessory'
-                                  ? 'Accessory'
+                            : (category == 'seal'
+                                  ? 'Plastic Seal'
                                   : 'Container'));
 
                   return Container(
