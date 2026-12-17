@@ -21,6 +21,13 @@ declare module "https://esm.sh/@supabase/supabase-js@2" {
         error: unknown;
       }>;
     };
+    rpc(
+      fn: string,
+      args?: Record<string, unknown>,
+    ): Promise<{
+      data: unknown;
+      error: { message?: string } | null;
+    }>;
     from(table: string): {
       select(columns?: string): {
         eq(column: string, value: unknown): {
