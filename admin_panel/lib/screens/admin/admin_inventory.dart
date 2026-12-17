@@ -889,7 +889,19 @@ extension _AdminInventory on _AdminDashboardState {
   // Set All Inventory Stocks Dialog (All-in-one Quick Table)
   void _showSetAllInventoryDialog(bool isDark) {
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
-    final items = orderProvider.inventoryItems;
+    final items = orderProvider.inventoryItems.where((i) {
+      final id = (i['id'] ?? '').toString();
+      final name = (i['name'] ?? '').toString().toLowerCase();
+      final category = (i['category'] ?? '').toString();
+      if (category == 'water' || i['is_refill'] == true) return false;
+      if (id == 'prod_purified' ||
+          id == 'prod_set_a' ||
+          name.contains('purified water') ||
+          name.contains('complete set')) {
+        return false;
+      }
+      return true;
+    }).toList();
 
     final controllers = <String, Map<String, TextEditingController>>{};
     for (final item in items) {
