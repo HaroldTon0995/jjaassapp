@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
@@ -274,7 +275,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   }
 }
 
-class _MiniMapboxView extends StatelessWidget {
+class _MiniMapboxView extends StatefulWidget {
   final double driverLat;
   final double driverLng;
   final double destLat;
@@ -293,6 +294,20 @@ class _MiniMapboxView extends StatelessWidget {
     required this.hasLiveGps,
   });
 
+  @override
+  State<_MiniMapboxView> createState() => _MiniMapboxViewState();
+}
+
+class _MiniMapboxViewState extends State<_MiniMapboxView>
+    with SingleTickerProviderStateMixin {
+  late double _centerLat;
+  late double _centerLng;
+  late int _zoom;
+  double _baseZoom = 14.0;
+  bool _userMoved = false;
+  bool _followRider = false;
+  late final AnimationController _pulseController;
+
   static double _lngToWorldX(double lng, int zoom) {
     final worldSize = 256.0 * (1 << zoom);
     return (lng + 180.0) / 360.0 * worldSize;
@@ -305,37 +320,156 @@ class _MiniMapboxView extends StatelessWidget {
         worldSize;
   }
 
-  int _computeZoom() {
+  static double _worldXToLng(double wx, int zoom) {
+    final worldSize = 256.0 * (1 << zoom);
+    return (wx / worldSize) * 360.0 - 180.0;
+  }
+
+  static double _worldYToLat(double wy, int zoom) {
+    final worldSize = 256.0 * (1 << zoom);
+    final n = pi - 2.0 * pi * wy / worldSize;
+    return 180.0 / pi * atan(0.5 * (exp(n) - exp(-n)));
+  }
+
+  int _computeFitZoom() {
     final dist = DriverLocationService.haversineMeters(
-      driverLat,
-      driverLng,
-      destLat,
-      destLng,
+      widget.driverLat,
+      widget.driverLng,
+      widget.destLat,
+      widget.destLng,
     );
-    if (dist < 400) return 16;
-    if (dist < 1400) return 15;
-    if (dist < 3500) return 14;
-    if (dist < 8000) return 13;
-    return 12;
+    if (dist > 40000) return 9;
+    if (dist > 20000) return 10;
+    if (dist > 10000) return 11;
+    if (dist > 5000) return 12;
+    if (dist > 2200) return 13;
+    if (dist > 900) return 14;
+    if (dist > 400) return 15;
+    return 16;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat();
+    _fitBoth(notify: false);
+  }
+
+  @override
+  void didUpdateWidget(covariant _MiniMapboxView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final driverMoved = oldWidget.driverLat != widget.driverLat ||
+        oldWidget.driverLng != widget.driverLng;
+    final destMoved = oldWidget.destLat != widget.destLat ||
+        oldWidget.destLng != widget.destLng;
+    if (_followRider && driverMoved) {
+      _centerLat = widget.driverLat;
+      _centerLng = widget.driverLng;
+    } else if (!_userMoved && (driverMoved || destMoved)) {
+      _fitBoth(notify: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _fitBoth({bool notify = true}) {
+    final nextLat = (widget.driverLat + widget.destLat) / 2.0;
+    final nextLng = (widget.driverLng + widget.destLng) / 2.0;
+    final nextZoom = _computeFitZoom();
+    if (notify) {
+      setState(() {
+        _centerLat = nextLat;
+        _centerLng = nextLng;
+        _zoom = nextZoom;
+        _userMoved = false;
+        _followRider = false;
+      });
+    } else {
+      _centerLat = nextLat;
+      _centerLng = nextLng;
+      _zoom = nextZoom;
+    }
+  }
+
+  void _centerOnRider() {
+    setState(() {
+      _centerLat = widget.driverLat;
+      _centerLng = widget.driverLng;
+      if (_zoom < 14) _zoom = 15;
+      _userMoved = true;
+      _followRider = true;
+    });
+  }
+
+  void _zoomIn() {
+    if (_zoom < 18) {
+      setState(() {
+        _zoom++;
+        _userMoved = true;
+      });
+    }
+  }
+
+  void _zoomOut() {
+    if (_zoom > 9) {
+      setState(() {
+        _zoom--;
+        _userMoved = true;
+      });
+    }
+  }
+
+  Widget _mapBtn({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: active
+            ? AppTheme.primaryColor
+            : Colors.white.withValues(alpha: 0.94),
+        elevation: 2,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: Icon(
+              icon,
+              size: 17,
+              color: active ? Colors.white : const Color(0xFF0F172A),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final zoom = _computeZoom();
-    final centerLat = (driverLat + destLat) / 2.0;
-    final centerLng = (driverLng + destLng) / 2.0;
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth > 0 ? constraints.maxWidth : 320.0;
         final h = constraints.maxHeight > 0 ? constraints.maxHeight : 185.0;
 
-        final cWx = _lngToWorldX(centerLng, zoom);
-        final cWy = _latToWorldY(centerLat, zoom);
+        final cWx = _lngToWorldX(_centerLng, _zoom);
+        final cWy = _latToWorldY(_centerLat, _zoom);
         final leftWx = cWx - w / 2.0;
         final topWy = cWy - h / 2.0;
 
-        final maxTile = (1 << zoom) - 1;
+        final maxTile = (1 << _zoom) - 1;
         final minTx = (leftWx / 256.0).floor().clamp(0, maxTile);
         final maxTx = ((leftWx + w) / 256.0).floor().clamp(0, maxTile);
         final minTy = (topWy / 256.0).floor().clamp(0, maxTile);
@@ -346,12 +480,13 @@ class _MiniMapboxView extends StatelessWidget {
           for (int ty = minTy; ty <= maxTy; ty++) {
             tiles.add(
               Positioned(
+                key: ValueKey('cust_mb_${_zoom}_${tx}_$ty'),
                 left: tx * 256.0 - leftWx,
                 top: ty * 256.0 - topWy,
                 width: 256,
                 height: 256,
                 child: Image.network(
-                  AppConstants.mapboxTileUrl(zoom, tx, ty),
+                  AppConstants.mapboxTileUrl(_zoom, tx, ty),
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     color: const Color(0xFFE2E8F0),
@@ -364,102 +499,215 @@ class _MiniMapboxView extends StatelessWidget {
 
         Offset toOffset(double lat, double lng) {
           return Offset(
-            _lngToWorldX(lng, zoom) - leftWx,
-            _latToWorldY(lat, zoom) - topWy,
+            _lngToWorldX(lng, _zoom) - leftWx,
+            _latToWorldY(lat, _zoom) - topWy,
           );
         }
 
-        final riderPt = toOffset(driverLat, driverLng);
-        final destPt = toOffset(destLat, destLng);
-        final routeOffsets = polylinePoints.isNotEmpty
-            ? polylinePoints.map((p) => toOffset(p[0], p[1])).toList()
+        final riderPt = toOffset(widget.driverLat, widget.driverLng);
+        final destPt = toOffset(widget.destLat, widget.destLng);
+        final routeOffsets = widget.polylinePoints.isNotEmpty
+            ? widget.polylinePoints.map((p) => toOffset(p[0], p[1])).toList()
             : [riderPt, destPt];
 
-        return Stack(
-          children: [
-            ...tiles,
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _RouteLinePainter(routeOffsets),
-              ),
+        return RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: <Type, GestureRecognizerFactory>{
+            ScaleGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
+              () => ScaleGestureRecognizer(),
+              (ScaleGestureRecognizer instance) {
+                instance
+                  ..onStart = (_) {
+                    _baseZoom = _zoom.toDouble();
+                  }
+                  ..onUpdate = (details) {
+                    final delta = details.focalPointDelta;
+                    int nextZoom = _zoom;
+                    if (details.pointerCount >= 2 ||
+                        (details.scale - 1.0).abs() > 0.02) {
+                      nextZoom = (_baseZoom + (log(details.scale) / ln2))
+                          .round()
+                          .clamp(9, 18);
+                    }
+                    if (delta.dx == 0 &&
+                        delta.dy == 0 &&
+                        nextZoom == _zoom) {
+                      return;
+                    }
+                    final newWx = _lngToWorldX(_centerLng, _zoom) - delta.dx;
+                    final newWy = _latToWorldY(_centerLat, _zoom) - delta.dy;
+                    setState(() {
+                      _zoom = nextZoom;
+                      _userMoved = true;
+                      if (delta.dx != 0 || delta.dy != 0) {
+                        _followRider = false;
+                        _centerLat = _worldYToLat(newWy, _zoom).clamp(
+                          12.5,
+                          14.2,
+                        );
+                        _centerLng = _worldXToLng(newWx, _zoom).clamp(
+                          122.8,
+                          124.5,
+                        );
+                      }
+                    });
+                  };
+              },
             ),
-            // Customer Pin
-            Positioned(
-              left: destPt.dx - 16,
-              top: destPt.dy - 30,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
+          },
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              ...tiles,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _RouteLinePainter(routeOffsets),
+                  ),
+                ),
+              ),
+              // Customer Pin
+              Positioned(
+                left: destPt.dx - 24,
+                top: destPt.dy - 42,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.success,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'Your Pin',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                    decoration: BoxDecoration(
+                    const Icon(
+                      Icons.location_on_rounded,
                       color: AppTheme.success,
-                      borderRadius: BorderRadius.circular(6),
+                      size: 26,
                     ),
-                    child: const Text(
-                      'Your Pin',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                  ],
+                ),
+              ),
+              // Live Rider Pin with pulsing GPS ring
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
+                left: riderPt.dx - 28,
+                top: riderPt.dy - 40,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.navyColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        widget.hasLiveGps
+                            ? widget.driverName.split(' ').first
+                            : 'Station',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.location_on_rounded,
-                    color: AppTheme.success,
-                    size: 26,
-                  ),
-                ],
-              ),
-            ),
-            // Live Rider Pin
-            Positioned(
-              left: riderPt.dx - 22,
-              top: riderPt.dy - 30,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.navyColor,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      hasLiveGps
-                          ? driverName.split(' ').first
-                          : 'Station',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (widget.hasLiveGps)
+                            AnimatedBuilder(
+                              animation: _pulseController,
+                              builder: (_, _) {
+                                final v = _pulseController.value;
+                                return Container(
+                                  width: 28 + (v * 16),
+                                  height: 28 + (v * 16),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: const Color(0xFF10B981).withValues(
+                                      alpha: (1.0 - v) * 0.45,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: widget.hasLiveGps
+                                  ? const Color(0xFF10B981)
+                                  : AppTheme.primaryColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: const Icon(
+                              Icons.two_wheeler_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(
-                      Icons.two_wheeler_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              // Interactive Map Controls (+, -, Fit Both, Center on Rider)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Column(
+                  children: [
+                    _mapBtn(
+                      icon: Icons.add_rounded,
+                      tooltip: 'Zoom In',
+                      onTap: _zoomIn,
+                    ),
+                    const SizedBox(height: 5),
+                    _mapBtn(
+                      icon: Icons.remove_rounded,
+                      tooltip: 'Zoom Out',
+                      onTap: _zoomOut,
+                    ),
+                    const SizedBox(height: 5),
+                    _mapBtn(
+                      icon: Icons.fit_screen_rounded,
+                      tooltip: 'Fit Rider & Your Pin',
+                      onTap: _fitBoth,
+                    ),
+                    const SizedBox(height: 5),
+                    _mapBtn(
+                      icon: Icons.two_wheeler_rounded,
+                      tooltip: 'Follow Rider',
+                      active: _followRider,
+                      onTap: _centerOnRider,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
