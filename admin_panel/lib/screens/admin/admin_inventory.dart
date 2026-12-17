@@ -3398,7 +3398,14 @@ extension _AdminInventory on _AdminDashboardState {
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => setState(() => _inventorySubTab = 0),
+                    onTap: () => setState(() {
+                      _inventorySubTab = 0;
+                      if (_inventoryCategoryFilter == 'container' ||
+                          _inventoryCategoryFilter == 'seal' ||
+                          _inventoryCategoryFilter == 'low_stock') {
+                        _inventoryCategoryFilter = 'all';
+                      }
+                    }),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
@@ -3451,7 +3458,12 @@ extension _AdminInventory on _AdminDashboardState {
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => setState(() => _inventorySubTab = 3),
+                    onTap: () => setState(() {
+                      _inventorySubTab = 3;
+                      if (_inventoryCategoryFilter == 'water') {
+                        _inventoryCategoryFilter = 'all';
+                      }
+                    }),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
@@ -3739,40 +3751,49 @@ extension _AdminInventory on _AdminDashboardState {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _buildInventoryCategoryFilterChip(
-                          'all',
-                          'All Items (${orderProvider.inventoryItems.length})',
-                          Icons.grid_view_rounded,
-                          isDark,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildInventoryCategoryFilterChip(
-                          'water',
-                          'Water Products (${orderProvider.inventoryItems.where((i) => i['category'] == 'water').length})',
-                          Icons.water_drop_rounded,
-                          isDark,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildInventoryCategoryFilterChip(
-                          'container',
-                          'Containers (${orderProvider.inventoryItems.where((i) => i['category'] == 'container').length})',
-                          Icons.inventory_2_rounded,
-                          isDark,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildInventoryCategoryFilterChip(
-                          'seal',
-                          'Plastic Seals (${orderProvider.inventoryItems.where((i) => i['category'] == 'seal').length})',
-                          Icons.verified_rounded,
-                          isDark,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildInventoryCategoryFilterChip(
-                          'low_stock',
-                          'Low Stock (${orderProvider.inventoryItems.where(isLowStockItem).length})',
-                          Icons.warning_amber_rounded,
-                          isDark,
-                        ),
+                        if (_inventorySubTab == 0) ...[
+                          _buildInventoryCategoryFilterChip(
+                            'all',
+                            'All Sellable (${scopedItems.length})',
+                            Icons.grid_view_rounded,
+                            isDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildInventoryCategoryFilterChip(
+                            'water',
+                            'Water Products (${scopedItems.where((i) => i['category'] == 'water').length})',
+                            Icons.water_drop_rounded,
+                            isDark,
+                          ),
+                        ] else ...[
+                          _buildInventoryCategoryFilterChip(
+                            'all',
+                            'All Physical (${scopedItems.length})',
+                            Icons.grid_view_rounded,
+                            isDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildInventoryCategoryFilterChip(
+                            'container',
+                            'Containers (${scopedItems.where((i) => i['category'] == 'container').length})',
+                            Icons.inventory_2_rounded,
+                            isDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildInventoryCategoryFilterChip(
+                            'seal',
+                            'Plastic Seals (${scopedItems.where((i) => i['category'] == 'seal').length})',
+                            Icons.verified_rounded,
+                            isDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildInventoryCategoryFilterChip(
+                            'low_stock',
+                            'Low Stock (${scopedItems.where(isLowStockItem).length})',
+                            Icons.warning_amber_rounded,
+                            isDark,
+                          ),
+                        ],
                       ],
                     ),
                   ),
