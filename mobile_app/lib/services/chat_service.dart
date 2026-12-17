@@ -269,18 +269,10 @@ class ChatService extends ChangeNotifier {
         );
       }
 
-      final List<dynamic> res;
-      if (_lastSyncedAt != null) {
-        res = await query
-            .gt('created_at', _lastSyncedAt!.toUtc().toIso8601String())
-            .order('created_at', ascending: true)
-            .limit(pageSize);
-      } else {
-        res = await query
-            .order('created_at', ascending: false)
-            .limit(pageSize);
-        _hasMoreOlder = res.length >= pageSize;
-      }
+      final List<dynamic> res = await query
+          .order('created_at', ascending: false)
+          .limit(pageSize);
+      _hasMoreOlder = res.length >= pageSize;
 
       final fetched = res
           .map((m) => ChatMessageModel.fromJson(m as Map<String, dynamic>))
@@ -378,11 +370,19 @@ class ChatService extends ChangeNotifier {
     final clean = text.trim();
     if (clean.isEmpty) return false;
 
+    final authUid = isSupabaseConfigured
+        ? Supabase.instance.client.auth.currentUser?.id
+        : null;
+    final resolvedSenderId =
+        (senderRole != 'admin' && authUid != null && authUid.isNotEmpty)
+            ? authUid
+            : senderId;
+
     final newMsg = ChatMessageModel(
       id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
       conversationId: conversationId,
       orderId: orderId,
-      senderId: senderId,
+      senderId: resolvedSenderId,
       senderName: senderName,
       senderRole: senderRole,
       receiverId: receiverId,

@@ -226,22 +226,12 @@ class ChatService extends ChangeNotifier {
     try {
       final client = Supabase.instance.client;
       const pageSize = 100;
-      final List<dynamic> res;
-      if (_lastSyncedAt != null) {
-        res = await client
-            .from('chat_messages')
-            .select()
-            .gt('created_at', _lastSyncedAt!.toUtc().toIso8601String())
-            .order('created_at', ascending: true)
-            .limit(pageSize);
-      } else {
-        res = await client
-            .from('chat_messages')
-            .select()
-            .order('created_at', ascending: false)
-            .limit(pageSize);
-        _hasMoreOlder = res.length >= pageSize;
-      }
+      final List<dynamic> res = await client
+          .from('chat_messages')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(pageSize);
+      _hasMoreOlder = res.length >= pageSize;
       final fetched = res
           .map((m) => ChatMessageModel.fromJson(m as Map<String, dynamic>))
           .toList();
