@@ -370,42 +370,76 @@ extension _AdminInventory on _AdminDashboardState {
                       ),
                       const SizedBox(height: 12),
 
-                      // Stock & Capacity Row
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: stockController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
+                      // Stock & Capacity Row (hidden for non-physical Water Refill products)
+                      if (!isRefill) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: stockController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: InputDecoration(
+                                  labelText: isEditing
+                                      ? 'Current Stock ($selectedUnit)'
+                                      : 'Initial Stock ($selectedUnit)',
+                                  prefixIcon: const Icon(
+                                    Icons.inventory_2_outlined,
                                   ),
-                              decoration: InputDecoration(
-                                labelText: isEditing
-                                    ? 'Current Stock ($selectedUnit)'
-                                    : 'Initial Stock ($selectedUnit)',
-                                prefixIcon: const Icon(
-                                  Icons.inventory_2_outlined,
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              controller: capacityController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: InputDecoration(
-                                labelText: 'Max Capacity ($selectedUnit)',
-                                prefixIcon: const Icon(Icons.warehouse_rounded),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextField(
+                                controller: capacityController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: InputDecoration(
+                                  labelText: 'Max Capacity ($selectedUnit)',
+                                  prefixIcon: const Icon(Icons.warehouse_rounded),
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                      ] else ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.infoBgOf(context),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                            ),
                           ),
-                        ],
-                      ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.all_inclusive_rounded,
+                                size: 16,
+                                color: AppTheme.primaryColor,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Unlimited Supply: Water Refill products do not require physical inventory stock.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textOf(context),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
 
                       // Description
@@ -2786,11 +2820,28 @@ extension _AdminInventory on _AdminDashboardState {
     final totalActiveBorrows = orderProvider.totalActiveBorrowedGallons;
     final customerBorrows = orderProvider.customerBorrows;
 
-    // Filter by search query for Container Items tab
+    // Separate Sellable Products vs Physical Inventory items
+    bool isPhysicalContainerItem(Map<String, dynamic> i) {
+      final id = (i['id'] ?? '').toString();
+      final name = (i['name'] ?? '').toString().toLowerCase();
+      final isRefill = i['is_refill'] == true;
+      if (isRefill) return false;
+      final isCoreJug = id == 'item_slim_gallon' ||
+          id == 'item_round_gallon' ||
+          name == '5-gallon slim container' ||
+          name == '5-gallon round container';
+      return isCoreJug || i['category'] == 'container';
+    }
+
+    final scopedItems = _inventorySubTab == 3
+        ? allItems.where(isPhysicalContainerItem).toList()
+        : allItems.where((i) => !isPhysicalContainerItem(i)).toList();
+
+    // Filter by search query for Sellable / Physical Inventory tabs
     final query = _inventorySearchController.text.trim().toLowerCase();
     final filteredItems = query.isEmpty
-        ? allItems
-        : allItems.where((i) {
+        ? scopedItems
+        : scopedItems.where((i) {
             final name = (i['name'] as String? ?? '').toLowerCase();
             final desc = (i['description'] as String? ?? '').toLowerCase();
             return name.contains(query) || desc.contains(query);
@@ -2894,93 +2945,6 @@ extension _AdminInventory on _AdminDashboardState {
               ),
           ),
           const SizedBox(height: 16),
-
-          // SECTION 1: PURIFIED WATER (PRODUCT THAT NEVER RUNS OUT)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            decoration: BoxDecoration(
-              color: cardBgColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.3),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.water_drop_rounded,
-                    color: Color(0xFF0284C7),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Purified Water',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: valueTextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Primary water refill product • ₱30.00 / refill',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: titleTextColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.all_inclusive_rounded,
-                        size: 15,
-                        color: Color(0xFF047857),
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Always Available',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF047857),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
 
           // SECTION 2: PHYSICAL CONTAINERS
           Text(
@@ -3427,7 +3391,7 @@ extension _AdminInventory on _AdminDashboardState {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: _inventorySubTab == 0
-                            ? (Colors.white)
+                            ? AppTheme.surfaceOf(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: _inventorySubTab == 0
@@ -3445,23 +3409,79 @@ extension _AdminInventory on _AdminDashboardState {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.inventory_2_rounded,
+                            Icons.storefront_rounded,
                             size: 16,
                             color: _inventorySubTab == 0
                                 ? AppTheme.primaryColor
                                 : titleTextColor,
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Products & Inventory Stock',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: _inventorySubTab == 0
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: _inventorySubTab == 0
-                                  ? valueTextColor
-                                  : titleTextColor,
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Sellable Products',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: _inventorySubTab == 0
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: _inventorySubTab == 0
+                                    ? valueTextColor
+                                    : titleTextColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => _inventorySubTab = 3),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _inventorySubTab == 3
+                            ? AppTheme.surfaceOf(context)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: _inventorySubTab == 3
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inventory_2_rounded,
+                            size: 16,
+                            color: _inventorySubTab == 3
+                                ? AppTheme.primaryColor
+                                : titleTextColor,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Physical Inventory',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: _inventorySubTab == 3
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: _inventorySubTab == 3
+                                    ? valueTextColor
+                                    : titleTextColor,
+                              ),
                             ),
                           ),
                         ],
@@ -3477,7 +3497,7 @@ extension _AdminInventory on _AdminDashboardState {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: _inventorySubTab == 1
-                            ? (Colors.white)
+                            ? AppTheme.surfaceOf(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: _inventorySubTab == 1
@@ -3617,7 +3637,7 @@ extension _AdminInventory on _AdminDashboardState {
           const SizedBox(height: 20),
 
           // SUBTAB CONTENT
-          if (_inventorySubTab == 0) ...[
+          if (_inventorySubTab == 0 || _inventorySubTab == 3) ...[
             // Recent Restock Quick Alert Banner
             if (orderProvider.restockLogs.isNotEmpty) ...[
               Container(
@@ -3826,6 +3846,7 @@ extension _AdminInventory on _AdminDashboardState {
                   final String category =
                       prod['category'] as String? ?? 'container';
                   final bool isUnlimitedWater =
+                      prod['is_refill'] == true ||
                       prod['id'] == 'prod_purified' ||
                       name.toLowerCase() == 'purified water';
                   final bool isRefillItem =
