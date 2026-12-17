@@ -306,11 +306,11 @@ extension _AdminReports on _AdminDashboardState {
                                     : FontWeight.w500,
                                 color: _reportsSubTab == entry.$1
                                     ? (isDark
-                                        ? Colors.white
-                                        : AppTheme.navyColor)
+                                          ? Colors.white
+                                          : AppTheme.navyColor)
                                     : (isDark
-                                        ? Colors.white60
-                                        : Colors.black54),
+                                          ? Colors.white60
+                                          : Colors.black54),
                               ),
                             ),
                           ],
@@ -325,469 +325,471 @@ extension _AdminReports on _AdminDashboardState {
           if (_reportsSubTab == 1)
             TransactionAuditView(isDark: isDark)
           else ...[
-          // Header with Title and Date Picker
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Realtime Financial Reports',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+            // Header with Title and Date Picker
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Financial Reports',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Viewing income generated for $reportFormattedDate',
-                      style: TextStyle(
-                        color: AppTheme.mutedOf(context),
-                        fontSize: 12,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Viewing income generated for $reportFormattedDate',
+                        style: TextStyle(
+                          color: AppTheme.mutedOf(context),
+                          fontSize: 12,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final date = await showDatePicker(
-                    context: context,
-                    initialDate: _selectedReportDate,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now(),
-                  );
-                  if (date != null) {
-                    setState(() {
-                      _selectedReportDate = date;
-                    });
-                  }
-                },
-                icon: const Icon(Icons.calendar_today_rounded, size: 14),
-                label: const Text('Change Date'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Interval Tab Selector
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white10 : Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: _selectedReportDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime.now(),
+                    );
+                    if (date != null) {
+                      setState(() {
+                        _selectedReportDate = date;
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_today_rounded, size: 14),
+                  label: const Text('Change Date'),
+                ),
+              ],
             ),
-            child: Row(
-              children: ['Daily', 'Weekly', 'Monthly', 'Annually'].map((
-                interval,
-              ) {
-                final isSel = _reportInterval == interval;
-                return Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => _reportInterval = interval),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isSel
-                            ? AppTheme.primaryColor
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Center(
-                        child: Text(
-                          interval == 'Annually' ? 'Annually' : interval,
-                          style: TextStyle(
-                            color: isSel
-                                ? Colors.white
-                                : (isDark
-                                      ? const Color(0xFF475569)
-                                      : Colors.grey.shade700),
-                            fontWeight: isSel
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            fontSize: 12,
+            const SizedBox(height: 24),
+
+            // Interval Tab Selector
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white10 : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: ['Daily', 'Weekly', 'Monthly', 'Annually'].map((
+                  interval,
+                ) {
+                  final isSel = _reportInterval == interval;
+                  return Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _reportInterval = interval),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSel
+                              ? AppTheme.primaryColor
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(
+                            interval == 'Annually' ? 'Annually' : interval,
+                            style: TextStyle(
+                              color: isSel
+                                  ? Colors.white
+                                  : (isDark
+                                        ? const Color(0xFF475569)
+                                        : Colors.grey.shade700),
+                              fontWeight: isSel
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Summary Metrics Cards Grid
-          GridView.count(
-            crossAxisCount: metricCrossCount,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            childAspectRatio: metricAspectRatio,
-            children: [
-              _buildReportMetricCard(
-                'Total Revenue',
-                '₱${totalRevenue.toStringAsFixed(2)}',
-                Icons.payments_rounded,
-                Colors.green,
-                isDark,
-              ),
-              _buildReportMetricCard(
-                'Completed Orders',
-                '${reportOrders.length}',
-                Icons.check_circle_rounded,
-                Colors.blue,
-                isDark,
-              ),
-              _buildReportMetricCard(
-                'Average Order Value',
-                '₱${averageOrderValue.toStringAsFixed(2)}',
-                Icons.calculate_rounded,
-                Colors.orange,
-                isDark,
-              ),
-              _buildReportMetricCard(
-                'Popular Water',
-                popularType,
-                Icons.local_drink_rounded,
-                Colors.cyan,
-                isDark,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Visual Chart Cards
-          Card(
-            color: AppTheme.surfaceOf(context),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: AppTheme.borderSubtle,
+                  );
+                }).toList(),
               ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Income Distribution & Breakdown',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 20),
-                  ...chartData.map((data) {
-                    final amount = data['amount'] as double;
-                    final pct = amount / maxVal;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 90,
-                            child: Text(
-                              data['label'] as String,
+            const SizedBox(height: 24),
+
+            // Summary Metrics Cards Grid
+            GridView.count(
+              crossAxisCount: metricCrossCount,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: metricAspectRatio,
+              children: [
+                _buildReportMetricCard(
+                  'Total Revenue',
+                  '₱${totalRevenue.toStringAsFixed(2)}',
+                  Icons.payments_rounded,
+                  Colors.green,
+                  isDark,
+                ),
+                _buildReportMetricCard(
+                  'Completed Orders',
+                  '${reportOrders.length}',
+                  Icons.check_circle_rounded,
+                  Colors.blue,
+                  isDark,
+                ),
+                _buildReportMetricCard(
+                  'Average Order Value',
+                  '₱${averageOrderValue.toStringAsFixed(2)}',
+                  Icons.calculate_rounded,
+                  Colors.orange,
+                  isDark,
+                ),
+                _buildReportMetricCard(
+                  'Popular Water',
+                  popularType,
+                  Icons.local_drink_rounded,
+                  Colors.cyan,
+                  isDark,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Visual Chart Cards
+            Card(
+              color: AppTheme.surfaceOf(context),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: AppTheme.borderSubtle),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Income Distribution & Breakdown',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ...chartData.map((data) {
+                      final amount = data['amount'] as double;
+                      final pct = amount / maxVal;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 90,
+                              child: Text(
+                                data['label'] as String,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: pct,
+                                  minHeight: 14,
+                                  backgroundColor: isDark
+                                      ? Colors.white10
+                                      : Colors.grey.shade100,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        AppTheme.primaryColor,
+                                      ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              '₱${amount.toStringAsFixed(2)}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
                               ),
                             ),
-                          ),
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: pct,
-                                minHeight: 14,
-                                backgroundColor: isDark
-                                    ? Colors.white10
-                                    : Colors.grey.shade100,
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  AppTheme.primaryColor,
-                                ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Transactions Breakdown List
+            Card(
+              color: AppTheme.surfaceOf(context),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: AppTheme.borderSubtle),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Contributing Orders ($reportFormattedDate)',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    reportOrders.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24.0),
+                            child: Center(
+                              child: Text(
+                                'No transactions recorded for this period.',
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            '₱${amount.toStringAsFixed(2)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
+                          )
+                        : SizedBox(
+                            height: 420,
+                            child: Scrollbar(
+                              thumbVisibility: true,
+                              child: Builder(
+                                builder: (context) {
+                                  final Map<String, List<OrderModel>>
+                                  reportDivisions = {};
+                                  for (var o in reportOrders) {
+                                    final key = _resolveCustomerDisplayName(o);
+                                    reportDivisions
+                                        .putIfAbsent(key, () => [])
+                                        .add(o);
+                                  }
 
-          // Transactions Breakdown List
-          Card(
-            color: AppTheme.surfaceOf(context),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: AppTheme.borderSubtle,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Contributing Orders ($reportFormattedDate)',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  reportOrders.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24.0),
-                          child: Center(
-                            child: Text(
-                              'No transactions recorded for this period.',
-                            ),
-                          ),
-                        )
-                      : SizedBox(
-                          height: 420,
-                          child: Scrollbar(
-                            thumbVisibility: true,
-                            child: Builder(
-                              builder: (context) {
-                                final Map<String, List<OrderModel>>
-                                reportDivisions = {};
-                                for (var o in reportOrders) {
-                                  final key = _resolveCustomerDisplayName(o);
-                                  reportDivisions
-                                      .putIfAbsent(key, () => [])
-                                      .add(o);
-                                }
-
-                                return ListView(
-                                  children: [
-                                    for (var entry
-                                        in reportDivisions.entries) ...[
-                                      Container(
-                                        margin: const EdgeInsets.only(
-                                          top: 8,
-                                          bottom: 6,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 7,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.primaryColor
-                                              .withValues(alpha: 0.08),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
+                                  return ListView(
+                                    children: [
+                                      for (var entry
+                                          in reportDivisions.entries) ...[
+                                        Container(
+                                          margin: const EdgeInsets.only(
+                                            top: 8,
+                                            bottom: 6,
                                           ),
-                                          border: Border.all(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 7,
+                                          ),
+                                          decoration: BoxDecoration(
                                             color: AppTheme.primaryColor
-                                                .withValues(alpha: 0.2),
+                                                .withValues(alpha: 0.08),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: AppTheme.primaryColor
+                                                  .withValues(alpha: 0.2),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.person_pin_circle_rounded,
+                                                size: 16,
+                                                color: AppTheme.primaryColor,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                'Customer Division: ${entry.key}',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 12,
+                                                  color: AppTheme.primaryColor,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                '${entry.value.length} Order${entry.value.length > 1 ? "s" : ""}',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 11,
+                                                  color: AppTheme.headingOf(
+                                                    context,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.person_pin_circle_rounded,
-                                              size: 16,
-                                              color: AppTheme.primaryColor,
+                                        for (var o in entry.value) ...[
+                                          ListTile(
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 4,
+                                                  vertical: 2,
+                                                ),
+                                            leading: CircleAvatar(
+                                              radius: 16,
+                                              backgroundColor: AppTheme
+                                                  .primaryColor
+                                                  .withValues(alpha: 0.08),
+                                              child: const Icon(
+                                                Icons.receipt_long_rounded,
+                                                color: AppTheme.primaryColor,
+                                                size: 16,
+                                              ),
                                             ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              'Customer Division: ${entry.key}',
+                                            title: Text(
+                                              '${o.id} • ${_resolveCustomerDisplayName(o)}',
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 12,
-                                                color: AppTheme.primaryColor,
                                               ),
                                             ),
-                                            const Spacer(),
-                                            Text(
-                                              '${entry.value.length} Order${entry.value.length > 1 ? "s" : ""}',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 11,
-                                                color: AppTheme.headingOf(context),
+                                            subtitle: Text(
+                                              '${o.itemsSummary} • ${o.paymentMethod}\nPlaced at: ${o.createdAt.toString().split('.')[0]}',
+                                              style: const TextStyle(
+                                                fontSize: 10,
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      for (var o in entry.value) ...[
-                                        ListTile(
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                                vertical: 2,
+                                            trailing: Text(
+                                              o.formattedTotal,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                                color: Colors.green,
                                               ),
-                                          leading: CircleAvatar(
-                                            radius: 16,
-                                            backgroundColor: AppTheme
-                                                .primaryColor
-                                                .withValues(alpha: 0.08),
-                                            child: const Icon(
-                                              Icons.receipt_long_rounded,
-                                              color: AppTheme.primaryColor,
-                                              size: 16,
                                             ),
                                           ),
-                                          title: Text(
-                                            '${o.id} • ${_resolveCustomerDisplayName(o)}',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                          subtitle: Text(
-                                            '${o.itemsSummary} • ${o.paymentMethod}\nPlaced at: ${o.createdAt.toString().split('.')[0]}',
-                                            style: const TextStyle(
-                                              fontSize: 10,
-                                            ),
-                                          ),
-                                          trailing: Text(
-                                            o.formattedTotal,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 13,
-                                              color: Colors.green,
-                                            ),
-                                          ),
-                                        ),
-                                        const Divider(height: 1),
+                                          const Divider(height: 1),
+                                        ],
                                       ],
                                     ],
-                                  ],
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
                           ),
-                        ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // Export & Print Buttons
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _isActionLoading
-                      ? null
-                      : () async {
-                          if (reportOrders.isEmpty) {
-                            Helpers.showSnackBar(
-                              context,
-                              'No orders available to export.',
-                              isError: true,
-                            );
-                            return;
-                          }
-                          setState(() => _isActionLoading = true);
-                          try {
-                            await ReportService.exportCSV(
-                              orders: reportOrders,
-                              interval: _reportInterval,
-                              formattedDate: reportFormattedDate,
-                            );
-                            if (mounted) {
+            // Export & Print Buttons
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _isActionLoading
+                        ? null
+                        : () async {
+                            if (reportOrders.isEmpty) {
                               Helpers.showSnackBar(
                                 context,
-                                'CSV report export triggered successfully!',
-                              );
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              Helpers.showSnackBar(
-                                context,
-                                'Failed to export CSV: $e',
+                                'No orders available to export.',
                                 isError: true,
                               );
+                              return;
                             }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isActionLoading = false);
+                            setState(() => _isActionLoading = true);
+                            try {
+                              await ReportService.exportCSV(
+                                orders: reportOrders,
+                                interval: _reportInterval,
+                                formattedDate: reportFormattedDate,
+                              );
+                              if (mounted) {
+                                Helpers.showSnackBar(
+                                  context,
+                                  'CSV report export triggered successfully!',
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                Helpers.showSnackBar(
+                                  context,
+                                  'Failed to export CSV: $e',
+                                  isError: true,
+                                );
+                              }
+                            } finally {
+                              if (mounted) {
+                                setState(() => _isActionLoading = false);
+                              }
                             }
-                          }
-                        },
-                  icon: const Icon(Icons.file_download_rounded, size: 16),
-                  label: const Text(
-                    'Export CSV',
-                    style: TextStyle(fontSize: 11),
+                          },
+                    icon: const Icon(Icons.file_download_rounded, size: 16),
+                    label: const Text(
+                      'Export CSV',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isActionLoading
-                      ? null
-                      : () async {
-                          if (reportOrders.isEmpty) {
-                            Helpers.showSnackBar(
-                              context,
-                              'No orders available to download.',
-                              isError: true,
-                            );
-                            return;
-                          }
-                          setState(() => _isActionLoading = true);
-                          try {
-                            await ReportService.downloadPDF(
-                              orders: reportOrders,
-                              interval: _reportInterval,
-                              formattedDate: reportFormattedDate,
-                            );
-                            if (mounted) {
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isActionLoading
+                        ? null
+                        : () async {
+                            if (reportOrders.isEmpty) {
                               Helpers.showSnackBar(
                                 context,
-                                'PDF report download triggered successfully!',
-                              );
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              Helpers.showSnackBar(
-                                context,
-                                'Failed to download PDF: $e',
+                                'No orders available to download.',
                                 isError: true,
                               );
+                              return;
                             }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isActionLoading = false);
+                            setState(() => _isActionLoading = true);
+                            try {
+                              await ReportService.downloadPDF(
+                                orders: reportOrders,
+                                interval: _reportInterval,
+                                formattedDate: reportFormattedDate,
+                              );
+                              if (mounted) {
+                                Helpers.showSnackBar(
+                                  context,
+                                  'PDF report download triggered successfully!',
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                Helpers.showSnackBar(
+                                  context,
+                                  'Failed to download PDF: $e',
+                                  isError: true,
+                                );
+                              }
+                            } finally {
+                              if (mounted) {
+                                setState(() => _isActionLoading = false);
+                              }
                             }
-                          }
-                        },
-                  icon: const Icon(
-                    Icons.download_for_offline_rounded,
-                    size: 16,
-                  ),
-                  label: const Text(
-                    'Download PDF',
-                    style: TextStyle(fontSize: 11),
+                          },
+                    icon: const Icon(
+                      Icons.download_for_offline_rounded,
+                      size: 16,
+                    ),
+                    label: const Text(
+                      'Download PDF',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ],
         ],
       ),
@@ -804,12 +806,9 @@ extension _AdminReports on _AdminDashboardState {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
       decoration: BoxDecoration(
-          color: AppTheme.surfaceOf(context),
+        color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.borderSubtle,
-          width: 1.0,
-        ),
+        border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
       ),
       child: Row(
         children: [
