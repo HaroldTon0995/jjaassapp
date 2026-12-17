@@ -405,6 +405,19 @@ class OrderProvider extends ChangeNotifier {
     _syncInventoryToSupabase({'id': id}, action: 'delete');
   }
 
+  void deleteInventoryItems(List<String> ids) {
+    if (ids.isEmpty) return;
+    final idSet = ids.toSet();
+    _deletedProductIds.addAll(idSet);
+    _inventoryItems.removeWhere((p) => idSet.contains(p['id']));
+    notifyListeners();
+    InventoryStorage.saveDeletedProductIds(_deletedProductIds);
+    InventoryStorage.saveInventory(_inventoryItems);
+    for (final id in idSet) {
+      _syncInventoryToSupabase({'id': id}, action: 'delete');
+    }
+  }
+
   final List<Map<String, dynamic>> _restockLogs = [];
   List<Map<String, dynamic>> get restockLogs => List.unmodifiable(_restockLogs);
 
@@ -1614,12 +1627,11 @@ class OrderProvider extends ChangeNotifier {
     _deletedProductIds.add('item_electric_pump');
     _deletedProductIds.add('item_manual_pump');
     _deletedProductIds.add('item_dispenser_caps');
-    _deletedProductIds.remove('item_slim_gallon');
-    _deletedProductIds.remove('item_round_gallon');
     _inventoryItems.removeWhere((item) => _deletedProductIds.contains(item['id']));
 
-    // Guarantee core 5-gallon containers exist
-    if (!_inventoryItems.any((i) => i['id'] == 'item_slim_gallon')) {
+    // Seed core 5-gallon containers only if not explicitly deleted by Admin
+    if (!_deletedProductIds.contains('item_slim_gallon') &&
+        !_inventoryItems.any((i) => i['id'] == 'item_slim_gallon')) {
       _inventoryItems.add({
         'id': 'item_slim_gallon',
         'name': '5-Gallon Slim Container',
@@ -1637,7 +1649,8 @@ class OrderProvider extends ChangeNotifier {
       });
     }
 
-    if (!_inventoryItems.any((i) => i['id'] == 'item_round_gallon')) {
+    if (!_deletedProductIds.contains('item_round_gallon') &&
+        !_inventoryItems.any((i) => i['id'] == 'item_round_gallon')) {
       _inventoryItems.add({
         'id': 'item_round_gallon',
         'name': '5-Gallon Round Container',

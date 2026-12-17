@@ -1384,72 +1384,271 @@ extension _AdminInventory on _AdminDashboardState {
     );
   }
 
-  bool _isCoreInventoryItem(Map<String, dynamic> item) {
-    final id = (item['id'] as String? ?? '').toLowerCase();
-    final name = (item['name'] as String? ?? '').toLowerCase();
-    return id == 'prod_purified' ||
-        id == 'item_slim_gallon' ||
-        id == 'item_round_gallon' ||
-        id == 'prod_set_a' ||
-        name == 'purified water' ||
-        name == '5-gallon slim container' ||
-        name == '5-gallon round container';
-  }
-
-  // Delete Item Dialog
+  // Secure 2-Step Delete Item Dialog (requires typing DELETE)
   void _showDeleteItemDialog(bool isDark, Map<String, dynamic> item) {
-    final String name = item['name'] as String;
-    if (_isCoreInventoryItem(item)) {
-      Helpers.showSnackBar(
-        context,
-        '"$name" is a core catalog item and cannot be deleted.',
-      );
-      return;
-    }
+    final String name = item['name'] as String? ?? 'Item';
+    final String category = (item['category'] as String? ?? 'container');
+    final bool isSellable = category == 'water' || item['is_refill'] == true;
+    final confirmController = TextEditingController();
+
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppTheme.surfaceOf(context),
-          title: const Row(
-            children: [
-              Icon(Icons.delete_outline_rounded, color: Colors.red),
-              SizedBox(width: 8),
-              Text('Remove Item from Inventory'),
-            ],
-          ),
-          content: Text(
-            'Are you sure you want to remove "$name" from the inventory catalog? This action cannot be undone.',
-            style: TextStyle(
-              color: isDark ? Colors.white70 : Colors.grey.shade700,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final orderProvider = Provider.of<OrderProvider>(
-                  context,
-                  listen: false,
-                );
-                orderProvider.deleteInventoryItem(item['id'] as String);
-                Navigator.of(context).pop();
-                setState(() {});
-                Helpers.showSnackBar(
-                  context,
-                  'Removed "$name" from inventory.',
-                );
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.white),
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isConfirmed =
+                confirmController.text.trim().toUpperCase() == 'DELETE';
+            return AlertDialog(
+              backgroundColor: AppTheme.surfaceOf(context),
+              title: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: Colors.red),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Confirm Permanent Deletion',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.headingOf(context),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.dangerBgOf(context),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.danger.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.shield_outlined,
+                            size: 18,
+                            color: AppTheme.dangerTextOf(context),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isSellable
+                                  ? 'Deleting "$name" will immediately remove it from the Customer App ordering catalog. This cannot be undone.'
+                                  : 'Deleting "$name" will permanently remove its physical stock tracking and capacity records. This cannot be undone.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.dangerTextOf(context),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Type DELETE below to confirm removing "$name":',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textOf(context),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: confirmController,
+                      autofocus: true,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Type DELETE to unlock',
+                        isDense: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: isConfirmed
+                      ? () {
+                          final orderProvider = Provider.of<OrderProvider>(
+                            context,
+                            listen: false,
+                          );
+                          orderProvider.deleteInventoryItem(
+                            item['id'] as String,
+                          );
+                          Navigator.of(context).pop();
+                          setState(() {});
+                          Helpers.showSnackBar(
+                            context,
+                            'Permanently removed "$name" from inventory.',
+                          );
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    disabledBackgroundColor: Colors.red.withValues(alpha: 0.25),
+                  ),
+                  icon: const Icon(
+                    Icons.delete_forever_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    'Confirm Delete',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showClearScopeInventoryDialog(
+    bool isDark,
+    List<Map<String, dynamic>> scopedItems,
+    String scopeTitle,
+  ) {
+    if (scopedItems.isEmpty) return;
+    final confirmController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isConfirmed =
+                confirmController.text.trim().toUpperCase() == 'DELETE';
+            return AlertDialog(
+              backgroundColor: AppTheme.surfaceOf(context),
+              title: Row(
+                children: [
+                  const Icon(Icons.delete_sweep_rounded, color: Colors.red),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Clear All $scopeTitle',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.headingOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.dangerBgOf(context),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.danger.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Text(
+                        'Warning: This will permanently delete all ${scopedItems.length} item(s) in $scopeTitle. This action cannot be undone.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.dangerTextOf(context),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Type DELETE below to confirm clearing all $scopeTitle:',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textOf(context),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: confirmController,
+                      autofocus: true,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Type DELETE to unlock',
+                        isDense: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: isConfirmed
+                      ? () {
+                          final orderProvider = Provider.of<OrderProvider>(
+                            context,
+                            listen: false,
+                          );
+                          final ids = scopedItems
+                              .map((e) => e['id']?.toString() ?? '')
+                              .where((id) => id.isNotEmpty)
+                              .toList();
+                          orderProvider.deleteInventoryItems(ids);
+                          Navigator.of(context).pop();
+                          setState(() {});
+                          Helpers.showSnackBar(
+                            context,
+                            'Cleared ${ids.length} item(s) from $scopeTitle.',
+                          );
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    disabledBackgroundColor: Colors.red.withValues(alpha: 0.25),
+                  ),
+                  icon: const Icon(
+                    Icons.delete_forever_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    'Clear All',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -3794,6 +3993,36 @@ extension _AdminInventory on _AdminDashboardState {
                             isDark,
                           ),
                         ],
+                        if (scopedItems.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          OutlinedButton.icon(
+                            onPressed: () => _showClearScopeInventoryDialog(
+                              isDark,
+                              scopedItems,
+                              _inventorySubTab == 0
+                                  ? 'Sellable Products'
+                                  : 'Physical Inventory',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.red,
+                              side: BorderSide(
+                                color: Colors.red.withValues(alpha: 0.45),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                            ),
+                            icon: const Icon(Icons.delete_sweep_rounded, size: 16),
+                            label: const Text(
+                              'Clear All',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -4105,18 +4334,17 @@ extension _AdminInventory on _AdminDashboardState {
                                         prod,
                                       ),
                                 ),
-                                if (!_isCoreInventoryItem(prod))
-                                  IconButton(
-                                    tooltip: 'Delete Item',
-                                    icon: const Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 18,
-                                      color: Colors.red,
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () =>
-                                        _showDeleteItemDialog(isDark, prod),
+                                IconButton(
+                                  tooltip: 'Delete Item',
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 18,
+                                    color: Colors.red,
                                   ),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      _showDeleteItemDialog(isDark, prod),
+                                ),
                               ],
                             ),
                           ],
