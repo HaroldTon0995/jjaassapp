@@ -2846,9 +2846,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: AppTheme.successBgOf(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFA7F3D0), width: 1.2),
+                  border: Border.all(
+                    color: AppTheme.success.withValues(alpha: 0.45),
+                    width: 1.2,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.green.withValues(alpha: 0.08),
@@ -2862,11 +2865,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                        color: AppTheme.success.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.swap_horizontal_circle_rounded,
-                          color: Color(0xFF059669), size: 24),
+                      child: Icon(
+                        Icons.swap_horizontal_circle_rounded,
+                        color: AppTheme.successTextOf(context),
+                        size: 24,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -2875,10 +2881,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         children: [
                           Text(
                             'Approved Replacement Swap: $approvedSwapGallons Free Gallon${approvedSwapGallons > 1 ? "s" : ""}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13.5,
-                              color: Color(0xFF065F46),
+                              color: AppTheme.successTextOf(context),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -2888,9 +2894,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 : 'Admin approved your delivery issue claim. Tap switch to redeem replacement now.',
                             style: TextStyle(
                               fontSize: 11,
-                              color: _applySwapCredit
-                                  ? const Color(0xFF059669)
-                                  : const Color(0xFF047857),
+                              color: AppTheme.successTextOf(context),
                               fontWeight: _applySwapCredit
                                   ? FontWeight.bold
                                   : FontWeight.normal,
@@ -4211,13 +4215,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
                             color: hasValidOrder
-                                ? const Color(0xFFF0F9FF)
-                                : const Color(0xFFFEF2F2),
+                                ? AppTheme.infoBgOf(context)
+                                : AppTheme.dangerBgOf(context),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: hasValidOrder
                                   ? AppTheme.primaryColor.withValues(alpha: 0.35)
-                                  : const Color(0xFFFCA5A5),
+                                  : AppTheme.danger.withValues(alpha: 0.5),
                               width: 1.4,
                             ),
                           ),
@@ -4235,8 +4239,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.6,
                                         color: hasValidOrder
-                                            ? const Color(0xFF0369A1)
-                                            : Colors.red.shade700,
+                                            ? (AppTheme.isDark(context)
+                                                ? const Color(0xFF7DD3FC)
+                                                : const Color(0xFF0369A1))
+                                            : AppTheme.dangerTextOf(context),
                                       ),
                                     ),
                                     const SizedBox(height: 3),
@@ -4246,8 +4252,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: hasValidOrder
-                                            ? const Color(0xFF334155)
-                                            : Colors.red.shade700,
+                                            ? AppTheme.textOf(context)
+                                            : AppTheme.dangerTextOf(context),
                                       ),
                                     ),
                                   ],
@@ -4260,8 +4266,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontSize: 20,
                                   fontWeight: FontWeight.w900,
                                   color: hasValidOrder
-                                      ? AppTheme.navyColor
-                                      : Colors.red.shade700,
+                                      ? AppTheme.headingOf(context)
+                                      : AppTheme.dangerTextOf(context),
                                 ),
                               ),
                             ],
@@ -4984,16 +4990,16 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF3E8FF),
+                                color: AppTheme.purpleBgOf(context),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color: const Color(0xFFC084FC),
+                                  color: const Color(0xFFC084FC).withValues(alpha: 0.6),
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 '🔁 Swap Replacement',
                                 style: TextStyle(
-                                  color: Color(0xFF7E22CE),
+                                  color: AppTheme.purpleTextOf(context),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                 ),

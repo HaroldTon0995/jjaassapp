@@ -781,7 +781,10 @@ extension _AdminPayments on _AdminDashboardState {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
                   result.message,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(context),
+                  ),
                 ),
               ),
             Text(

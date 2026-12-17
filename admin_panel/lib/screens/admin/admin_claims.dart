@@ -358,12 +358,12 @@ extension _AdminClaims on _AdminDashboardState {
                     ? const Color(0xFFDC2626)
                     : const Color(0xFFD97706)));
     final Color statusBg = isDone
-        ? const Color(0xFFF1F5F9)
+        ? AppTheme.subtleBgOf(context)
         : (isApproved
-              ? const Color(0xFFECFDF5)
+              ? AppTheme.successBgOf(context)
               : (isDeclined
-                    ? const Color(0xFFFEF2F2)
-                    : const Color(0xFFFEF3C7)));
+                    ? AppTheme.dangerBgOf(context)
+                    : AppTheme.warningBgOf(context)));
 
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
     final relatedOrder = orderProvider.orders.cast<OrderModel?>().firstWhere(
@@ -1010,20 +1010,26 @@ extension _AdminClaims on _AdminDashboardState {
     } else {
       // Mock / fallback preview
       return Container(
-        color: const Color(0xFFE0F2FE),
+        color: AppTheme.infoBgOf(context),
         alignment: Alignment.center,
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.water_drop_rounded, size: 28, color: Color(0xFF0284C7)),
-            SizedBox(height: 2),
+            const Icon(
+              Icons.water_drop_rounded,
+              size: 28,
+              color: Color(0xFF0284C7),
+            ),
+            const SizedBox(height: 2),
             Text(
               'Evidence Attached',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0369A1),
+                color: AppTheme.isDark(context)
+                    ? const Color(0xFF7DD3FC)
+                    : const Color(0xFF0369A1),
               ),
             ),
           ],
@@ -1330,7 +1336,9 @@ extension _AdminClaims on _AdminDashboardState {
                           r,
                           style: TextStyle(
                             fontSize: 11,
-                            color: isSelected ? Colors.white : Colors.black87,
+                            color: isSelected
+                                ? Colors.white
+                                : AppTheme.textOf(context),
                           ),
                         ),
                         selected: isSelected,

@@ -344,7 +344,7 @@ extension _AdminOrders on _AdminDashboardState {
                                           ),
                                           padding: const EdgeInsets.all(8),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFFEF3C7),
+                                            color: AppTheme.warningBgOf(context),
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
@@ -354,9 +354,11 @@ extension _AdminOrders on _AdminDashboardState {
                                           ),
                                           child: Text(
                                             '📝 Customer Note: ${order.deliveryNote}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF78350F),
+                                              color: AppTheme.warningTextOf(
+                                                context,
+                                              ),
                                             ),
                                           ),
                                         ),

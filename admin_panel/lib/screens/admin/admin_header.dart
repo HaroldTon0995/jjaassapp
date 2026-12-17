@@ -1480,35 +1480,39 @@ extension _AdminHeader on _AdminDashboardState {
                                                       vertical: 6,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(
-                                                    0xFFFEF3C7,
+                                                  color: AppTheme.warningBgOf(
+                                                    context,
                                                   ),
                                                   borderRadius:
                                                       BorderRadius.circular(8),
                                                   border: Border.all(
                                                     color: const Color(
-                                                      0xFFFDE68A,
-                                                    ),
+                                                      0xFFF59E0B,
+                                                    ).withValues(alpha: 0.45),
                                                   ),
                                                 ),
                                                 child: Row(
                                                   children: [
-                                                    const Icon(
+                                                    Icon(
                                                       Icons.lock_rounded,
                                                       size: 14,
-                                                      color: Color(0xFFB45309),
+                                                      color:
+                                                          AppTheme.warningTextOf(
+                                                            context,
+                                                          ),
                                                     ),
                                                     const SizedBox(width: 6),
                                                     Expanded(
                                                       child: Text(
                                                         'Order ${convoOrder.id} is ${convoOrder.orderStatus.displayName} • Chat locked to Read-Only',
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontSize: 10.5,
                                                           fontWeight:
                                                               FontWeight.bold,
-                                                          color: Color(
-                                                            0xFF92400E,
-                                                          ),
+                                                          color:
+                                                              AppTheme.warningTextOf(
+                                                                context,
+                                                              ),
                                                         ),
                                                       ),
                                                     ),

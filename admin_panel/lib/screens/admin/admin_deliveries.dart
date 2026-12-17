@@ -923,7 +923,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                   DropdownButtonFormField<UserModel>(
                     isExpanded: true,
                     initialValue: selectedDriver,
-                    dropdownColor: Colors.white,
+                    dropdownColor: AppTheme.surfaceElevatedOf(context),
                     decoration: const InputDecoration(
                       labelText: 'Select Available Rider',
                       prefixIcon: Icon(Icons.delivery_dining_rounded),

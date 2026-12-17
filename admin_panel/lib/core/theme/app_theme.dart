@@ -59,6 +59,22 @@ class AppTheme {
       isDark(context) ? darkSurfaceElevated : const Color(0xFFF8FAFC);
   static Color infoBgOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF1E3A5F) : infoLight;
+  static Color successBgOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF064E3B) : successLight;
+  static Color successTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF6EE7B7) : const Color(0xFF065F46);
+  static Color warningBgOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF451A03) : warningLight;
+  static Color warningTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFFCD34D) : const Color(0xFF78350F);
+  static Color dangerBgOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF450A0A) : dangerLight;
+  static Color dangerTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B);
+  static Color purpleBgOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF2E1065) : const Color(0xFFF3E8FF);
+  static Color purpleTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFD8B4FE) : const Color(0xFF6B21A8);
 
   static ThemeData get lightTheme {
     return ThemeData(

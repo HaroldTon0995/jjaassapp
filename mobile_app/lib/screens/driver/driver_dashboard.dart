@@ -163,25 +163,28 @@ class _DriverDashboardState extends State<DriverDashboard> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3E8FF),
+        color: AppTheme.purpleBgOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFC084FC), width: 1.5),
+        border: Border.all(
+          color: const Color(0xFFC084FC).withValues(alpha: 0.65),
+          width: 1.5,
+        ),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Icon(
             Icons.swap_horizontal_circle_rounded,
-            color: Color(0xFF7E22CE),
+            color: AppTheme.purpleTextOf(context),
             size: 18,
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               '🔁 DEFECT SWAP: Bring replacement container & collect defective gallon from customer',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF6B21A8),
+                color: AppTheme.purpleTextOf(context),
               ),
             ),
           ),
@@ -2695,16 +2698,16 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: AppTheme.warningBgOf(context),
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             '📝 Note: ${job.deliveryNote}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF78350F),
+                              color: AppTheme.warningTextOf(context),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
