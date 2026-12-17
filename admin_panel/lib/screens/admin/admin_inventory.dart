@@ -370,8 +370,8 @@ extension _AdminInventory on _AdminDashboardState {
                       ),
                       const SizedBox(height: 12),
 
-                      // Stock & Capacity Row (hidden for non-physical Water Refill products)
-                      if (!isRefill) ...[
+                      // Stock & Capacity Row (hidden for Sellable Water Products / Refills)
+                      if (selectedCategory != 'water' && !isRefill) ...[
                         Row(
                           children: [
                             Expanded(
@@ -3846,6 +3846,7 @@ extension _AdminInventory on _AdminDashboardState {
                   final String category =
                       prod['category'] as String? ?? 'container';
                   final bool isUnlimitedWater =
+                      category == 'water' ||
                       prod['is_refill'] == true ||
                       prod['id'] == 'prod_purified' ||
                       name.toLowerCase() == 'purified water';
@@ -3988,7 +3989,7 @@ extension _AdminInventory on _AdminDashboardState {
                         // Stock Available Text
                         Text(
                           isUnlimitedWater
-                              ? 'Unlimited Supply • Never Runs Out'
+                              ? 'Available in Customer App • No Stock Limit'
                               : '${stock.toStringAsFixed(stock % 1 == 0 ? 0 : 1)} / ${capacity.toStringAsFixed(0)} $unit',
                           style: TextStyle(
                             fontSize: 14,
@@ -4033,28 +4034,30 @@ extension _AdminInventory on _AdminDashboardState {
                             ),
                             Row(
                               children: [
-                                IconButton(
-                                  tooltip: 'Set Stock & Capacity',
-                                  icon: Icon(
-                                    Icons.tune_rounded,
-                                    size: 18,
-                                    color: color,
+                                if (!isUnlimitedWater) ...[
+                                  IconButton(
+                                    tooltip: 'Set Stock & Capacity',
+                                    icon: Icon(
+                                      Icons.tune_rounded,
+                                      size: 18,
+                                      color: color,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () =>
+                                        _showSetStockDialog(isDark, prod),
                                   ),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () =>
-                                      _showSetStockDialog(isDark, prod),
-                                ),
-                                IconButton(
-                                  tooltip: 'Restock',
-                                  icon: Icon(
-                                    Icons.add_shopping_cart_rounded,
-                                    size: 18,
-                                    color: color,
+                                  IconButton(
+                                    tooltip: 'Restock',
+                                    icon: Icon(
+                                      Icons.add_shopping_cart_rounded,
+                                      size: 18,
+                                      color: color,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () =>
+                                        _showRestockDialog(isDark, prod),
                                   ),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () =>
-                                      _showRestockDialog(isDark, prod),
-                                ),
+                                ],
                                 IconButton(
                                   tooltip: 'Edit Details',
                                   icon: const Icon(

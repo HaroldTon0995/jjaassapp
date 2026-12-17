@@ -1149,6 +1149,10 @@ class OrderProvider extends ChangeNotifier {
   void deductItemStockById(String id, int qty) {
     final idx = _inventoryItems.indexWhere((i) => i['id'] == id);
     if (idx != -1) {
+      if (_inventoryItems[idx]['category'] == 'water' ||
+          _inventoryItems[idx]['is_refill'] == true) {
+        return;
+      }
       final currentStock = (_inventoryItems[idx]['stock'] as num).toDouble();
       _inventoryItems[idx]['stock'] = max(0.0, currentStock - qty);
       _syncInventoryToSupabase(_inventoryItems[idx], action: 'update');

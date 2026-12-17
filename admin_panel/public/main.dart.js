@@ -58569,7 +58569,7 @@ k=g.c
 j=g.d
 i=g.e
 r=A.b([c,B.bi,q,B.at,A.O(f,A.a8(A.b([B.b7Z,B.bi,m,B.bi,A.m(l,f,f,f,A.C(f,f,k?B.aE:B.Y,f,f,f,f,f,f,f,f,10.5,f,f,f,f,f,!0,f,f,f,f,f,f,f,f),f,f,f)],a),B.R,B.p,B.r),B.x,f,f,new A.M(p,f,n,o,f,f,B.C),f,f,f,B.dY,f,f,f),B.at,A.bN(f,B.am,!1,f,!0,B.X,f,A.bP(),j,f,f,f,f,f,2,B.a8c,B.a0,!0,f,!0,f,!1,f,B.aj,f,f,f,f,f,f,f,f,1,f,f,!1,"\u2022",f,f,f,f,f,!1,f,f,!1,f,!0,f,B.a4,f,f,f,f,f,f,f,f,f,f,f,f,!0,B.a5,f,B.au,f,f,f,f),B.at,A.U(A.b([A.ak(A.bN(f,B.am,!1,f,!0,B.X,f,A.bP(),i,f,f,f,f,f,2,B.a8d,B.a0,!0,f,!0,f,!1,f,B.aj,f,f,f,f,B.eK,f,f,f,1,f,f,!1,"\u2022",f,f,f,f,f,!1,f,f,!1,f,!0,f,B.a4,f,f,f,f,f,f,f,f,f,f,f,f,!0,B.a5,f,B.au,f,f,f,f),1),B.aR,A.ak(A.EB(B.a8r,f,s.b,!0,B.aRQ,new A.aGS(s,a1),r),1)],a),B.y,B.p,B.r,0,f),B.at],a)
-if(!s.f){c=s.b
+if(s.a!=="water"&&!s.f){c=s.b
 B.l.G(r,A.b([A.U(A.b([A.ak(A.bN(f,B.am,!1,f,!0,B.X,f,A.bP(),g.f,f,f,f,f,f,2,A.cn(f,f,f,f,f,f,f,f,!0,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,d?"Current Stock ("+c+")":"Initial Stock ("+c+")",!0,!0,!1,f,B.Bk,f,f,f,f,f,f,f,f,f,f,f,f),B.a0,!0,f,!0,f,!1,f,B.aj,f,f,f,f,B.eK,f,f,f,1,f,f,!1,"\u2022",f,f,f,f,f,!1,f,f,!1,f,!0,f,B.a4,f,f,f,f,f,f,f,f,f,f,f,f,!0,B.a5,f,B.au,f,f,f,f),1),B.aR,A.ak(A.bN(f,B.am,!1,f,!0,B.X,f,A.bP(),g.r,f,f,f,f,f,2,A.cn(f,f,f,f,f,f,f,f,!0,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,"Max Capacity ("+s.b+")",!0,!0,!1,f,B.Bd,f,f,f,f,f,f,f,f,f,f,f,f),B.a0,!0,f,!0,f,!1,f,B.aj,f,f,f,f,B.eK,f,f,f,1,f,f,!1,"\u2022",f,f,f,f,f,!1,f,f,!1,f,!0,f,B.a4,f,f,f,f,f,f,f,f,f,f,f,f,!0,B.a5,f,B.au,f,f,f,f),1)],a),B.y,B.p,B.r,0,f)],a))}else{c=A.p(a0).ax.a===B.H?B.kg:B.hJ
 q=A.y(10)
 p=A.ap(B.N.M(0.3),1)
@@ -59574,19 +59574,20 @@ l=B.b2}else if(n){m="Low Stock"
 l=B.cC}else{m="In Stock"
 l=B.aD}k=A.aA(a6.h(0,"category"))
 if(k==null)k="container"
-j=J.c(a6.h(0,a5),!0)||J.c(a6.h(0,"id"),"prod_purified")||a7.toLowerCase()==="purified water"
-if(!J.c(a6.h(0,a5),!0))if(k==="water"){i=b1.toLowerCase()==="gallons"||B.m.m(a7.toLowerCase(),"refill")||B.m.m(a7.toLowerCase(),"purified")||B.m.m(a7.toLowerCase(),"19l")
-h=i}else h=!1
-else h=!0
-if(j){m="Always Available"
-l=B.iS}if(h)g="Water Refill"
-else if(k==="water")g="Water Product"
-else{i=k==="seal"?"Plastic Seal":"Container"
-g=i}i=A.y(16)
-f=!j
-if(f&&n)e=B.cC.M(0.4)
-else e=f&&o?B.b2.M(0.4):a3.c
-if(f)d=n||o
+j=k==="water"
+i=j||J.c(a6.h(0,a5),!0)||J.c(a6.h(0,"id"),"prod_purified")||a7.toLowerCase()==="purified water"
+if(!J.c(a6.h(0,a5),!0))if(j){h=b1.toLowerCase()==="gallons"||B.m.m(a7.toLowerCase(),"refill")||B.m.m(a7.toLowerCase(),"purified")||B.m.m(a7.toLowerCase(),"19l")
+g=h}else g=!1
+else g=!0
+if(i){m="Always Available"
+l=B.iS}if(g)f="Water Refill"
+else if(j)f="Water Product"
+else{j=k==="seal"?"Plastic Seal":"Container"
+f=j}j=A.y(16)
+h=!i
+if(h&&n)e=B.cC.M(0.4)
+else e=h&&o?B.b2.M(0.4):a3.c
+if(h)d=n||o
 else d=!1
 e=A.ap(e,d?1.5:1)
 c=A.y(8)
@@ -59595,24 +59596,26 @@ a=A.y(8)
 a0=a3.e
 a1=a3.f
 a2=t.p
-a=A.ak(A.U(A.b([A.lA(A.cx(!1,c,!0,A.O(a4,A.baN(a0,A.aA(a6.h(0,"image_url")),r,q,s,20),B.bq,a4,a4,new A.M(b,a4,a4,a,a4,a4,B.C),a4,40,a4,a4,a4,a4,40),a4,!0,a4,a4,a4,a4,a4,a4,a4,a4,a4,a4,new A.aG7(b2,a3.d,a6,a7),a4,a4,a4,a4,a4,a4,a4),"Click to change product photo"),B.bH,A.ak(A.a8(A.b([A.m(a7,1,B.ao,a4,A.C(a4,a4,a1,a4,a4,a4,a4,a4,a4,a4,a4,14,a4,a4,B.K,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4),B.c2,A.m(g,a4,a4,a4,A.C(a4,a4,a3.r,a4,a4,a4,a4,a4,a4,a4,a4,10.5,a4,a4,B.aC,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4)],a2),B.R,B.p,B.r),1)],a2),B.y,B.p,B.r,0,a4),1)
+a=A.ak(A.U(A.b([A.lA(A.cx(!1,c,!0,A.O(a4,A.baN(a0,A.aA(a6.h(0,"image_url")),r,q,s,20),B.bq,a4,a4,new A.M(b,a4,a4,a,a4,a4,B.C),a4,40,a4,a4,a4,a4,40),a4,!0,a4,a4,a4,a4,a4,a4,a4,a4,a4,a4,new A.aG7(b2,a3.d,a6,a7),a4,a4,a4,a4,a4,a4,a4),"Click to change product photo"),B.bH,A.ak(A.a8(A.b([A.m(a7,1,B.ao,a4,A.C(a4,a4,a1,a4,a4,a4,a4,a4,a4,a4,a4,14,a4,a4,B.K,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4),B.c2,A.m(f,a4,a4,a4,A.C(a4,a4,a3.r,a4,a4,a4,a4,a4,a4,a4,a4,10.5,a4,a4,B.aC,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4)],a2),B.R,B.p,B.r),1)],a2),B.y,B.p,B.r,0,a4),1)
 b=l.M(0.12)
 c=A.y(8)
 c=A.U(A.b([a,A.O(a4,A.m(m,a4,a4,a4,A.C(a4,a4,l,a4,a4,a4,a4,a4,a4,a4,a4,10,a4,a4,B.K,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4),B.x,a4,a4,new A.M(b,a4,a4,c,a4,a4,B.C),a4,a4,a4,B.ec,a4,a4,a4)],a2),B.y,B.bB,B.r,0,a4)
-if(j)d="Unlimited Supply \u2022 Never Runs Out"
+if(i)d="Available in Customer App \u2022 No Stock Limit"
 else d=B.o.U(a8,B.o.b1(a8,1)===0?0:1)+" / "+B.o.U(a9,0)+" "+b1
 a1=A.b([c,B.cV,A.m(d,a4,a4,a4,A.C(a4,a4,a1,a4,a4,a4,a4,a4,a4,a4,a4,14,a4,a4,B.b7,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4),B.bi],a2)
-if(f){f=A.y(4)
-d=a3.w?B.bG:B.fs
-a1.push(A.k_(f,A.akW(d,6,p,new A.kN(l,t.ZU)),B.bq))}else a1.push(B.bi)
+if(h){d=A.y(4)
+c=a3.w?B.bG:B.fs
+a1.push(A.k_(d,A.akW(c,6,p,new A.kN(l,t.ZU)),B.bq))}else a1.push(B.bi)
 a1.push(B.bo)
-f=B.o.U(b0,2)
-d=a3.w
-f=A.m("\u20b1"+f+" / "+b1,a4,a4,a4,A.C(a4,a4,d?B.aUL:B.N,a4,a4,a4,a4,a4,a4,a4,a4,12,a4,a4,B.K,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4)
-c=A.b([A.cH(a4,a4,a4,A.aO(B.ns,s,a4,18),a4,a4,new A.aG8(a0,d,a6),a4,a4,a4,"Set Stock & Capacity",B.iu),A.cH(a4,a4,a4,A.aO(B.hT,s,a4,18),a4,a4,new A.aG9(a0,d,a6),a4,a4,a4,"Restock",B.iu),A.cH(a4,a4,a4,B.a7g,a4,a4,new A.aGa(a0,d,a6),a4,a4,a4,"Edit Details",B.iu)],a2)
-if(!A.baO(a0,a6))c.push(A.cH(a4,a4,a4,B.a6n,a4,a4,new A.aGb(a0,d,a6),a4,a4,a4,"Delete Item",B.iu))
-a1.push(A.U(A.b([f,A.U(c,B.y,B.p,B.r,0,a4)],a2),B.y,B.bB,B.r,0,a4))
-return A.O(a4,A.a8(a1,B.R,B.p,B.r),B.x,a4,a4,new A.M(a3.b,a4,e,i,a4,a4,B.C),a4,a4,a4,B.dm,a4,a4,a4)},
+d=B.o.U(b0,2)
+c=a3.w
+d=A.m("\u20b1"+d+" / "+b1,a4,a4,a4,A.C(a4,a4,c?B.aUL:B.N,a4,a4,a4,a4,a4,a4,a4,a4,12,a4,a4,B.K,a4,a4,!0,a4,a4,a4,a4,a4,a4,a4,a4),a4,a4,a4)
+b=A.b([],a2)
+if(h)B.l.G(b,A.b([A.cH(a4,a4,a4,A.aO(B.ns,s,a4,18),a4,a4,new A.aG8(a0,c,a6),a4,a4,a4,"Set Stock & Capacity",B.iu),A.cH(a4,a4,a4,A.aO(B.hT,s,a4,18),a4,a4,new A.aG9(a0,c,a6),a4,a4,a4,"Restock",B.iu)],a2))
+b.push(A.cH(a4,a4,a4,B.a7g,a4,a4,new A.aGa(a0,c,a6),a4,a4,a4,"Edit Details",B.iu))
+if(!A.baO(a0,a6))b.push(A.cH(a4,a4,a4,B.a6n,a4,a4,new A.aGb(a0,c,a6),a4,a4,a4,"Delete Item",B.iu))
+a1.push(A.U(A.b([d,A.U(b,B.y,B.p,B.r,0,a4)],a2),B.y,B.bB,B.r,0,a4))
+return A.O(a4,A.a8(a1,B.R,B.p,B.r),B.x,a4,a4,new A.M(a3.b,a4,e,j,a4,a4,B.C),a4,a4,a4,B.dm,a4,a4,a4)},
 $S:74}
 A.aG7.prototype={
 $0(){var s=0,r=A.v(t.H),q=this,p
