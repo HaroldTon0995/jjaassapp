@@ -464,6 +464,7 @@ class AiSupportService {
     } else {
       buffer.writeln("\n=== LIVE PRODUCT CATALOG ===");
       for (var p in orderProvider.inventoryItems) {
+        if (p['category'] == 'seal') continue;
         buffer.writeln("- ${p['name']}: ₱${p['price']}");
       }
     }
