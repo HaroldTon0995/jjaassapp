@@ -164,7 +164,11 @@ class _DriverDashboardState extends State<DriverDashboard>
 
   bool _isSwapReplacementOrder(OrderModel o) {
     final note = o.deliveryNote ?? '';
-    return note.contains('[SWAP CLAIM') || note.contains('[SWAP_REPLACEMENT:');
+    final wt = o.waterType.toLowerCase();
+    return note.contains('[SWAP CLAIM') ||
+        note.contains('[SWAP_REPLACEMENT:') ||
+        wt.contains('free swap') ||
+        wt.contains('swap replacement');
   }
 
   Widget _buildSwapReplacementBanner() {

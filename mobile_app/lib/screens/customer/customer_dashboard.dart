@@ -744,6 +744,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             : '';
         final swapTag =
             '[SWAP CLAIM$claimTag: $swapCount Gallons Free Replacement]';
+        if (!orderTitle.toLowerCase().contains('swap')) {
+          orderTitle = '$orderTitle (Free Swap Replacement)';
+        }
         finalDeliveryNote = finalDeliveryNote.isNotEmpty
             ? '$finalDeliveryNote • $swapTag'
             : swapTag;
@@ -5391,23 +5394,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       }
 
                       // Show current status of the claim
-                      final isApproved = existingIssue.isApproved;
                       final isDeclined = existingIssue.isDeclined;
-                      final statusColor = isApproved
-                          ? const Color(0xFF059669)
-                          : (isDeclined
-                              ? const Color(0xFF6B7280)
-                              : const Color(0xFFD97706));
-                      final bgClr = isApproved
-                          ? const Color(0xFFECFDF5)
-                          : (isDeclined
-                              ? const Color(0xFFF3F4F6)
-                              : const Color(0xFFFEF3C7));
-                      final borderClr = isApproved
-                          ? const Color(0xFF6EE7B7)
-                          : (isDeclined
-                              ? const Color(0xFFD1D5DB)
-                              : const Color(0xFFFCD34D));
+                      final isRedeemed =
+                          !isDeclined && (existingIssue.isRedeemed || existingIssue.isDone);
+                      final isApproved = existingIssue.isApproved && !isRedeemed;
+                      final statusColor = isRedeemed
+                          ? const Color(0xFF0284C7)
+                          : (isApproved
+                              ? const Color(0xFF059669)
+                              : (isDeclined
+                                  ? const Color(0xFF6B7280)
+                                  : const Color(0xFFD97706)));
+                      final bgClr = isRedeemed
+                          ? const Color(0xFFE0F2FE)
+                          : (isApproved
+                              ? const Color(0xFFECFDF5)
+                              : (isDeclined
+                                  ? const Color(0xFFF3F4F6)
+                                  : const Color(0xFFFEF3C7)));
+                      final borderClr = isRedeemed
+                          ? const Color(0xFF7DD3FC)
+                          : (isApproved
+                              ? const Color(0xFF6EE7B7)
+                              : (isDeclined
+                                  ? const Color(0xFFD1D5DB)
+                                  : const Color(0xFFFCD34D)));
 
                       return InkWell(
                         onTap: () {
@@ -5419,21 +5430,25 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               title: Row(
                                 children: [
                                   Icon(
-                                    isApproved
-                                        ? Icons.swap_horizontal_circle_rounded
-                                        : (isDeclined
-                                            ? Icons.cancel_outlined
-                                            : Icons.hourglass_top_rounded),
+                                    isRedeemed
+                                        ? Icons.verified_rounded
+                                        : (isApproved
+                                            ? Icons.swap_horizontal_circle_rounded
+                                            : (isDeclined
+                                                ? Icons.cancel_outlined
+                                                : Icons.hourglass_top_rounded)),
                                     color: statusColor,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      isApproved
-                                          ? 'Swap Approved'
-                                          : (isDeclined
-                                              ? 'Claim Declined'
-                                              : 'Claim Under Review'),
+                                      isRedeemed
+                                          ? 'Swap Claimed'
+                                          : (isApproved
+                                              ? 'Swap Approved'
+                                              : (isDeclined
+                                                  ? 'Claim Declined'
+                                                  : 'Claim Under Review')),
                                       style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold),
@@ -5470,7 +5485,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     Container(
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: Colors.grey.shade100,
+                                        color: AppTheme.subtleBgOf(context),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
@@ -5482,7 +5497,35 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       ),
                                     ),
                                   ],
-                                  if (isApproved) ...[
+                                  if (isRedeemed) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE0F2FE),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                            color: const Color(0xFF7DD3FC)),
+                                      ),
+                                      child: const Row(
+                                        children: [
+                                          Icon(Icons.verified_rounded,
+                                              size: 18,
+                                              color: Color(0xFF0284C7)),
+                                          SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              'This free replacement swap has already been redeemed on your replacement order.',
+                                              style: TextStyle(
+                                                  color: Color(0xFF0369A1),
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 12),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ] else if (isApproved) ...[
                                     const SizedBox(height: 10),
                                     Container(
                                       padding: const EdgeInsets.all(10),
@@ -5502,7 +5545,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
-                                              '${existingIssue.affectedGallons} replacement gallon(s) ready to swap on your next order at ₱0!',
+                                              '${existingIssue.affectedGallons} replacement gallon(s) ready to swap at ₱0! Tap "Claim Free Swap Now" below to place your free replacement delivery.',
                                               style: const TextStyle(
                                                   color: Color(0xFF047857),
                                                   fontWeight: FontWeight.bold,
@@ -5520,6 +5563,45 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   onPressed: () => Navigator.pop(ctx),
                                   child: const Text('Close'),
                                 ),
+                                if (isApproved)
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      Navigator.pop(ctx);
+                                      final isRoundOrder = order.waterType
+                                              .toLowerCase()
+                                              .contains('round') &&
+                                          !order.waterType
+                                              .toLowerCase()
+                                              .contains('slim');
+                                      setState(() {
+                                        _isSelectProductMode = false;
+                                        _selectedWaterType = 'Purified Water';
+                                        _isBorrowingContainers = false;
+                                        _slimQuantity = isRoundOrder
+                                            ? 0
+                                            : existingIssue.affectedGallons;
+                                        _roundQuantity = isRoundOrder
+                                            ? existingIssue.affectedGallons
+                                            : 0;
+                                        _applySwapCredit = true;
+                                        _selectedTab = 1;
+                                        _activeSidebarMenu = 1;
+                                      });
+                                      Helpers.showSnackBar(
+                                        context,
+                                        'Free swap credit (${existingIssue.affectedGallons}x at ₱0) applied! Confirm your pin/address and tap Place Order.',
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF059669),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.swap_horizontal_circle_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Claim Free Swap Now'),
+                                  ),
                               ],
                             ),
                           );
@@ -5539,21 +5621,25 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                isApproved
-                                    ? Icons.swap_horizontal_circle_rounded
-                                    : (isDeclined
-                                        ? Icons.cancel_outlined
-                                        : Icons.schedule_rounded),
+                                isRedeemed
+                                    ? Icons.verified_rounded
+                                    : (isApproved
+                                        ? Icons.swap_horizontal_circle_rounded
+                                        : (isDeclined
+                                            ? Icons.cancel_outlined
+                                            : Icons.schedule_rounded)),
                                 size: 11,
                                 color: statusColor,
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                isApproved
-                                    ? 'Swap Approved (${existingIssue.affectedGallons}x)'
-                                    : (isDeclined
-                                        ? 'Swap Declined'
-                                        : 'Claim Pending (${existingIssue.affectedGallons}x)'),
+                                isRedeemed
+                                    ? 'Swap Claimed ✓'
+                                    : (isApproved
+                                        ? 'Swap Approved (${existingIssue.affectedGallons}x)'
+                                        : (isDeclined
+                                            ? 'Swap Declined'
+                                            : 'Claim Pending (${existingIssue.affectedGallons}x)')),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,

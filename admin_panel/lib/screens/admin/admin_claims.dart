@@ -9,25 +9,11 @@ extension _AdminClaims on _AdminDashboardState {
         final allIssues = DeliveryIssueService.instance.issues;
         final pendingCount = DeliveryIssueService.instance.pendingCount;
 
-        // Auto-complete claims whose order transaction is finished
-        final orderProvider = Provider.of<OrderProvider>(
-          context,
-          listen: false,
-        );
+        // Only auto-complete explicitly declined claims (never auto-close approved swaps
+        // before the customer has redeemed them on a new order!).
         for (var i in allIssues) {
-          if (!i.isDone && (i.isApproved || i.isDeclined)) {
-            final o = orderProvider.orders.cast<OrderModel?>().firstWhere(
-              (ord) =>
-                  ord?.id == i.orderId ||
-                  '#${ord?.id}' == i.orderId ||
-                  ord?.id == i.orderId.replaceAll('#', ''),
-              orElse: () => null,
-            );
-            if (o != null &&
-                (o.orderStatus == OrderStatus.completed ||
-                    o.orderStatus == OrderStatus.cancelled)) {
-              DeliveryIssueService.instance.completeTransaction(i.id);
-            }
+          if (!i.isDone && i.isDeclined) {
+            DeliveryIssueService.instance.completeTransaction(i.id);
           }
         }
 
