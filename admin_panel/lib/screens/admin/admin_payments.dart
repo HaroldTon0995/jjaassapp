@@ -6,16 +6,21 @@ extension _AdminPayments on _AdminDashboardState {
     final orderProvider = Provider.of<OrderProvider>(context);
     final allOrders = orderProvider.orders;
 
-    // Financial Metrics
+    // Financial Metrics (Net collected after issued Xendit/manual refunds)
     double totalPaidRevenue = 0.0;
     double totalGcashRevenue = 0.0;
     int gcashPaidCount = 0;
     double totalCodRevenue = 0.0;
     int codPaidCount = 0;
+    double totalRefundedAmount = 0.0;
+    int refundedCount = 0;
     int pendingCount = 0;
 
     for (var o in allOrders) {
-      if (o.paymentStatus == 'Paid' && o.orderStatus != OrderStatus.cancelled) {
+      if (OrderProvider.isOrderRefundedOut(o)) {
+        totalRefundedAmount += o.totalAmount;
+        refundedCount++;
+      } else if (OrderProvider.isOrderRevenueCollected(o)) {
         totalPaidRevenue += o.totalAmount;
         if (o.paymentMethod.toLowerCase().contains('gcash')) {
           totalGcashRevenue += o.totalAmount;
@@ -24,8 +29,11 @@ extension _AdminPayments on _AdminDashboardState {
           totalCodRevenue += o.totalAmount;
           codPaidCount++;
         }
-      } else if (o.paymentStatus == 'Pending' ||
-          o.paymentStatus == 'Refund Pending') {
+      }
+      if ((o.paymentStatus == 'Pending' &&
+              o.orderStatus != OrderStatus.cancelled) ||
+          o.paymentStatus == 'Refund Pending' ||
+          o.paymentStatus == 'Refund Processing') {
         pendingCount++;
       }
     }
@@ -46,15 +54,18 @@ extension _AdminPayments on _AdminDashboardState {
       } else if (_paymentsFilter == 'Cash on Delivery') {
         matchesFilter = !o.paymentMethod.toLowerCase().contains('gcash');
       } else if (_paymentsFilter == 'Paid') {
-        matchesFilter = o.paymentStatus == 'Paid';
+        matchesFilter = OrderProvider.isOrderRevenueCollected(o);
       } else if (_paymentsFilter == 'Pending') {
-        matchesFilter = o.paymentStatus == 'Pending';
+        matchesFilter = o.paymentStatus == 'Pending' &&
+            o.orderStatus != OrderStatus.cancelled;
       } else if (_paymentsFilter == 'Refund Pending') {
         matchesFilter = o.paymentStatus == 'Refund Pending' ||
+            o.paymentStatus == 'Refund Processing' ||
             (o.orderStatus == OrderStatus.cancelled &&
                 o.paymentStatus == 'Paid');
       } else if (_paymentsFilter == 'Refunded') {
         matchesFilter = o.paymentStatus == 'Refunded' ||
+            o.paymentStatus == 'Refund Processing' ||
             o.paymentStatus == 'Refund Declined';
       }
 
@@ -252,6 +263,41 @@ extension _AdminPayments on _AdminDashboardState {
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: titleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: totalRefundedAmount > 0
+                          ? const Color(0xFF7C3AED).withValues(alpha: 0.35)
+                          : borderColor,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Refunded',
+                        style: TextStyle(fontSize: 11, color: subtextColor),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        totalRefundedAmount > 0
+                            ? '-₱${totalRefundedAmount.toStringAsFixed(2)} ($refundedCount)'
+                            : '₱0.00 (0)',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF7C3AED),
                         ),
                       ),
                     ],
@@ -740,6 +786,11 @@ extension _AdminPayments on _AdminDashboardState {
     );
     final result = await PaymentService.checkXenditRefundStatus(pay.id);
     if (!mounted) return;
+    if (result.refunded) {
+      orderProvider.applyLocalRefundStatus(pay.id, 'Refunded');
+    } else if (result.fallbackRequired) {
+      orderProvider.applyLocalRefundStatus(pay.id, 'Refund Pending');
+    }
     await orderProvider.fetchSupabaseOrders(silent: false);
     if (!mounted) return;
 
@@ -826,25 +877,27 @@ extension _AdminPayments on _AdminDashboardState {
     Navigator.of(context, rootNavigator: true).pop();
 
     if (result.refunded) {
+      orderProvider.applyLocalRefundStatus(pay.id, 'Refunded');
       await orderProvider.fetchSupabaseOrders(silent: false);
       if (!mounted) return;
       Helpers.showSnackBar(
         context,
         result.message.isNotEmpty
-            ? result.message
-            : 'Refunded ${pay.id} automatically via Xendit${result.refundId != null ? ' (${result.refundId})' : ''}.',
+            ? '${result.message} Total Revenue & GCash Collected updated.'
+            : 'Refunded ${pay.id} automatically via Xendit${result.refundId != null ? ' (${result.refundId})' : ''}. Deducted from Total Revenue & GCash Collected.',
       );
       return;
     }
 
     if (result.processing) {
+      orderProvider.applyLocalRefundStatus(pay.id, 'Refund Processing');
       await orderProvider.fetchSupabaseOrders(silent: false);
       if (!mounted) return;
       Helpers.showSnackBar(
         context,
         result.message.isNotEmpty
-            ? result.message
-            : 'Xendit accepted refund for ${pay.id} (Processing). Use "Check Xendit Status" or wait for webhook confirmation.',
+            ? '${result.message} Deducted from Total Revenue & GCash Collected.'
+            : 'Xendit accepted refund for ${pay.id} (Processing). Deducted from Total Revenue & GCash Collected.',
       );
       return;
     }

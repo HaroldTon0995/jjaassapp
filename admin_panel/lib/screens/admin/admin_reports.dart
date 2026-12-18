@@ -6,19 +6,9 @@ extension _AdminReports on _AdminDashboardState {
     final orderProvider = Provider.of<OrderProvider>(context);
     final allOrders = orderProvider.orders;
 
-    // 1. Filter orders matching report criteria (excluding Gallon Collection jobs)
+    // 1. Filter orders matching report criteria (net collected revenue; excludes refunded orders & collection jobs)
     final reportOrders = allOrders.where((o) {
-      if (o.isCollectionJob ||
-          o.waterType.toLowerCase().contains('gallon collection')) {
-        return false;
-      }
-      // Only count active/completed paid orders as income (exclude cancelled & refunded)
-      if (o.orderStatus == OrderStatus.cancelled ||
-          o.paymentStatus == 'Refunded' ||
-          o.paymentStatus == 'Refund Pending') {
-        return false;
-      }
-      if (o.orderStatus != OrderStatus.completed && o.paymentStatus != 'Paid') {
+      if (!OrderProvider.isOrderRevenueCollected(o)) {
         return false;
       }
 

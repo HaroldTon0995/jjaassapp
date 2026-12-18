@@ -2538,12 +2538,71 @@ class OrderProvider extends ChangeNotifier {
     return max(0.0, gross - cashedOut);
   }
 
+  /// Applies an immediate local paymentStatus update after Xendit refund API
+  /// responds so Total Revenue, GCash Collected, and Total Refunded update
+  /// instantaneously before the Supabase refresh completes.
+  void applyLocalRefundStatus(String orderId, String newPaymentStatus) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index != -1) {
+      _orders[index].paymentStatus = newPaymentStatus;
+      notifyListeners();
+    }
+  }
+
   // Admin Analytics Queries
+  /// True when Xendit/Admin has accepted or completed the refund (deducted from revenue).
+  static bool isOrderRefundedOut(OrderModel order) {
+    return order.paymentStatus == 'Refunded' ||
+        order.paymentStatus == 'Refund Processing';
+  }
+
+  /// True when the order's money is currently collected & held by the station.
+  /// - Counted while Paid, Refund Pending (not yet refunded), Refund Declined (kept),
+  ///   or Completed non-cancelled orders.
+  /// - Automatically deducted once status becomes Refund Processing or Refunded.
+  static bool isOrderRevenueCollected(OrderModel order) {
+    if (order.isCollectionJob ||
+        order.waterType.toLowerCase().contains('gallon collection')) {
+      return false;
+    }
+    if (isOrderRefundedOut(order)) return false;
+    if (order.paymentStatus == 'Paid' ||
+        order.paymentStatus == 'Refund Pending' ||
+        order.paymentStatus == 'Refund Declined') {
+      return true;
+    }
+    if (order.orderStatus == OrderStatus.completed &&
+        order.paymentStatus != 'Cancelled') {
+      return true;
+    }
+    return false;
+  }
+
   double getTotalRevenue() {
     double total = 0.0;
     for (var order in _orders) {
-      if (order.orderStatus == OrderStatus.completed ||
-          order.paymentStatus == 'Paid') {
+      if (isOrderRevenueCollected(order)) {
+        total += order.totalAmount;
+      }
+    }
+    return total;
+  }
+
+  double getTotalRefunded() {
+    double total = 0.0;
+    for (var order in _orders) {
+      if (isOrderRefundedOut(order)) {
+        total += order.totalAmount;
+      }
+    }
+    return total;
+  }
+
+  double getGcashCollected() {
+    double total = 0.0;
+    for (var order in _orders) {
+      if (isOrderRevenueCollected(order) &&
+          order.paymentMethod.toLowerCase().contains('gcash')) {
         total += order.totalAmount;
       }
     }

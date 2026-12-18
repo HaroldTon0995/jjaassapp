@@ -366,7 +366,7 @@ class AiSupportService {
     if (isAdmin) {
       buffer.writeln("\n=== LIVE ADMIN ANALYTICS & INVENTORY ===");
       buffer.writeln(
-        "Total Completed Revenue: ₱${orderProvider.getTotalRevenue().toStringAsFixed(2)}",
+        "Net Total Revenue: ₱${orderProvider.getTotalRevenue().toStringAsFixed(2)} (GCash Collected: ₱${orderProvider.getGcashCollected().toStringAsFixed(2)}, Total Refunded: ₱${orderProvider.getTotalRefunded().toStringAsFixed(2)})",
       );
       buffer.writeln(
         "Order Counts: ${orderProvider.getPendingCount()} Pending, ${orderProvider.getActiveDeliveriesCount()} Active Deliveries, ${orderProvider.getCompletedCount()} Completed (Total: ${orderProvider.orders.length})",
@@ -378,7 +378,7 @@ class AiSupportService {
       final sellableItems = orderProvider.inventoryItems.where((p) {
         if (p['is_active'] == false) return false;
         final cat = (p['category'] ?? '').toString();
-        return cat == 'water' || p['is_refill'] == true;
+        return cat == 'water' || cat == 'bottled' || p['is_refill'] == true;
       }).toList();
       final physicalItems = orderProvider.inventoryItems.where((p) {
         if (p['is_active'] == false) return false;

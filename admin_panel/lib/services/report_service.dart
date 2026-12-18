@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/order_model.dart';
+import '../providers/order_provider.dart';
 import '../core/utils/download_helper.dart' as dh;
 
 class ReportService {
@@ -19,9 +20,8 @@ class ReportService {
     buffer.writeln('Order ID,Customer Name,Customer Phone,Delivery Address,Water Type,Quantity,Price per Unit,Total Amount,Payment Method,Payment Status,Order Status,Completed At,Created At');
     
     // Write CSV data rows (excluding Gallon Collection jobs)
-    final filteredOrders = orders
-        .where((o) => !o.isCollectionJob && !o.waterType.toLowerCase().contains('gallon collection'))
-        .toList();
+    final filteredOrders =
+        orders.where(OrderProvider.isOrderRevenueCollected).toList();
     for (final order in filteredOrders) {
       final sanitizedCustomerName = order.customerName.replaceAll('"', '""');
       final sanitizedAddress = order.deliveryAddress.replaceAll('"', '""');
@@ -63,9 +63,8 @@ class ReportService {
   }) async {
     final pdf = pw.Document();
 
-    final filteredOrders = orders
-        .where((o) => !o.isCollectionJob && !o.waterType.toLowerCase().contains('gallon collection'))
-        .toList();
+    final filteredOrders =
+        orders.where(OrderProvider.isOrderRevenueCollected).toList();
 
     // Calculations
     double totalRevenue = 0;

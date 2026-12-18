@@ -7,6 +7,7 @@ extension _AdminOverview on _AdminDashboardState {
     final orderProvider = Provider.of<OrderProvider>(context);
     final orders = orderProvider.orders;
     final totalRevenue = orderProvider.getTotalRevenue();
+    final totalRefunded = orderProvider.getTotalRefunded();
     final activeDeliveries = orderProvider.getActiveDeliveriesCount();
 
     return SingleChildScrollView(
@@ -58,7 +59,9 @@ extension _AdminOverview on _AdminDashboardState {
                   _buildStatCard(
                     'Total Revenue',
                     '₱${totalRevenue.toStringAsFixed(2)}',
-                    'Gross sales',
+                    totalRefunded > 0
+                        ? 'Net (-₱${totalRefunded.toStringAsFixed(2)} refunded)'
+                        : 'Net collected sales',
                     Icons.payments_rounded,
                     const Color(0xFF10B981),
                     isDark,
@@ -255,6 +258,8 @@ extension _AdminOverview on _AdminDashboardState {
   // Helper to compute live Sales Overview data based on selected timeframe
   Map<String, dynamic> _computeSalesOverviewData(List<OrderModel> orders) {
     final now = DateTime.now();
+    final collectedOrders =
+        orders.where(OrderProvider.isOrderRevenueCollected).toList();
     List<double> dataPoints = [];
     List<String> labels = [];
 
@@ -268,7 +273,7 @@ extension _AdminOverview on _AdminDashboardState {
       labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       dataPoints = List.filled(7, 0.0);
 
-      for (var order in orders) {
+      for (var order in collectedOrders) {
         final orderDate = order.createdAt;
         final diffDays = orderDate.difference(monday).inDays;
         if (diffDays >= 0 &&
@@ -290,7 +295,7 @@ extension _AdminOverview on _AdminDashboardState {
           labels.add(daysOfWeek[d.weekday - 1]);
         }
       }
-      for (var order in orders) {
+      for (var order in collectedOrders) {
         final diffDays = now.difference(order.createdAt).inDays;
         if (diffDays >= 0 && diffDays < 7) {
           final idx = 6 - diffDays;
@@ -303,7 +308,7 @@ extension _AdminOverview on _AdminDashboardState {
       labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
       dataPoints = List.filled(4, 0.0);
 
-      for (var order in orders) {
+      for (var order in collectedOrders) {
         if (order.createdAt.year == now.year &&
             order.createdAt.month == now.month) {
           final day = order.createdAt.day;
@@ -333,7 +338,7 @@ extension _AdminOverview on _AdminDashboardState {
         final m = DateTime(now.year, now.month - i, 1);
         labels.add(monthNames[m.month - 1]);
       }
-      for (var order in orders) {
+      for (var order in collectedOrders) {
         final monthsAgo =
             (now.year - order.createdAt.year) * 12 +
             (now.month - order.createdAt.month);
