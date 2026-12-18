@@ -29,7 +29,10 @@ class GoogleMapWidget extends StatefulWidget {
   final ValueChanged<String>? onOrderPinTapped;
   final VoidCallback? onChatTap;
   final VoidCallback? onHelpTap;
+  final VoidCallback? onExpandTap;
   final bool showTrackerCards;
+  final bool showNavigationControls;
+  final bool isExpandedView;
 
   const GoogleMapWidget({
     super.key,
@@ -49,7 +52,10 @@ class GoogleMapWidget extends StatefulWidget {
     this.onOrderPinTapped,
     this.onChatTap,
     this.onHelpTap,
+    this.onExpandTap,
     this.showTrackerCards = true,
+    this.showNavigationControls = false,
+    this.isExpandedView = false,
   });
 
   @override
@@ -90,6 +96,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
   double? _mapboxDistanceKm;
   int _zoom = 15;
   double _baseZoom = 15.0;
+  bool _followRider = false;
   bool _isLoadingLocation = false;
   Timer? _mockMovementTimer;
 
@@ -456,6 +463,9 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
             if (widget.isDriverView) {
               _originCoord = newPos;
             }
+            if (_followRider) {
+              _mapCenter = newPos;
+            }
           });
           if (widget.isDriverView && movedFromOrigin >= 0.08) {
             _fetchOsrmStreetRoute(newPos, dest);
@@ -541,8 +551,30 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
     if (!mounted) return;
     final fit = _computeFitBounds();
     setState(() {
+      _followRider = false;
       _mapCenter = fit.center;
       _zoom = fit.zoom;
+    });
+  }
+
+  void _zoomIn() {
+    if (!mounted || _zoom >= 18) return;
+    setState(() => _zoom++);
+  }
+
+  void _zoomOut() {
+    if (!mounted || _zoom <= 10) return;
+    setState(() => _zoom--);
+  }
+
+  void _toggleFollowRider() {
+    if (!mounted) return;
+    setState(() {
+      _followRider = !_followRider;
+      if (_followRider) {
+        _mapCenter = _driverCoord;
+        if (_zoom < 15) _zoom = 15;
+      }
     });
   }
 
@@ -680,9 +712,10 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
             setState(() {
               _zoom = nextZoom;
               if (delta.dx != 0 || delta.dy != 0) {
+                _followRider = false;
                 _mapCenter = LatLng(
-                  _worldYToLat(newWy, _zoom).clamp(13.15, 13.42),
-                  _worldXToLng(newWx, _zoom).clamp(123.70, 123.98),
+                  _worldYToLat(newWy, _zoom).clamp(12.5, 14.2),
+                  _worldXToLng(newWx, _zoom).clamp(122.8, 124.5),
                 );
               }
             });
@@ -1009,59 +1042,135 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                 ),
               ),
 
-              // Top-Right "Help" Pill Button (Foodpanda Style)
+              // Top-Right "Expand" & "Help" Pill Buttons
               Positioned(
                 right: 10,
                 top: 10,
-                child: Material(
-                  color: Colors.white,
-                  elevation: 2,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    onTap: widget.onHelpTap ??
-                        () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Need help with this delivery? Open AquaBot AI Support or Chat below!',
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                              duration: Duration(seconds: 3),
-                            ),
-                          );
-                        },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!widget.isExpandedView && widget.onExpandTap != null) ...[
+                      Material(
+                        color: AppTheme.navyColor,
+                        elevation: 2,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: const Color(0xFF94A3B8)),
-                      ),
-                      child: Text(
-                        'Help',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textOf(context),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          onTap: widget.onExpandTap,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.open_in_full_rounded,
+                                  size: 13,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'Expand',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (!widget.isExpandedView)
+                      Material(
+                        color: Colors.white,
+                        elevation: 2,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          onTap: widget.onHelpTap ??
+                              () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Need help with this delivery? Open AquaBot AI Support or Chat below!',
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: Duration(seconds: 3),
+                                  ),
+                                );
+                              },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                              border: Border.all(
+                                color: const Color(0xFF94A3B8),
+                              ),
+                            ),
+                            child: Text(
+                              'Help',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.textOf(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
 
-              // Map Recenter (🎯) Control (Zooming is pinch-to-zoom only)
+              // Map Navigation Controls (+, -, Fit Route, Follow Rider)
               Positioned(
                 right: 10,
-                bottom: showCards ? (isCompactHeight ? 132 : 172) : 12,
+                bottom: showCards ? (isCompactHeight ? 132 : 172) : 14,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildZoomBtn(
-                      icon: Icons.gps_fixed_rounded,
-                      onTap: _zoomToFitMarkers,
-                      isRound: true,
-                    ),
+                    if (widget.showNavigationControls || widget.isExpandedView) ...[
+                      _buildZoomBtn(
+                        icon: Icons.add_rounded,
+                        tooltip: 'Zoom In',
+                        onTap: _zoomIn,
+                      ),
+                      const SizedBox(height: 6),
+                      _buildZoomBtn(
+                        icon: Icons.remove_rounded,
+                        tooltip: 'Zoom Out',
+                        onTap: _zoomOut,
+                      ),
+                      const SizedBox(height: 6),
+                      _buildZoomBtn(
+                        icon: Icons.fit_screen_rounded,
+                        tooltip: 'Fit All Stops',
+                        onTap: _zoomToFitMarkers,
+                      ),
+                      const SizedBox(height: 6),
+                      _buildZoomBtn(
+                        icon: Icons.two_wheeler_rounded,
+                        tooltip: 'Follow Rider',
+                        active: _followRider,
+                        isRound: true,
+                        onTap: _toggleFollowRider,
+                      ),
+                    ] else
+                      _buildZoomBtn(
+                        icon: Icons.gps_fixed_rounded,
+                        tooltip: 'Fit All Stops',
+                        onTap: _zoomToFitMarkers,
+                        isRound: true,
+                      ),
                   ],
                 ),
               ),
@@ -1268,10 +1377,12 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
   Widget _buildZoomBtn({
     required IconData icon,
     required VoidCallback onTap,
+    String? tooltip,
     bool isRound = false,
+    bool active = false,
   }) {
-    return Material(
-      color: Colors.white,
+    final btn = Material(
+      color: active ? AppTheme.primaryColor : Colors.white,
       elevation: 3,
       shape: isRound
           ? const CircleBorder()
@@ -1282,16 +1393,18 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
             ? const CircleBorder()
             : RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         child: SizedBox(
-          width: 30,
-          height: 30,
+          width: 34,
+          height: 34,
           child: Icon(
             icon,
-            size: 16,
-            color: const Color(0xFF0F172A),
+            size: 17,
+            color: active ? Colors.white : const Color(0xFF0F172A),
           ),
         ),
       ),
     );
+    if (tooltip == null) return btn;
+    return Tooltip(message: tooltip, child: btn);
   }
 }
 

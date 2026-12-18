@@ -2558,6 +2558,13 @@ class _DriverDashboardState extends State<DriverDashboard>
                       _activeSidebarMenu = 4;
                     });
                   },
+                  onExpandTap: () => _openExpandedDeliveryMap(
+                    context,
+                    displayedJobs: displayedJobs,
+                    initialFocusedJob: focusedJob,
+                    mapRouteStops: mapRouteStops,
+                    orderProvider: orderProvider,
+                  ),
                 ),
               ),
             ),
@@ -3073,6 +3080,332 @@ class _DriverDashboardState extends State<DriverDashboard>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openExpandedDeliveryMap(
+    BuildContext context, {
+    required List<OrderModel> displayedJobs,
+    required OrderModel initialFocusedJob,
+    required List<
+      ({String orderId, String label, double lat, double lng, int stopNumber})
+    >
+    mapRouteStops,
+    required OrderProvider orderProvider,
+  }) {
+    String modalFocusedId = initialFocusedJob.id;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (modalCtx) => StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final isDark = AppTheme.isDark(ctx);
+            final currentIdx = displayedJobs.indexWhere(
+              (j) => j.id == modalFocusedId,
+            );
+            final safeIdx = currentIdx >= 0 ? currentIdx : 0;
+            final focused = displayedJobs[safeIdx];
+            final otherStops = displayedJobs
+                .where((j) => j.id != focused.id)
+                .toList();
+
+            return Scaffold(
+              backgroundColor: AppTheme.bgOf(ctx),
+              appBar: AppBar(
+                backgroundColor: AppTheme.surfaceOf(ctx),
+                foregroundColor: AppTheme.headingOf(ctx),
+                elevation: 0.5,
+                titleSpacing: 0,
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Expanded Delivery Map',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Stop ${safeIdx + 1} of ${displayedJobs.length} • ${focused.customerName}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.mutedOf(ctx),
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+                leading: IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Close Map',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ),
+              body: Column(
+                children: [
+                  Expanded(
+                    child: GoogleMapWidget(
+                      destinationLat: focused.latitude,
+                      destinationLng: focused.longitude,
+                      destinationAddress: focused.deliveryAddress,
+                      customerName: focused.customerName,
+                      customerPhone: focused.customerPhone,
+                      driverName: focused.driverName,
+                      itemsSummary: focused.itemsSummary,
+                      statusTitle: focused.isCollectionJob
+                          ? 'Collecting gallons'
+                          : 'On the way',
+                      isDriverView: true,
+                      isCollectionJob: focused.isCollectionJob,
+                      orderId: focused.id,
+                      otherActiveOrders: otherStops,
+                      orderedRouteStops: mapRouteStops,
+                      showTrackerCards: false,
+                      showNavigationControls: true,
+                      isExpandedView: true,
+                      onOrderPinTapped: (orderId) {
+                        setModalState(() => modalFocusedId = orderId);
+                        if (mounted) {
+                          setState(() => _selectedActiveOrderId = orderId);
+                        }
+                      },
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceOf(ctx),
+                      border: Border(
+                        top: BorderSide(color: AppTheme.borderOf(ctx)),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 10,
+                          offset: const Offset(0, -3),
+                        ),
+                      ],
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.navyColor,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'Stop #${safeIdx + 1}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  focused.customerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.headingOf(ctx),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                focused.isCollectionJob
+                                    ? 'Collection'
+                                    : (focused.paymentMethod == 'GCash'
+                                        ? 'Paid GCash'
+                                        : 'Collect ₱${focused.totalAmount.toStringAsFixed(0)}'),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? const Color(0xFF38BDF8)
+                                      : AppTheme.primaryColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${OrderModel.formatFriendlyAddress(focused.deliveryAddress)} • ${focused.itemsSummary}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.mutedOf(ctx),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    final resolved =
+                                        NavigationLauncher.resolvePinnedCoords(
+                                      lat: focused.latitude,
+                                      lng: focused.longitude,
+                                      address: focused.deliveryAddress,
+                                    );
+                                    NavigationLauncher.showNavigationSheet(
+                                      ctx,
+                                      lat: resolved?.lat,
+                                      lng: resolved?.lng,
+                                      customerName: focused.customerName,
+                                      address: focused.deliveryAddress,
+                                      phone: focused.customerPhone,
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.navigation_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Navigate'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF1D63B8),
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  RealtimeChatModal.show(
+                                    ctx,
+                                    initialConversationId: 'order_${focused.id}',
+                                    initialOrderId: focused.id,
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 15,
+                                ),
+                                label: const Text('Chat'),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    Navigator.of(ctx).pop();
+                                    if (focused.isCollectionJob) {
+                                      final borrows =
+                                          orderProvider.customerBorrows;
+                                      final matchingBorrow = borrows.firstWhere(
+                                        (b) =>
+                                            (b['customerId'] ==
+                                                    focused.customerId ||
+                                                b['customerName']
+                                                        ?.toString()
+                                                        .trim()
+                                                        .toLowerCase() ==
+                                                    focused.customerName
+                                                        .trim()
+                                                        .toLowerCase()) &&
+                                            b['isReturned'] == false,
+                                        orElse: () => {
+                                          'orderId': focused.id,
+                                          'customerId': focused.customerId,
+                                          'customerName': focused.customerName,
+                                          'customerPhone':
+                                              focused.customerPhone,
+                                          'deliveryAddress':
+                                              focused.deliveryAddress,
+                                          'gallonType':
+                                              (focused.borrowedRoundCount ??
+                                                      0) >
+                                                  0
+                                              ? '5-Gallon Round'
+                                              : '5-Gallon Slim',
+                                          'quantity': focused.quantity > 0
+                                              ? focused.quantity
+                                              : ((focused.borrowedSlimCount ??
+                                                        0) +
+                                                    (focused
+                                                            .borrowedRoundCount ??
+                                                        0)),
+                                        },
+                                      );
+                                      _showCollectGallonsDialog(
+                                        context,
+                                        matchingBorrow,
+                                        collectionJob: focused,
+                                      );
+                                    } else {
+                                      _completeActiveJob(focused);
+                                    }
+                                  },
+                                  icon: Icon(
+                                    focused.isCollectionJob
+                                        ? Icons.assignment_return_rounded
+                                        : Icons.check_circle_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    focused.isCollectionJob
+                                        ? 'Collect'
+                                        : 'Delivered',
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF10B981),
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

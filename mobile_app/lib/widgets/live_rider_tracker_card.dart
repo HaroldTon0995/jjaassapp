@@ -189,74 +189,67 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   }
 
   void _openExpandedMap() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppTheme.surfaceOf(ctx),
-        insetPadding: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: SizedBox(
-          width: 680,
-          height: 500,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.two_wheeler_rounded,
-                      color: AppTheme.primaryColor,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _eta?.formattedEta ?? 'Live Rider Map',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.headingOf(ctx),
-                            ),
-                          ),
-                          Text(
-                            '${_eta?.formattedDistance ?? 'Calculating distance...'} • ${_updatedAgoText(_driverLoc?.updatedAt)}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.mutedOf(ctx),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (ctx) => Scaffold(
+          backgroundColor: AppTheme.bgOf(ctx),
+          appBar: AppBar(
+            backgroundColor: AppTheme.surfaceOf(ctx),
+            foregroundColor: AppTheme.headingOf(ctx),
+            elevation: 0.5,
+            titleSpacing: 0,
+            leading: IconButton(
+              onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Close Map',
+            ),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _eta?.formattedEta ?? 'Live Rider Map',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.headingOf(ctx),
+                  ),
                 ),
-              ),
+                Text(
+                  '${_eta?.formattedDistance ?? 'Calculating distance...'} • ${_updatedAgoText(_driverLoc?.updatedAt)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(ctx),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          body: Column(
+            children: [
               _buildStopPositionBadge(
                 ctx,
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                margin: const EdgeInsets.fromLTRB(14, 10, 14, 8),
               ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: _MiniMapboxView(
-                      driverLat: _driverLoc?.lat ?? AppConstants.stationLat,
-                      driverLng: _driverLoc?.lng ?? AppConstants.stationLng,
-                      destLat: _destLat,
-                      destLng: _destLng,
-                      destAddressLabel: widget.order.displayAddress,
-                      driverName:
-                          widget.order.driverName ?? _driverLoc?.driverName ?? 'Rider',
-                      polylinePoints: _eta?.polylinePoints ?? const [],
-                      hasLiveGps: _driverLoc != null,
+                  child: SafeArea(
+                    top: false,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: _MiniMapboxView(
+                        driverLat: _driverLoc?.lat ?? AppConstants.stationLat,
+                        driverLng: _driverLoc?.lng ?? AppConstants.stationLng,
+                        destLat: _destLat,
+                        destLng: _destLng,
+                        destAddressLabel: widget.order.displayAddress,
+                        driverName: widget.order.driverName ??
+                            _driverLoc?.driverName ??
+                            'Rider',
+                        polylinePoints: _eta?.polylinePoints ?? const [],
+                        hasLiveGps: _driverLoc != null,
+                      ),
                     ),
                   ),
                 ),
