@@ -12,6 +12,7 @@ class OrderProvider extends ChangeNotifier {
   final List<OrderModel> _orders = [];
   final Map<String, double> _driverCashedOutEarnings = {};
   final Set<String> _deletedProductIds = {};
+  final Map<String, DateTime> _recentlyDeletedProductAt = {};
   bool _isLoading = false;
   Timer? _pollingTimer;
 
@@ -332,6 +333,7 @@ class OrderProvider extends ChangeNotifier {
 
   void deleteInventoryItem(String id) {
     _deletedProductIds.add(id);
+    _recentlyDeletedProductAt[id] = DateTime.now();
     _inventoryItems.removeWhere((p) => p['id'] == id);
     notifyListeners();
     InventoryStorage.saveDeletedProductIds(_deletedProductIds);
@@ -1346,14 +1348,24 @@ class OrderProvider extends ChangeNotifier {
     bool hasChanges = false;
     final fetchedIds = <String>{};
 
+    bool clearedStaleDeletedIds = false;
+    final now = DateTime.now();
+
     for (final row in response) {
       final id = row['id']?.toString() ?? '';
       if (id.isEmpty) continue;
-      if (_deletedProductIds.contains(id) ||
-          id == 'item_electric_pump' ||
+      if (id == 'item_electric_pump' ||
           id == 'item_manual_pump' ||
           id == 'item_dispenser_caps') {
         continue;
+      }
+      final recentlyDeletedAt = _recentlyDeletedProductAt[id];
+      if (recentlyDeletedAt != null &&
+          now.difference(recentlyDeletedAt).inSeconds < 10) {
+        continue;
+      }
+      if (_deletedProductIds.remove(id)) {
+        clearedStaleDeletedIds = true;
       }
       fetchedIds.add(id);
 
@@ -1456,6 +1468,10 @@ class OrderProvider extends ChangeNotifier {
     if (toRemove.isNotEmpty) {
       _inventoryItems.removeWhere((i) => toRemove.contains(i['id']));
       hasChanges = true;
+    }
+
+    if (clearedStaleDeletedIds) {
+      InventoryStorage.saveDeletedProductIds(_deletedProductIds);
     }
 
     if (hasChanges) {

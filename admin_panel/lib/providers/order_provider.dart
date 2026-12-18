@@ -13,6 +13,7 @@ class OrderProvider extends ChangeNotifier {
   final List<Map<String, dynamic>> _manualBorrows = [];
   final Map<String, double> _driverCashedOutEarnings = {};
   final Set<String> _deletedProductIds = {};
+  final Map<String, DateTime> _recentlyDeletedProductAt = {};
   bool _isLoading = false;
   Timer? _pollingTimer;
 
@@ -403,6 +404,7 @@ class OrderProvider extends ChangeNotifier {
 
   void deleteInventoryItem(String id) {
     _deletedProductIds.add(id);
+    _recentlyDeletedProductAt[id] = DateTime.now();
     _inventoryItems.removeWhere((p) => p['id'] == id);
     notifyListeners();
     InventoryStorage.saveDeletedProductIds(_deletedProductIds);
@@ -413,7 +415,11 @@ class OrderProvider extends ChangeNotifier {
   void deleteInventoryItems(List<String> ids) {
     if (ids.isEmpty) return;
     final idSet = ids.toSet();
+    final now = DateTime.now();
     _deletedProductIds.addAll(idSet);
+    for (final id in idSet) {
+      _recentlyDeletedProductAt[id] = now;
+    }
     _inventoryItems.removeWhere((p) => idSet.contains(p['id']));
     notifyListeners();
     InventoryStorage.saveDeletedProductIds(_deletedProductIds);
@@ -1509,14 +1515,24 @@ class OrderProvider extends ChangeNotifier {
     bool hasChanges = false;
     final fetchedIds = <String>{};
 
+    bool clearedStaleDeletedIds = false;
+    final now = DateTime.now();
+
     for (final row in response) {
       final id = row['id']?.toString() ?? '';
       if (id.isEmpty) continue;
-      if (_deletedProductIds.contains(id) ||
-          id == 'item_electric_pump' ||
+      if (id == 'item_electric_pump' ||
           id == 'item_manual_pump' ||
           id == 'item_dispenser_caps') {
         continue;
+      }
+      final recentlyDeletedAt = _recentlyDeletedProductAt[id];
+      if (recentlyDeletedAt != null &&
+          now.difference(recentlyDeletedAt).inSeconds < 10) {
+        continue;
+      }
+      if (_deletedProductIds.remove(id)) {
+        clearedStaleDeletedIds = true;
       }
       fetchedIds.add(id);
 
@@ -1633,6 +1649,10 @@ class OrderProvider extends ChangeNotifier {
           !_deletedProductIds.contains(localId)) {
         _syncInventoryToSupabase(localItem, action: 'insert');
       }
+    }
+
+    if (clearedStaleDeletedIds) {
+      InventoryStorage.saveDeletedProductIds(_deletedProductIds);
     }
 
     if (hasChanges) {
