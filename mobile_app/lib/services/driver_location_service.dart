@@ -287,8 +287,7 @@ class DriverLocationService {
       });
       broadcastStatusNotifier.value = (
         ok: true,
-        message:
-            'Synced to Admin (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})',
+        message: 'Synced to Admin',
       );
     } catch (e) {
       debugPrint('driver_locations upsert skipped: $e');

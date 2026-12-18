@@ -102,6 +102,40 @@ class OrderModel {
 
   String get formattedTotal => '₱${totalAmount.toStringAsFixed(2)}';
   String get itemsSummary => '$quantity x $waterType';
+  String get displayAddress => formatFriendlyAddress(deliveryAddress);
+
+  /// Formats a delivery address for user-friendly display: strips internal
+  /// bracket tags and raw decimal GPS coordinates, displaying `Pin Delivery`
+  /// plus the barangay/landmark when present.
+  static String formatFriendlyAddress(String raw) {
+    final hadPin =
+        RegExp(
+          r'Pinned GPS Delivery|\((?:GPS:\s*)?-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\)',
+          caseSensitive: false,
+        ).hasMatch(raw);
+
+    var cleaned = raw
+        .replaceAll(RegExp(r'\[[^\]]+\]'), '')
+        .replaceAll(
+          RegExp(
+            r'\s*\((?:GPS:\s*)?-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\)',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(RegExp(r'Pinned GPS Delivery', caseSensitive: false), '')
+        .replaceAll(RegExp(r'^[\s,\-–—•]+'), '')
+        .replaceAll(RegExp(r'[\s,\-–—•]+$'), '')
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .trim();
+
+    if (hadPin) {
+      if (cleaned.isEmpty) return 'Pin Delivery';
+      if (cleaned.toLowerCase().startsWith('pin delivery')) return cleaned;
+      return 'Pin Delivery • $cleaned';
+    }
+    return cleaned.isNotEmpty ? cleaned : 'Pin Delivery';
+  }
 
   bool get isWalkIn =>
       customerId == 'usr_walkin_guest' ||

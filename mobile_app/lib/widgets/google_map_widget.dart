@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
+import '../models/order_model.dart';
 import '../services/driver_location_service.dart';
 import '../services/tracking_service.dart';
 
@@ -834,7 +835,9 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                       ),
                       child: Text(
                         widget.destinationAddress.isNotEmpty
-                            ? widget.destinationAddress
+                            ? OrderModel.formatFriendlyAddress(
+                                widget.destinationAddress,
+                              )
                             : customerLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

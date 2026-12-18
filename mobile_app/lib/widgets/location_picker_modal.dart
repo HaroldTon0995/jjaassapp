@@ -583,13 +583,13 @@ class _LocationPickerModalState extends State<LocationPickerModal> {
                           color: AppTheme.primaryColor,
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
+                        const Expanded(
                           child: Text(
-                            'Coordinates: ${_selectedLocation.latitude.toStringAsFixed(6)}, ${_selectedLocation.longitude.toStringAsFixed(6)}',
+                            'Exact Pin Location',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.textOf(context),
+                              color: AppTheme.navyColor,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),

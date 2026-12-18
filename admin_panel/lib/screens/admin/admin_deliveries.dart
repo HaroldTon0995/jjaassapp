@@ -91,51 +91,27 @@ extension _AdminDeliveries on _AdminDashboardState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Bar
+          // Action Controls Bar
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
+            spacing: 10,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 10,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Fleet & Deliveries Command Center',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textOf(context),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Live GPS route tracking, rider dispatches, and delivery telemetry across Albay 1st District (Tabaco City, Bacacay, Malilipot, Malinao, Santo Domingo, Tiwi).',
-                    style: TextStyle(fontSize: 12, color: titleTextColor),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  ActionChip(
-                    backgroundColor: AppTheme.surfaceOf(context),
-                    side: BorderSide(color: AppTheme.borderOf(context)),
-                    avatar: Icon(
-                      _mapSatelliteMode
-                          ? Icons.satellite_alt_rounded
-                          : Icons.map_rounded,
-                      size: 16,
-                      color: AppTheme.primaryColor,
-                    ),
-                    label: Text(
-                      _mapSatelliteMode ? 'Satellite Dark' : 'Vector Map',
-                      style: TextStyle(
-                        color: AppTheme.textOf(context),
-                        fontWeight: FontWeight.w600,
+              ActionChip(
+                backgroundColor: AppTheme.surfaceOf(context),
+                side: BorderSide(color: AppTheme.borderOf(context)),
+                avatar: Icon(
+                  _mapSatelliteMode
+                      ? Icons.satellite_alt_rounded
+                      : Icons.map_rounded,
+                  size: 16,
+                  color: AppTheme.primaryColor,
+                ),
+                label: Text(
+                  _mapSatelliteMode ? 'Satellite Dark' : 'Vector Map',
+                  style: TextStyle(
+                    color: AppTheme.textOf(context),
+                    fontWeight: FontWeight.w600,
                       ),
                     ),
                     onPressed: () {
@@ -161,8 +137,6 @@ extension _AdminDeliveries on _AdminDashboardState {
                       elevation: 1,
                     ),
                   ),
-                ],
-              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -755,7 +729,7 @@ extension _AdminDeliveries on _AdminDashboardState {
                                           const SizedBox(width: 4),
                                           Expanded(
                                             child: Text(
-                                              '${_resolveCustomerDisplayName(o)} • ${o.deliveryAddress}',
+                                              '${_resolveCustomerDisplayName(o)} • ${o.displayAddress}',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(

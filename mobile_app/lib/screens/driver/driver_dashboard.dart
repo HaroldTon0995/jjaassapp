@@ -1351,7 +1351,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                           ),
                           Text(
                             activeJobs.length == 1
-                                ? 'Destination: ${activeJobs.first.deliveryAddress}'
+                                ? 'Destination: ${activeJobs.first.displayAddress}'
                                 : 'Next stop: ${activeJobs.first.customerName} • ${activeJobs.length - 1} more order(s)',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1588,7 +1588,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
-                                  job.deliveryAddress,
+                                  job.displayAddress,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -2276,7 +2276,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                     Expanded(
                       child: Text(
                         _useOptimizedRoute
-                            ? 'Route Optimized (NN + 2-Opt)'
+                            ? 'Route Optimized'
                             : 'Original Dispatch Order',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2681,7 +2681,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  job.deliveryAddress,
+                                  job.displayAddress,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -3363,11 +3363,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                 final phone = b['customerPhone'] as String? ?? 'No phone';
                 final rawAddress =
                     b['deliveryAddress'] as String? ?? 'No address';
-                final address = rawAddress
-                    .replaceAll(RegExp(r'\[BORROWED_[A-Z]+:\d+\]'), '')
-                    .replaceAll('[GALLONS_RETURNED]', '')
-                    .replaceAll(RegExp(r'\s{2,}'), ' ')
-                    .trim();
+                final address = OrderModel.formatFriendlyAddress(rawAddress);
                 final gType = b['gallonType'] as String? ?? '5-Gallon';
                 final qty = (b['quantity'] as num?)?.toInt() ?? 1;
                 final txnId = b['txnId'] as String? ?? '';
@@ -4144,10 +4140,7 @@ class _DriverDashboardState extends State<DriverDashboard>
     final completedStr = (job.completedAt ?? job.createdAt).toString().split(
       '.',
     )[0];
-    final cleanAddress = job.deliveryAddress
-        .replaceAll(RegExp(r'\[[^\]]+\]'), '')
-        .replaceAll(RegExp(r'\s{2,}'), ' ')
-        .trim();
+    final cleanAddress = job.displayAddress;
 
     return InkWell(
       onTap: () {

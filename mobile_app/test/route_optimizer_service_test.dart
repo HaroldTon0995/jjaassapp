@@ -128,6 +128,19 @@ void main() {
         'Purok 2, Brgy. Hindi, Bacacay, Albay',
       );
       expect(noPin, isNull);
+
+      expect(
+        OrderModel.formatFriendlyAddress(
+          'Pinned GPS Delivery (13.259222, 123.807153), Brgy. Banao, Bacacay, Albay',
+        ),
+        'Pin Delivery • Brgy. Banao, Bacacay, Albay',
+      );
+      expect(
+        OrderModel.formatFriendlyAddress(
+          'Pinned GPS Delivery (13.267192, 123.818046) [BORROWED_SLIM:1]',
+        ),
+        'Pin Delivery',
+      );
     });
   });
 }

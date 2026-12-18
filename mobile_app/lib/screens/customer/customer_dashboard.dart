@@ -1305,10 +1305,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            order.deliveryAddress
-                                .replaceAll(RegExp(r'\[[^\]]+\]'), '')
-                                .replaceAll(RegExp(r'\s{2,}'), ' ')
-                                .trim(),
+                            order.displayAddress,
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.mutedOf(context),
@@ -4432,7 +4429,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Text(
-                                    'Exact GPS Location Pinned',
+                                    'Exact Pin Location',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
@@ -4441,9 +4438,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    'Pin: ${_pinnedLocation!.latitude.toStringAsFixed(6)}, ${_pinnedLocation!.longitude.toStringAsFixed(6)}',
-                                    style: const TextStyle(
+                                  const Text(
+                                    'Map pin saved for delivery',
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF166534),
@@ -5739,10 +5736,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             ),
             const SizedBox(height: 10),
             Text(
-              order.deliveryAddress
-                  .replaceAll(RegExp(r'\[[^\]]+\]'), '')
-                  .replaceAll(RegExp(r'\s{2,}'), ' ')
-                  .trim(),
+              order.displayAddress,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -7967,7 +7961,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         children: [
                           Text(
                             _pinnedLocation != null
-                                ? 'Saved Permanent Pin'
+                                ? 'Exact Pin Location'
                                 : 'No Location Pinned Yet',
                             style: TextStyle(
                               fontSize: 14,
@@ -7980,7 +7974,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           const SizedBox(height: 3),
                           Text(
                             _pinnedLocation != null
-                                ? 'Coordinates: ${_pinnedLocation!.latitude.toStringAsFixed(6)}, ${_pinnedLocation!.longitude.toStringAsFixed(6)}'
+                                ? 'Saved for fast 1-tap water delivery.'
                                 : 'Pin your house/building on the map to enable fast 1-tap ordering.',
                             style: TextStyle(
                               fontSize: 12,

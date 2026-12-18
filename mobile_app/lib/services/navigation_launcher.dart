@@ -143,7 +143,7 @@ class NavigationLauncher {
     String? phone,
   }) {
     final resolved = resolvePinnedCoords(lat: lat, lng: lng, address: address);
-    final cleanAddress = _cleanDisplayAddress(address);
+    final cleanAddress = OrderModel.formatFriendlyAddress(address);
     final isDark = AppTheme.isDark(context);
 
     showModalBottomSheet(
@@ -252,8 +252,8 @@ class NavigationLauncher {
                     const SizedBox(height: 4),
                     Text(
                       resolved != null
-                          ? 'Exact GPS Pin: ${resolved.lat.toStringAsFixed(6)}, ${resolved.lng.toStringAsFixed(6)}'
-                          : 'Destination Address: ${_buildBacacayAddressQuery(address)}',
+                          ? 'Exact Pin Location'
+                          : 'Destination: ${_buildBacacayAddressQuery(address)}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF0284C7),

@@ -1505,7 +1505,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                             final err = DriverLocationService.instance.lastError;
                             final hasLive = trackedLiveDriver != null;
                             final statusText = hasLive
-                                ? 'Live GPS • ${trackedLiveDriver.lat.toStringAsFixed(5)}, ${trackedLiveDriver.lng.toStringAsFixed(5)} • ${DriverLocationService.formatAge(trackedLiveDriver.updatedAt)}'
+                                ? 'Live GPS • ${DriverLocationService.formatAge(trackedLiveDriver.updatedAt)}'
                                 : (err != null
                                     ? 'GPS Stream Error — Check Supabase driver_locations RLS'
                                     : 'Driver GPS Offline — Showing Store Origin');
@@ -1743,7 +1743,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                                       ),
                                     ),
                                     Text(
-                                      'Rider $driverLabel is heading to ${trackedOrder.customerName} (${trackedOrder.deliveryAddress})',
+                                      'Rider $driverLabel is heading to ${trackedOrder.customerName} (${trackedOrder.displayAddress})',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
