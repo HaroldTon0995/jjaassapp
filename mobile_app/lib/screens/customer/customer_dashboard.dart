@@ -1267,8 +1267,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_adminChatScrollController.hasClients) {
         _adminChatScrollController.animateTo(
-          _adminChatScrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          0.0,
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -6622,21 +6622,25 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           ),
         ),
         Expanded(
-          child: AnimatedBuilder(
-            animation: ChatService.instance,
-            builder: (context, _) {
-              final auth = Provider.of<AuthProvider>(context, listen: false);
-              final custId = auth.currentUser?.id ?? 'customer';
-              final messages = ChatService.instance.messages.where((m) {
-                if (m.conversationId.startsWith('direct_')) return false;
-                if (m.conversationId == 'support_$custId') return true;
-                final involvesCust =
-                    m.senderId == custId || m.receiverId == custId;
-                final involvesAdmin =
-                    m.senderRole == 'admin' || m.receiverRole == 'admin';
-                return involvesCust && involvesAdmin;
-              }).toList()
-                ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+          child: ChatActiveScope(
+            child: AnimatedBuilder(
+              animation: ChatService.instance,
+              builder: (context, _) {
+                final auth = Provider.of<AuthProvider>(context, listen: false);
+                final custId = auth.currentUser?.id ?? 'customer';
+                final messages = ChatService.instance.messages.where((m) {
+                  if (m.conversationId.startsWith('direct_')) return false;
+                  if (m.conversationId == 'support_$custId') return true;
+                  final involvesCust =
+                      m.senderId == custId || m.receiverId == custId;
+                  final involvesAdmin =
+                      m.senderRole == 'admin' || m.receiverRole == 'admin';
+                  return involvesCust && involvesAdmin;
+                }).toList()
+                  ..sort((a, b) {
+                    final cmp = a.createdAt.compareTo(b.createdAt);
+                    return cmp != 0 ? cmp : a.id.compareTo(b.id);
+                  });
 
               if (messages.isEmpty) {
                 return Center(
@@ -6683,11 +6687,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               }
 
               return ListView.builder(
+                reverse: true,
                 controller: _adminChatScrollController,
                 padding: const EdgeInsets.all(14.0),
                 itemCount: messages.length,
                 itemBuilder: (context, index) {
-                  final msg = messages[index];
+                  final msg = messages[messages.length - 1 - index];
                   final isMe =
                       msg.senderId == custId || msg.senderRole == 'customer';
                   return Align(
@@ -6746,6 +6751,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 },
               );
             },
+          ),
           ),
         ),
         // Station Admin Chat Input

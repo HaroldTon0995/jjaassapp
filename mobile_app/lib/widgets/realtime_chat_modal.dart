@@ -7,6 +7,32 @@ import '../providers/auth_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/chat_service.dart';
 
+/// Keeps ChatService fast-polling and Realtime connected while an inline chat view is mounted.
+class ChatActiveScope extends StatefulWidget {
+  final Widget child;
+  const ChatActiveScope({super.key, required this.child});
+
+  @override
+  State<ChatActiveScope> createState() => _ChatActiveScopeState();
+}
+
+class _ChatActiveScopeState extends State<ChatActiveScope> {
+  @override
+  void initState() {
+    super.initState();
+    ChatService.instance.setActiveChatOpen(true);
+  }
+
+  @override
+  void dispose() {
+    ChatService.instance.setActiveChatOpen(false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class RealtimeChatModal extends StatefulWidget {
   final String? initialConversationId;
   final String? initialOrderId;
@@ -137,8 +163,8 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
+          0.0,
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -562,19 +588,18 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                     );
                   }
 
-                  _scrollToBottom();
-
                   final hasOlder = ChatService.instance.hasMoreOlder;
                   final loadingOlder = ChatService.instance.isLoadingOlder;
                   final totalItems = messages.length + (hasOlder ? 1 : 0);
 
                   return ListView.builder(
+                    reverse: true,
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 12),
                     itemCount: totalItems,
                     itemBuilder: (context, i) {
-                      if (hasOlder && i == 0) {
+                      if (hasOlder && i == messages.length) {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Center(
@@ -602,7 +627,7 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
                           ),
                         );
                       }
-                      final msg = messages[hasOlder ? i - 1 : i];
+                      final msg = messages[messages.length - 1 - i];
                       final bool isMe = msg.senderId == userId ||
                           (msg.senderRole == userRole &&
                               msg.senderName == (user?.name ?? ''));

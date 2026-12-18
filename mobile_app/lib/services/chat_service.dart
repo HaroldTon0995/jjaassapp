@@ -14,7 +14,9 @@ class ChatService extends ChangeNotifier {
   StreamSubscription? _streamSub;
   RealtimeChannel? _broadcastChannel;
   Timer? _pollingTimer;
+  Timer? _reconnectTimer;
   bool _initialized = false;
+  bool _channelHealthy = false;
   String? _activeUserId;
   String? _activeUserRole;
   DateTime? _lastSyncedAt;
@@ -67,11 +69,43 @@ class ChatService extends ChangeNotifier {
     _pollingTimer?.cancel();
     if (!isSupabaseConfigured || !_initialized) return;
     final interval = _activeChatHolders > 0
-        ? const Duration(seconds: 3)
-        : const Duration(seconds: 15);
+        ? const Duration(seconds: 2)
+        : const Duration(seconds: 10);
     _pollingTimer = Timer.periodic(interval, (_) {
       _fetchDirectMessages(silent: true);
     });
+  }
+
+  void _scheduleRealtimeReconnect() {
+    if (!isSupabaseConfigured || !_initialized) return;
+    if (_reconnectTimer?.isActive == true) return;
+    _reconnectTimer = Timer(const Duration(seconds: 3), () {
+      if (!isSupabaseConfigured || !_initialized) return;
+      _broadcastChannel?.unsubscribe();
+      _broadcastChannel = null;
+      _streamSub?.cancel();
+      _streamSub = null;
+      _initBroadcastChannel();
+      _listenToRealtimeStream();
+      _fetchDirectMessages(silent: true);
+    });
+  }
+
+  Future<void> ensureConnectedAndRefresh() async {
+    if (!isSupabaseConfigured) return;
+    if (!_initialized) {
+      init();
+      return;
+    }
+    if (!_channelHealthy || _broadcastChannel == null || _streamSub == null) {
+      _broadcastChannel?.unsubscribe();
+      _broadcastChannel = null;
+      _streamSub?.cancel();
+      _streamSub = null;
+      _initBroadcastChannel();
+      _listenToRealtimeStream();
+    }
+    await _fetchDirectMessages(silent: true);
   }
 
   void setActiveChatOpen(bool isOpen) {
@@ -80,7 +114,7 @@ class ChatService extends ChangeNotifier {
       if (_activeChatHolders == 1) {
         _restartPollingTimer();
       }
-      refreshMessages();
+      ensureConnectedAndRefresh();
     } else {
       if (_activeChatHolders > 0) {
         _activeChatHolders--;
@@ -92,7 +126,7 @@ class ChatService extends ChangeNotifier {
   }
 
   Future<void> refreshMessages() async {
-    await _fetchDirectMessages(silent: true);
+    await ensureConnectedAndRefresh();
   }
 
   void resetSession() {
@@ -102,7 +136,10 @@ class ChatService extends ChangeNotifier {
     _broadcastChannel = null;
     _pollingTimer?.cancel();
     _pollingTimer = null;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _initialized = false;
+    _channelHealthy = false;
     _activeChatHolders = 0;
     _messages.clear();
     _lastSyncedAt = null;
@@ -112,6 +149,12 @@ class ChatService extends ChangeNotifier {
     _activeUserId = null;
     _activeUserRole = null;
     notifyListeners();
+  }
+
+  static int _compareMessages(ChatMessageModel a, ChatMessageModel b) {
+    final cmp = a.createdAt.compareTo(b.createdAt);
+    if (cmp != 0) return cmp;
+    return a.id.compareTo(b.id);
   }
 
   void _initBroadcastChannel() {
@@ -126,11 +169,7 @@ class ChatService extends ChangeNotifier {
               try {
                 final msg = ChatMessageModel.fromJson(
                     Map<String, dynamic>.from(payload));
-                if (msg.id.startsWith('msg_seed_')) return;
-                final exists = _messages.any((m) => m.id == msg.id);
-                if (!exists) {
-                  _messages.add(msg);
-                  _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                if (_upsertMessages([msg])) {
                   notifyListeners();
                 }
               } catch (e) {
@@ -214,8 +253,18 @@ class ChatService extends ChangeNotifier {
               }
             },
           )
-          .subscribe();
+          .subscribe((status, [error]) {
+            if (status == RealtimeSubscribeStatus.subscribed) {
+              _channelHealthy = true;
+            } else if (status == RealtimeSubscribeStatus.channelError ||
+                status == RealtimeSubscribeStatus.timedOut ||
+                status == RealtimeSubscribeStatus.closed) {
+              _channelHealthy = false;
+              _scheduleRealtimeReconnect();
+            }
+          });
     } catch (e) {
+      _channelHealthy = false;
       debugPrint('Chat broadcast channel init error: $e');
     }
   }
@@ -232,13 +281,14 @@ class ChatService extends ChangeNotifier {
         _messages.add(m);
         changed = true;
       } else if (_messages[idx].isRead != m.isRead ||
-          _messages[idx].sendStatus != ChatSendStatus.sent) {
+          _messages[idx].sendStatus != ChatSendStatus.sent ||
+          _messages[idx].createdAt != m.createdAt) {
         _messages[idx] = m;
         changed = true;
       }
     }
     if (changed) {
-      _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      _messages.sort(_compareMessages);
     }
     return changed;
   }
@@ -350,6 +400,9 @@ class ChatService extends ChangeNotifier {
             }
           }, onError: (err) {
             debugPrint('Chat Realtime stream error: $err');
+            _scheduleRealtimeReconnect();
+          }, onDone: () {
+            _scheduleRealtimeReconnect();
           });
     } catch (e) {
       debugPrint('Chat Realtime stream setup failed: $e');
@@ -378,6 +431,12 @@ class ChatService extends ChangeNotifier {
             ? authUid
             : senderId;
 
+    final now = DateTime.now();
+    final optimisticCreatedAt =
+        (_messages.isNotEmpty && _messages.last.createdAt.isAfter(now))
+            ? _messages.last.createdAt.add(const Duration(milliseconds: 1))
+            : now;
+
     final newMsg = ChatMessageModel(
       id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
       conversationId: conversationId,
@@ -389,13 +448,13 @@ class ChatService extends ChangeNotifier {
       receiverName: receiverName,
       receiverRole: receiverRole,
       message: clean,
-      createdAt: DateTime.now(),
+      createdAt: optimisticCreatedAt,
       sendStatus:
           isSupabaseConfigured ? ChatSendStatus.sending : ChatSendStatus.sent,
     );
 
     _messages.add(newMsg);
-    _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    _messages.sort(_compareMessages);
     notifyListeners();
 
     return _persistAndBroadcast(newMsg);
@@ -419,16 +478,29 @@ class ChatService extends ChangeNotifier {
 
     try {
       final client = Supabase.instance.client;
-      await client.from('chat_messages').insert(msg.toJson());
+      ChatMessageModel finalMsg = msg.copyWith(sendStatus: ChatSendStatus.sent);
+      try {
+        final inserted = await client
+            .from('chat_messages')
+            .insert(msg.toInsertJson())
+            .select()
+            .single();
+        finalMsg = ChatMessageModel.fromJson(
+          Map<String, dynamic>.from(inserted),
+        );
+      } catch (_) {
+        await client.from('chat_messages').insert(msg.toInsertJson());
+      }
+      _upsertMessages([finalMsg]);
+      notifyListeners();
       try {
         _broadcastChannel?.sendBroadcastMessage(
           event: 'new_message',
-          payload: msg.toJson(),
+          payload: finalMsg.toJson(),
         );
       } catch (e) {
         debugPrint('Supabase broadcast send failed: $e');
       }
-      _updateMessageStatus(msg.id, ChatSendStatus.sent);
       return true;
     } catch (e) {
       debugPrint('Supabase insert chat message failed: $e');
@@ -475,7 +547,7 @@ class ChatService extends ChangeNotifier {
     return _messages
         .where((m) => m.conversationId == conversationId)
         .toList()
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      ..sort(_compareMessages);
   }
 
   int getUnreadCount(String currentUserId, String currentRole) {
@@ -595,6 +667,7 @@ class ChatService extends ChangeNotifier {
     _streamSub?.cancel();
     _broadcastChannel?.unsubscribe();
     _pollingTimer?.cancel();
+    _reconnectTimer?.cancel();
     super.dispose();
   }
 }

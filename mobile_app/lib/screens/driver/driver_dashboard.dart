@@ -30,7 +30,8 @@ class DriverDashboard extends StatefulWidget {
   State<DriverDashboard> createState() => _DriverDashboardState();
 }
 
-class _DriverDashboardState extends State<DriverDashboard> {
+class _DriverDashboardState extends State<DriverDashboard>
+    with WidgetsBindingObserver {
   final ApiService _apiService = ApiService();
   bool _isLoading = true;
   int _selectedTab = 0;
@@ -70,6 +71,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final auth = Provider.of<AuthProvider>(context, listen: false);
     ChatService.instance.init(
       userId: auth.currentUser?.id,
@@ -109,7 +111,15 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      ChatService.instance.ensureConnectedAndRefresh();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     DriverLocationService.instance.stopBroadcasting(markOffline: false);
     _supportInputController.dispose();
     _chatScrollController.dispose();
@@ -535,8 +545,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_adminChatScrollController.hasClients) {
         _adminChatScrollController.animateTo(
-          _adminChatScrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
+          0.0,
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -4881,14 +4891,15 @@ class _DriverDashboardState extends State<DriverDashboard> {
           ),
         ),
 
-        // Live Messages from ChatService
+        // Live Messages from ChatService (bottom-anchored)
         Expanded(
-          child: AnimatedBuilder(
-            animation: ChatService.instance,
-            builder: (context, _) {
-              final messages = ChatService.instance.getConversationMessages(
-                conversationId,
-              );
+          child: ChatActiveScope(
+            child: AnimatedBuilder(
+              animation: ChatService.instance,
+              builder: (context, _) {
+                final messages = ChatService.instance.getConversationMessages(
+                  conversationId,
+                );
 
               if (messages.isEmpty) {
                 return Center(
@@ -4970,11 +4981,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
               }
 
               return ListView.builder(
+                reverse: true,
                 controller: _adminChatScrollController,
                 padding: const EdgeInsets.all(14.0),
                 itemCount: messages.length,
                 itemBuilder: (context, index) {
-                  final msg = messages[index];
+                  final msg = messages[messages.length - 1 - index];
                   final isMe = msg.senderRole == 'driver';
 
                   return Align(
@@ -5058,6 +5070,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 },
               );
             },
+          ),
           ),
         ),
 

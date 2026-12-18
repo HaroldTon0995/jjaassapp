@@ -33,6 +33,7 @@ class ChatMessageModel {
 
   ChatMessageModel copyWith({
     bool? isRead,
+    DateTime? createdAt,
     ChatSendStatus? sendStatus,
   }) =>
       ChatMessageModel(
@@ -47,9 +48,25 @@ class ChatMessageModel {
         receiverRole: receiverRole,
         message: message,
         isRead: isRead ?? this.isRead,
-        createdAt: createdAt,
+        createdAt: createdAt ?? this.createdAt,
         sendStatus: sendStatus ?? this.sendStatus,
       );
+
+  /// Payload for PostgreSQL INSERT: omits `created_at` so Supabase `DEFAULT NOW()`
+  /// stamps every message from one authoritative server clock (no device clock skew).
+  Map<String, dynamic> toInsertJson() => {
+        'id': id,
+        'conversation_id': conversationId,
+        'order_id': orderId,
+        'sender_id': senderId,
+        'sender_name': senderName,
+        'sender_role': senderRole,
+        'receiver_id': receiverId,
+        'receiver_name': receiverName,
+        'receiver_role': receiverRole,
+        'message': message,
+        'is_read': isRead,
+      };
 
   Map<String, dynamic> toJson() => {
         'id': id,

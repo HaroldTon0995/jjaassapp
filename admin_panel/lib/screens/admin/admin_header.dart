@@ -520,7 +520,7 @@ extension _AdminHeader on _AdminDashboardState {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (convoScrollController.hasClients) {
           convoScrollController.animateTo(
-            convoScrollController.position.maxScrollExtent,
+            0.0,
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
           );
@@ -574,7 +574,10 @@ extension _AdminHeader on _AdminDashboardState {
                 // Convert to conversation summaries
                 final convos = grouped.entries.map((entry) {
                   final list = entry.value
-                    ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                    ..sort((a, b) {
+                      final cmp = a.createdAt.compareTo(b.createdAt);
+                      return cmp != 0 ? cmp : a.id.compareTo(b.id);
+                    });
                   final lastMsg = list.last;
                   final nonAdmin = list.reversed.firstWhere(
                     (m) => m.senderRole != 'admin',
@@ -1582,60 +1585,19 @@ extension _AdminHeader on _AdminDashboardState {
                                                 ),
                                               ),
 
-                                            // Thread
+                                            // Thread (bottom-anchored: newest message always at bottom)
                                             Expanded(
                                               child: ListView(
+                                                reverse: true,
                                                 controller:
                                                     convoScrollController,
                                                 children: [
-                                                  if (ChatService.instance.hasMoreOlder)
-                                                    Padding(
-                                                      padding:
-                                                          const EdgeInsets.only(
-                                                        bottom: 8,
-                                                      ),
-                                                      child: Center(
-                                                        child: TextButton.icon(
-                                                          onPressed: ChatService
-                                                                  .instance
-                                                                  .isLoadingOlder
-                                                              ? null
-                                                              : () => ChatService
-                                                                  .instance
-                                                                  .loadOlderMessages(),
-                                                          icon: ChatService
-                                                                  .instance
-                                                                  .isLoadingOlder
-                                                              ? const SizedBox(
-                                                                  width: 14,
-                                                                  height: 14,
-                                                                  child:
-                                                                      CircularProgressIndicator(
-                                                                    strokeWidth: 2,
-                                                                  ),
-                                                                )
-                                                              : const Icon(
-                                                                  Icons
-                                                                      .history_rounded,
-                                                                  size: 16,
-                                                                ),
-                                                          label: Text(
-                                                            ChatService.instance
-                                                                    .isLoadingOlder
-                                                                ? 'Loading older messages...'
-                                                                : 'Load older messages',
-                                                            style: const TextStyle(
-                                                              fontSize: 11.5,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
                                                   ...?((selectedConvo['messages']
                                                           as List<
                                                             ChatMessageModel
                                                           >?)
-                                                      ?.map((msg) {
+                                                      ?.reversed
+                                                      .map((msg) {
                                                         final bool isAdmin =
                                                             msg.senderRole ==
                                                             'admin';
@@ -1885,6 +1847,49 @@ extension _AdminHeader on _AdminDashboardState {
                                                         ),
                                                         );
                                                       })),
+                                                  if (ChatService.instance.hasMoreOlder)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                        bottom: 8,
+                                                      ),
+                                                      child: Center(
+                                                        child: TextButton.icon(
+                                                          onPressed: ChatService
+                                                                  .instance
+                                                                  .isLoadingOlder
+                                                              ? null
+                                                              : () => ChatService
+                                                                  .instance
+                                                                  .loadOlderMessages(),
+                                                          icon: ChatService
+                                                                  .instance
+                                                                  .isLoadingOlder
+                                                              ? const SizedBox(
+                                                                  width: 14,
+                                                                  height: 14,
+                                                                  child:
+                                                                      CircularProgressIndicator(
+                                                                    strokeWidth: 2,
+                                                                  ),
+                                                                )
+                                                              : const Icon(
+                                                                  Icons
+                                                                      .history_rounded,
+                                                                  size: 16,
+                                                                ),
+                                                          label: Text(
+                                                            ChatService.instance
+                                                                    .isLoadingOlder
+                                                                ? 'Loading older messages...'
+                                                                : 'Load older messages',
+                                                            style: const TextStyle(
+                                                              fontSize: 11.5,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
                                                 ],
                                               ),
                                             ),
