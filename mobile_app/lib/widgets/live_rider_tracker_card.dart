@@ -27,8 +27,92 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   StreamSubscription<DriverLocationRecord?>? _sub;
   Timer? _pollTimer;
 
-  double get _destLat => widget.order.latitude ?? AppConstants.stationLat;
-  double get _destLng => widget.order.longitude ?? AppConstants.stationLng;
+  ({double lat, double lng})? get _parsedAddressCoords =>
+      OrderModel.parseCoordsFromAddress(widget.order.deliveryAddress);
+
+  double get _destLat =>
+      widget.order.latitude ??
+      _parsedAddressCoords?.lat ??
+      AppConstants.stationLat;
+
+  double get _destLng =>
+      widget.order.longitude ??
+      _parsedAddressCoords?.lng ??
+      AppConstants.stationLng;
+
+  /// Privacy-safe stop status derived only from the driver's synced order ID
+  /// sequence — never exposes any other customer's name, pin, or address.
+  ({int stopNumber, int totalStops, bool isNext})? get _stopQueueInfo {
+    final loc = _driverLoc;
+    if (loc == null) return null;
+    final ids = loc.syncedRouteOrderIds;
+    if (ids.isNotEmpty) {
+      final idx = ids.indexOf(widget.order.id);
+      if (idx >= 0) {
+        return (
+          stopNumber: idx + 1,
+          totalStops: ids.length,
+          isNext: idx == 0,
+        );
+      }
+    }
+    if (loc.primaryOrderId == widget.order.id) {
+      return (stopNumber: 1, totalStops: 1, isNext: true);
+    }
+    return null;
+  }
+
+  Widget _buildStopPositionBadge(
+    BuildContext context, {
+    EdgeInsetsGeometry margin = const EdgeInsets.only(top: 8),
+  }) {
+    final info = _stopQueueInfo;
+    if (info == null) return const SizedBox.shrink();
+    final isDark = AppTheme.isDark(context);
+    final accent = info.isNext
+        ? const Color(0xFF10B981)
+        : (isDark ? const Color(0xFF38BDF8) : AppTheme.primaryColor);
+    final ahead = info.stopNumber - 1;
+    final label = info.isNext
+        ? "You're Next! • Heading to your pin"
+        : 'Stop #${info.stopNumber} of ${info.totalStops} • '
+            '$ahead stop${ahead == 1 ? '' : 's'} ahead of you';
+
+    return Container(
+      margin: margin,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.40 : 0.30),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            info.isNext
+                ? Icons.navigation_rounded
+                : Icons.alt_route_rounded,
+            size: 15,
+            color: accent,
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -154,6 +238,10 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
                   ],
                 ),
               ),
+              _buildStopPositionBadge(
+                ctx,
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -164,6 +252,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
                       driverLng: _driverLoc?.lng ?? AppConstants.stationLng,
                       destLat: _destLat,
                       destLng: _destLng,
+                      destAddressLabel: widget.order.displayAddress,
                       driverName:
                           widget.order.driverName ?? _driverLoc?.driverName ?? 'Rider',
                       polylinePoints: _eta?.polylinePoints ?? const [],
@@ -251,6 +340,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
               ),
             ],
           ),
+          _buildStopPositionBadge(context),
           const SizedBox(height: 10),
           SizedBox(
             height: 185,
@@ -262,6 +352,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
                 driverLng: driverLng,
                 destLat: _destLat,
                 destLng: _destLng,
+                destAddressLabel: widget.order.displayAddress,
                 driverName:
                     widget.order.driverName ?? _driverLoc?.driverName ?? 'Rider',
                 polylinePoints: _eta?.polylinePoints ?? const [],
@@ -280,6 +371,7 @@ class _MiniMapboxView extends StatefulWidget {
   final double driverLng;
   final double destLat;
   final double destLng;
+  final String destAddressLabel;
   final String driverName;
   final List<List<double>> polylinePoints;
   final bool hasLiveGps;
@@ -289,6 +381,7 @@ class _MiniMapboxView extends StatefulWidget {
     required this.driverLng,
     required this.destLat,
     required this.destLng,
+    required this.destAddressLabel,
     required this.driverName,
     required this.polylinePoints,
     required this.hasLiveGps,
@@ -571,33 +664,36 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
               Positioned(
                 left: destPt.dx - 24,
                 top: destPt.dy - 42,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.success,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'Your Pin',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                child: Tooltip(
+                  message: 'Your Pin • ${widget.destAddressLabel}',
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.success,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Your Pin',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.location_on_rounded,
-                      color: AppTheme.success,
-                      size: 26,
-                    ),
-                  ],
+                      const Icon(
+                        Icons.location_on_rounded,
+                        color: AppTheme.success,
+                        size: 26,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               // Live Rider Pin with pulsing GPS ring

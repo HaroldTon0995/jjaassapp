@@ -28,6 +28,34 @@ class DriverLocationRecord {
     required this.updatedAt,
   });
 
+  String? get primaryOrderId {
+    final raw = activeOrderId?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    return raw.split('|').first.trim();
+  }
+
+  bool get hasSyncedRoute => syncedRouteOrderIds.isNotEmpty;
+
+  bool get isOptimizedRoute {
+    final raw = activeOrderId ?? '';
+    return !raw.contains('|orig:');
+  }
+
+  List<String> get syncedRouteOrderIds {
+    final raw = activeOrderId?.trim();
+    if (raw == null || !raw.contains('|')) return const [];
+    final idx = raw.indexOf('|');
+    final meta = raw.substring(idx + 1);
+    final colonIdx = meta.indexOf(':');
+    if (colonIdx == -1) return const [];
+    return meta
+        .substring(colonIdx + 1)
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
   factory DriverLocationRecord.fromJson(Map<String, dynamic> json) {
     return DriverLocationRecord(
       driverId: (json['driver_id'] ?? '').toString(),
@@ -127,7 +155,10 @@ class DriverLocationService {
     }
     if (orderId != null && orderId.isNotEmpty) {
       for (final d in drivers.values) {
-        if (d.activeOrderId == orderId && d.lat != 0 && d.lng != 0) {
+        if ((d.primaryOrderId == orderId ||
+                d.syncedRouteOrderIds.contains(orderId)) &&
+            d.lat != 0 &&
+            d.lng != 0) {
           return d;
         }
       }

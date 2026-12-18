@@ -30,6 +30,52 @@ class DriverLocationRecord {
     required this.updatedAt,
   });
 
+  /// Encodes focused order ID + active route mode + ordered stop IDs into a
+  /// backward-compatible string stored in `driver_locations.active_order_id`.
+  static String? encodeActiveRoute({
+    String? focusedOrderId,
+    List<String> orderedOrderIds = const [],
+    bool isOptimized = true,
+  }) {
+    final cleanIds = orderedOrderIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final primary = (focusedOrderId != null && focusedOrderId.trim().isNotEmpty)
+        ? focusedOrderId.trim()
+        : (cleanIds.isNotEmpty ? cleanIds.first : null);
+    if (primary == null) return null;
+    if (cleanIds.isEmpty) return primary;
+    final mode = isOptimized ? 'opt' : 'orig';
+    return '$primary|$mode:${cleanIds.join(',')}';
+  }
+
+  String? get primaryOrderId {
+    final raw = activeOrderId?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    return raw.split('|').first.trim();
+  }
+
+  bool get isOptimizedRoute {
+    final raw = activeOrderId ?? '';
+    return !raw.contains('|orig:');
+  }
+
+  List<String> get syncedRouteOrderIds {
+    final raw = activeOrderId?.trim();
+    if (raw == null || !raw.contains('|')) return const [];
+    final idx = raw.indexOf('|');
+    final meta = raw.substring(idx + 1);
+    final colonIdx = meta.indexOf(':');
+    if (colonIdx == -1) return const [];
+    return meta
+        .substring(colonIdx + 1)
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
   factory DriverLocationRecord.fromJson(Map<String, dynamic> json) {
     return DriverLocationRecord(
       driverId: (json['driver_id'] ?? '').toString(),
@@ -228,6 +274,25 @@ class DriverLocationService {
   void updateActiveOrder(String? orderId) {
     if (_activeOrderId == orderId) return;
     _activeOrderId = orderId;
+    if (_lastPosition != null && _broadcastDriverId != null) {
+      _upsertPosition(_lastPosition!, isOnline: true, force: true);
+    }
+  }
+
+  /// Syncs the driver's exact active multi-stop sequence (Optimized or Original)
+  /// alongside live GPS telemetry so the Admin Fleet Map displays the exact same route.
+  void updateActiveRoute({
+    String? focusedOrderId,
+    required List<String> orderedOrderIds,
+    required bool isOptimized,
+  }) {
+    final encoded = DriverLocationRecord.encodeActiveRoute(
+      focusedOrderId: focusedOrderId,
+      orderedOrderIds: orderedOrderIds,
+      isOptimized: isOptimized,
+    );
+    if (_activeOrderId == encoded) return;
+    _activeOrderId = encoded;
     if (_lastPosition != null && _broadcastDriverId != null) {
       _upsertPosition(_lastPosition!, isOnline: true, force: true);
     }

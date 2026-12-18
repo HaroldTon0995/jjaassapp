@@ -92,20 +92,32 @@ class _DriverDashboardState extends State<DriverDashboard>
     final user = auth.currentUser;
     if (user == null) return;
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
-    final activeOrder = orderProvider.orders.cast<OrderModel?>().firstWhere(
-          (o) =>
-              o != null &&
-              o.driverId == user.id &&
-              (o.orderStatus == OrderStatus.assigned ||
-                  o.orderStatus == OrderStatus.onDelivery),
-          orElse: () => null,
-        );
-    final shouldBroadcast = user.role.name == 'driver' || activeOrder != null;
+    final activeJobs = orderProvider.getActiveDriverJobs(user.id);
+    final livePos = DriverLocationService.instance.lastPosition;
+    final routeRes = RouteOptimizerService.optimize(
+      orders: activeJobs,
+      startLat: livePos?.latitude,
+      startLng: livePos?.longitude,
+    );
+    final orderedStops = _useOptimizedRoute
+        ? routeRes.stops
+        : routeRes.unoptimizedStops;
+    final orderedIds = orderedStops.map((s) => s.order.id).toList();
+    final focusedId = (_selectedActiveOrderId != null &&
+            orderedIds.contains(_selectedActiveOrderId))
+        ? _selectedActiveOrderId
+        : (orderedIds.isNotEmpty ? orderedIds.first : null);
+    final encodedRoute = DriverLocationRecord.encodeActiveRoute(
+      focusedOrderId: focusedId,
+      orderedOrderIds: orderedIds,
+      isOptimized: _useOptimizedRoute,
+    );
+    final shouldBroadcast = user.role.name == 'driver' || activeJobs.isNotEmpty;
     if (shouldBroadcast) {
       DriverLocationService.instance.startBroadcasting(
         driverId: user.id,
         driverName: user.name,
-        activeOrderId: activeOrder?.id,
+        activeOrderId: encodedRoute,
       );
     } else {
       DriverLocationService.instance.stopBroadcasting(markOffline: true);
@@ -2164,6 +2176,14 @@ class _DriverDashboardState extends State<DriverDashboard>
       orElse: () => displayedJobs.first,
     );
     final otherJobs = displayedJobs.where((o) => o.id != focusedJob.id).toList();
+    final orderedIds = displayedJobs.map((o) => o.id).toList();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      DriverLocationService.instance.updateActiveRoute(
+        focusedOrderId: focusedJob.id,
+        orderedOrderIds: orderedIds,
+        isOptimized: _useOptimizedRoute,
+      );
+    });
     final mapRouteStops = displayedStops
         .map(
           (s) => (

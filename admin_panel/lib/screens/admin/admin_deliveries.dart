@@ -253,17 +253,13 @@ extension _AdminDeliveries on _AdminDashboardState {
                   selectedOrder: _selectedDeliveryOrder,
                   isDark: isDark,
                   satelliteMode: _mapSatelliteMode,
+                  useOptimizedRoute: _adminShowOptimizedRoute,
                   onSelectOrder: (order) {
                     setState(() {
                       _selectedDeliveryOrder = order;
                     });
                   },
-                  onChatTap: () {
-                    setState(() {
-                      _activeSidebarMenu = 7;
-                      _selectedTab = 7;
-                    });
-                  },
+                  onChatTap: () => _showInboxDialog(isDark),
                   onHelpTap: () {
                     setState(() {
                       _activeSidebarMenu = 7;
@@ -301,10 +297,31 @@ extension _AdminDeliveries on _AdminDashboardState {
                   ? pendingRouteOrders
                   : activeRouteOrders;
 
+              // Prefer the active rider's live GPS origin when available so the
+              // Admin route metrics match the Driver App's live route 1-to-1.
+              DriverLocationRecord? activeLiveDriver;
+              if (!usingPendingPreview && activeRouteOrders.isNotEmpty) {
+                final sample = activeRouteOrders.first;
+                activeLiveDriver = DriverLocationService.findForOrder(
+                  _liveDriverLocations,
+                  driverId: sample.driverId,
+                  driverName: sample.driverName,
+                  orderId: sample.id,
+                );
+              }
+              final routeOriginLat =
+                  (activeLiveDriver != null && activeLiveDriver.lat != 0)
+                  ? activeLiveDriver.lat
+                  : AppConstants.stationLat;
+              final routeOriginLng =
+                  (activeLiveDriver != null && activeLiveDriver.lng != 0)
+                  ? activeLiveDriver.lng
+                  : AppConstants.stationLng;
+
               final routeResult = RouteOptimizerService.optimize(
                 orders: routeSourceOrders,
-                startLat: AppConstants.stationLat,
-                startLng: AppConstants.stationLng,
+                startLat: routeOriginLat,
+                startLng: routeOriginLng,
               );
               final stopsToShow = _adminShowOptimizedRoute
                   ? routeResult.stops

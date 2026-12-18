@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/models/order_model.dart';
+import 'package:mobile_app/services/driver_location_service.dart';
 import 'package:mobile_app/services/route_optimizer_service.dart';
 
 OrderModel _makeOrder(String id, String name, double lat, double lng) {
@@ -141,6 +142,38 @@ void main() {
         ),
         'Pin Delivery',
       );
+    });
+
+    test('DriverLocationRecord encodes and parses synced multi-stop route cleanly', () {
+      final encoded = DriverLocationRecord.encodeActiveRoute(
+        focusedOrderId: '#ORD-2',
+        orderedOrderIds: ['#ORD-2', '#ORD-3', '#ORD-1'],
+        isOptimized: true,
+      );
+      expect(encoded, '#ORD-2|opt:#ORD-2,#ORD-3,#ORD-1');
+
+      final rec = DriverLocationRecord.fromJson({
+        'driver_id': 'drv_1',
+        'driver_name': 'Tonton Borbo',
+        'lat': 13.2912,
+        'lng': 123.6174,
+        'is_online': true,
+        'active_order_id': encoded,
+      });
+      expect(rec.primaryOrderId, '#ORD-2');
+      expect(rec.isOptimizedRoute, isTrue);
+      expect(rec.syncedRouteOrderIds, ['#ORD-2', '#ORD-3', '#ORD-1']);
+
+      final plainRec = DriverLocationRecord.fromJson({
+        'driver_id': 'drv_1',
+        'driver_name': 'Tonton Borbo',
+        'lat': 13.2912,
+        'lng': 123.6174,
+        'is_online': true,
+        'active_order_id': '#ORD-99',
+      });
+      expect(plainRec.primaryOrderId, '#ORD-99');
+      expect(plainRec.syncedRouteOrderIds, isEmpty);
     });
   });
 }

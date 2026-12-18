@@ -106,15 +106,14 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
     _originCoord = liveDriver != null
         ? LatLng(liveDriver.latitude, liveDriver.longitude)
         : LatLng(AppConstants.stationLat, AppConstants.stationLng);
-    _routePoints = _buildStreetGridFallbackRoute(_originCoord, dest);
+    _routePoints = _buildFallbackForCurrentStops(_originCoord, dest);
     _routeProgress = liveDriver != null ? 0.05 : 0.42;
     _driverCoord = liveDriver != null
         ? _originCoord
         : _interpolateAlongRoute(_routePoints, _routeProgress);
-    _mapCenter = LatLng(
-      (dest.latitude + _driverCoord.latitude) / 2.0 - 0.0012,
-      (dest.longitude + _driverCoord.longitude) / 2.0,
-    );
+    final fit = _computeFitBounds();
+    _mapCenter = fit.center;
+    _zoom = fit.zoom;
     _fetchOsrmStreetRoute(_originCoord, dest);
     _initLocationTracking();
   }
@@ -492,26 +491,58 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
     });
   }
 
+  ({LatLng center, int zoom}) _computeFitBounds() {
+    final pts = <LatLng>[_driverCoord];
+    final stops = widget.orderedRouteStops;
+    if (stops != null && stops.isNotEmpty) {
+      for (final s in stops) {
+        pts.add(LatLng(s.lat, s.lng));
+      }
+    } else {
+      pts.add(_destinationCoord);
+    }
+
+    double minLat = pts.first.latitude;
+    double maxLat = pts.first.latitude;
+    double minLng = pts.first.longitude;
+    double maxLng = pts.first.longitude;
+    for (final p in pts.skip(1)) {
+      if (p.latitude < minLat) minLat = p.latitude;
+      if (p.latitude > maxLat) maxLat = p.latitude;
+      if (p.longitude < minLng) minLng = p.longitude;
+      if (p.longitude > maxLng) maxLng = p.longitude;
+    }
+
+    final latSpan = (maxLat - minLat).abs();
+    final lngSpan = (maxLng - minLng).abs();
+    final maxSpan = max(latSpan, lngSpan);
+    final int zoom;
+    if (maxSpan < 0.007) {
+      zoom = 15;
+    } else if (maxSpan < 0.018) {
+      zoom = 14;
+    } else if (maxSpan < 0.045) {
+      zoom = 13;
+    } else if (maxSpan < 0.105) {
+      zoom = 12;
+    } else if (maxSpan < 0.220) {
+      zoom = 11;
+    } else {
+      zoom = 10;
+    }
+
+    return (
+      center: LatLng((minLat + maxLat) / 2.0, (minLng + maxLng) / 2.0),
+      zoom: zoom,
+    );
+  }
+
   void _zoomToFitMarkers() {
     if (!mounted) return;
-    final dest = _destinationCoord;
+    final fit = _computeFitBounds();
     setState(() {
-      _mapCenter = LatLng(
-        (dest.latitude + _driverCoord.latitude) / 2.0 - 0.0012,
-        (dest.longitude + _driverCoord.longitude) / 2.0,
-      );
-      final latSpan = (dest.latitude - _driverCoord.latitude).abs();
-      final lngSpan = (dest.longitude - _driverCoord.longitude).abs();
-      final maxSpan = max(latSpan, lngSpan);
-      if (maxSpan < 0.009) {
-        _zoom = 15;
-      } else if (maxSpan < 0.025) {
-        _zoom = 14;
-      } else if (maxSpan < 0.06) {
-        _zoom = 13;
-      } else {
-        _zoom = 12;
-      }
+      _mapCenter = fit.center;
+      _zoom = fit.zoom;
     });
   }
 

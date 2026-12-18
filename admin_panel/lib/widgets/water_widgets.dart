@@ -9,6 +9,7 @@ import '../core/theme/app_theme.dart';
 import '../models/order_model.dart';
 import '../models/user_model.dart';
 import '../services/driver_location_service.dart';
+import '../services/route_optimizer_service.dart';
 
 /// Renders the JJAASS Water Market logo emblem.
 class WaterDropletLogo extends StatelessWidget {
@@ -679,6 +680,7 @@ class LiveFleetGpsMapWidget extends StatefulWidget {
   final VoidCallback? onHelpTap;
   final bool isDark;
   final bool satelliteMode;
+  final bool useOptimizedRoute;
 
   const LiveFleetGpsMapWidget({
     super.key,
@@ -690,6 +692,7 @@ class LiveFleetGpsMapWidget extends StatefulWidget {
     this.onHelpTap,
     this.isDark = false,
     this.satelliteMode = false,
+    this.useOptimizedRoute = true,
   });
 
   @override
@@ -705,6 +708,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
   LatLng _mapCenter = LatLng(AppConstants.stationLat, AppConstants.stationLng);
   int _zoom = 14;
   bool _followRider = false;
+  bool _hasAutoFramed = false;
   final Map<String, List<LatLng>> _mapboxRouteCache = {};
   final Map<String, LatLng> _mapboxOriginCache = {};
   final Map<String, int> _mapboxEtaCache = {};
@@ -730,6 +734,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
             _liveDrivers
               ..clear()
               ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+            if (!_hasAutoFramed && !_followRider && rows.isNotEmpty) {
+              _applyFitRouteBounds();
+              _hasAutoFramed = true;
+            }
             _syncFollowCamera();
           });
         });
@@ -774,6 +782,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
         _liveDrivers
           ..clear()
           ..addEntries(rows.map((r) => MapEntry(r.driverId, r)));
+        if (!_hasAutoFramed && !_followRider) {
+          _applyFitRouteBounds();
+          _hasAutoFramed = true;
+        }
         _syncFollowCamera();
       }
     });
@@ -814,6 +826,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
   LatLng _getOrderCoord(OrderModel order, int index) {
     if (order.latitude != null && order.longitude != null) {
       return LatLng(order.latitude!, order.longitude!);
+    }
+    final parsed = OrderModel.parseCoordsFromAddress(order.deliveryAddress);
+    if (parsed != null) {
+      return LatLng(parsed.lat, parsed.lng);
     }
     final hash = order.id.hashCode;
     final latOffset = ((hash % 100) / 10000.0) - 0.005 + (index * 0.0018);
@@ -913,6 +929,144 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
     }
   }
 
+  Future<void> _ensureMultiStopMapboxRoute(
+    String routeKey,
+    LatLng originCoord,
+    List<LatLng> stopCoords,
+  ) async {
+    if (stopCoords.isEmpty) return;
+    if (_fetchingRouteIds.contains(routeKey)) return;
+    final prevOrigin = _mapboxOriginCache[routeKey];
+    if (_mapboxRouteCache.containsKey(routeKey) &&
+        prevOrigin != null &&
+        DriverLocationService.haversineMeters(
+              prevOrigin.latitude,
+              prevOrigin.longitude,
+              originCoord.latitude,
+              originCoord.longitude,
+            ) <
+            80) {
+      return;
+    }
+
+    _fetchingRouteIds.add(routeKey);
+    _mapboxOriginCache[routeKey] = originCoord;
+
+    final capped = stopCoords.take(24).toList();
+    final waypoints = [
+      '${originCoord.longitude},${originCoord.latitude}',
+      ...capped.map((p) => '${p.longitude},${p.latitude}'),
+    ].join(';');
+
+    try {
+      if (AppConstants.mapboxAccessToken.isNotEmpty) {
+        final url = Uri.parse(
+          'https://api.mapbox.com/directions/v5/mapbox/driving/'
+          '$waypoints'
+          '?geometries=geojson&overview=full&access_token=${AppConstants.mapboxAccessToken}',
+        );
+        final res = await http.get(url).timeout(const Duration(seconds: 6));
+        if (res.statusCode == 200 && mounted) {
+          final data = jsonDecode(res.body) as Map<String, dynamic>;
+          final routes = data['routes'] as List<dynamic>?;
+          if (routes != null && routes.isNotEmpty) {
+            final firstRoute = routes.first as Map<String, dynamic>;
+            final coords =
+                (firstRoute['geometry'] as Map<String, dynamic>?)?['coordinates']
+                    as List<dynamic>?;
+            final durationSecs = (firstRoute['duration'] as num?)?.toDouble();
+            if (coords != null && coords.length >= 2) {
+              setState(() {
+                _mapboxRouteCache[routeKey] = coords.map((c) {
+                  final pair = c as List<dynamic>;
+                  return LatLng(
+                    (pair[1] as num).toDouble(),
+                    (pair[0] as num).toDouble(),
+                  );
+                }).toList();
+                if (durationSecs != null && durationSecs > 0) {
+                  _mapboxEtaCache[routeKey] = max(
+                    2,
+                    (durationSecs / 60.0).round(),
+                  );
+                }
+              });
+              return;
+            }
+          }
+        }
+      }
+
+      // Fallback: OSRM multi-waypoint driving route
+      final osrmUrl = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '$waypoints?overview=full&geometries=geojson',
+      );
+      final osrmRes = await http.get(osrmUrl).timeout(const Duration(seconds: 5));
+      if (osrmRes.statusCode == 200 && mounted) {
+        final data = jsonDecode(osrmRes.body) as Map<String, dynamic>;
+        final routes = data['routes'] as List<dynamic>?;
+        if (routes != null && routes.isNotEmpty) {
+          final coords =
+              (routes.first['geometry'] as Map<String, dynamic>?)?['coordinates']
+                  as List<dynamic>?;
+          if (coords != null && coords.length >= 2) {
+            setState(() {
+              _mapboxRouteCache[routeKey] = coords.map((c) {
+                final pair = c as List<dynamic>;
+                return LatLng(
+                  (pair[1] as num).toDouble(),
+                  (pair[0] as num).toDouble(),
+                );
+              }).toList();
+            });
+          }
+        }
+      }
+    } catch (_) {
+      // Keep fallback chained coordinates
+    } finally {
+      _fetchingRouteIds.remove(routeKey);
+    }
+  }
+
+  /// Resolves the exact ordered stops for a driver's active deliveries:
+  /// 1. Uses the driver's live synced stop sequence from `driver_locations` when available.
+  /// 2. Otherwise uses Nearest-Neighbor + 2-Opt TSP from the driver's live GPS (or Station HQ).
+  List<OrderModel> _resolveOrderedStopsForGroup(
+    List<OrderModel> groupOrders,
+    DriverLocationRecord? liveDriver,
+  ) {
+    if (groupOrders.length <= 1) return groupOrders;
+
+    if (liveDriver != null && liveDriver.hasSyncedRoute) {
+      final byId = {for (final o in groupOrders) o.id: o};
+      final ordered = <OrderModel>[];
+      for (final id in liveDriver.syncedRouteOrderIds) {
+        final match = byId.remove(id);
+        if (match != null) ordered.add(match);
+      }
+      if (ordered.isNotEmpty) {
+        ordered.addAll(byId.values);
+        return ordered;
+      }
+    }
+
+    final originLat = (liveDriver != null && liveDriver.lat != 0)
+        ? liveDriver.lat
+        : AppConstants.stationLat;
+    final originLng = (liveDriver != null && liveDriver.lng != 0)
+        ? liveDriver.lng
+        : AppConstants.stationLng;
+    final opt = RouteOptimizerService.optimize(
+      orders: groupOrders,
+      startLat: originLat,
+      startLng: originLng,
+    );
+    final stops = widget.useOptimizedRoute ? opt.stops : opt.unoptimizedStops;
+    return stops.map((s) => s.order).toList();
+  }
+
   LatLng _getDriverCoord(OrderModel order, List<LatLng> routePts) {
     final did = order.driverId;
     if (did != null && _liveDrivers.containsKey(did)) {
@@ -937,25 +1091,100 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
   }
 
   void _zoomIn() {
-    if (_zoom < 18) setState(() => _zoom++);
+    if (_zoom < 18) {
+      setState(() {
+        _zoom++;
+        _hasAutoFramed = true;
+      });
+    }
   }
 
   void _zoomOut() {
-    if (_zoom > 11) setState(() => _zoom--);
+    if (_zoom > 10) {
+      setState(() {
+        _zoom--;
+        _hasAutoFramed = true;
+      });
+    }
+  }
+
+  void _applyFitRouteBounds() {
+    final pts = <LatLng>[];
+    for (final d in _liveDrivers.values) {
+      if (d.isOnline && d.lat != 0 && d.lng != 0) {
+        pts.add(LatLng(d.lat, d.lng));
+      }
+    }
+    final visibleOrders = widget.orders.where((o) {
+      if (o.isWalkIn) return false;
+      final isLiveOrPending =
+          o.orderStatus == OrderStatus.onDelivery ||
+          o.orderStatus == OrderStatus.assigned ||
+          o.orderStatus == OrderStatus.pending ||
+          o.orderStatus == OrderStatus.confirmed;
+      final isExplicitlySelected =
+          widget.selectedOrder != null && o.id == widget.selectedOrder!.id;
+      return isLiveOrPending || isExplicitlySelected;
+    }).toList();
+
+    for (int i = 0; i < visibleOrders.length; i++) {
+      pts.add(_getOrderCoord(visibleOrders[i], i));
+    }
+
+    if (pts.isEmpty) {
+      _mapCenter = _stationHQ;
+      _zoom = 14;
+      return;
+    }
+
+    if (pts.length == 1) {
+      _mapCenter = pts.first;
+      _zoom = 14;
+      return;
+    }
+
+    double minLat = pts.first.latitude;
+    double maxLat = pts.first.latitude;
+    double minLng = pts.first.longitude;
+    double maxLng = pts.first.longitude;
+    for (final p in pts.skip(1)) {
+      if (p.latitude < minLat) minLat = p.latitude;
+      if (p.latitude > maxLat) maxLat = p.latitude;
+      if (p.longitude < minLng) minLng = p.longitude;
+      if (p.longitude > maxLng) maxLng = p.longitude;
+    }
+
+    final latSpan = (maxLat - minLat).abs();
+    final lngSpan = (maxLng - minLng).abs();
+    final effectiveSpan = max(latSpan * 1.4, lngSpan);
+    final int nextZoom;
+    if (effectiveSpan < 0.015) {
+      nextZoom = 15;
+    } else if (effectiveSpan < 0.038) {
+      nextZoom = 14;
+    } else if (effectiveSpan < 0.085) {
+      nextZoom = 13;
+    } else if (effectiveSpan < 0.19) {
+      nextZoom = 12;
+    } else if (effectiveSpan < 0.38) {
+      nextZoom = 11;
+    } else {
+      nextZoom = 10;
+    }
+
+    // Offset slightly south so pins stay visible above the bottom tracker overlay
+    final southBias = max(0.0012, latSpan * 0.16);
+    _mapCenter = LatLng(
+      (minLat + maxLat) / 2.0 - southBias,
+      (minLng + maxLng) / 2.0,
+    );
+    _zoom = nextZoom;
   }
 
   void _resetView() {
-    final onlineDriver = _liveDrivers.values
-        .cast<DriverLocationRecord?>()
-        .firstWhere(
-          (d) => d != null && d.isOnline && d.lat != 0 && d.lng != 0,
-          orElse: () => null,
-        );
     setState(() {
-      _mapCenter = onlineDriver != null
-          ? LatLng(onlineDriver.lat, onlineDriver.lng)
-          : _stationHQ;
-      _zoom = 14;
+      _applyFitRouteBounds();
+      _hasAutoFramed = true;
     });
   }
 
@@ -979,7 +1208,17 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
-    final activeOrders = widget.orders.where((o) => !o.isWalkIn).toList();
+    final activeOrders = widget.orders.where((o) {
+      if (o.isWalkIn) return false;
+      final isLiveOrPending =
+          o.orderStatus == OrderStatus.onDelivery ||
+          o.orderStatus == OrderStatus.assigned ||
+          o.orderStatus == OrderStatus.pending ||
+          o.orderStatus == OrderStatus.confirmed;
+      final isExplicitlySelected =
+          widget.selectedOrder != null && o.id == widget.selectedOrder!.id;
+      return isLiveOrPending || isExplicitlySelected;
+    }).toList();
     final activeDispatches = activeOrders
         .where(
           (o) =>
@@ -991,10 +1230,69 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
         widget.selectedOrder ??
         (activeDispatches.isNotEmpty ? activeDispatches.first : null);
 
-    // Prefetch Mapbox Directions routes for active dispatches from each driver's live GPS
-    for (int i = 0; i < activeDispatches.length; i++) {
-      final o = activeDispatches[i];
-      _ensureMapboxRoute(o.id, _getRouteOrigin(o), _getOrderCoord(o, i));
+    // Group active dispatches by assigned driver and build each driver's exact
+    // chained multi-stop route (matching the Driver App's live synced sequence).
+    final Map<String, List<OrderModel>> dispatchesByDriver = {};
+    for (final o in activeDispatches) {
+      final key = (o.driverId != null && o.driverId!.trim().isNotEmpty)
+          ? o.driverId!.trim()
+          : ((o.driverName != null && o.driverName!.trim().isNotEmpty)
+                ? 'name:${o.driverName!.trim().toLowerCase()}'
+                : 'unassigned');
+      dispatchesByDriver.putIfAbsent(key, () => []).add(o);
+    }
+
+    final Map<String, int> activeStopNumberByOrderId = {};
+    final List<({
+      String driverKey,
+      String routeCacheKey,
+      LatLng origin,
+      List<OrderModel> orderedOrders,
+      List<LatLng> stopCoords,
+      bool containsTracked,
+      DriverLocationRecord? liveDriver,
+    })> driverRouteChains = [];
+
+    for (final entry in dispatchesByDriver.entries) {
+      final groupOrders = entry.value;
+      final sample = groupOrders.first;
+      final liveDrv = DriverLocationService.findForOrder(
+        _liveDrivers,
+        driverId: sample.driverId,
+        driverName: sample.driverName,
+        orderId: sample.id,
+      );
+      final orderedOrders = _resolveOrderedStopsForGroup(groupOrders, liveDrv);
+      final origin = (liveDrv != null && liveDrv.lat != 0 && liveDrv.lng != 0)
+          ? LatLng(liveDrv.lat, liveDrv.lng)
+          : _stationHQ;
+      final stopCoords = <LatLng>[];
+      for (int idx = 0; idx < orderedOrders.length; idx++) {
+        final ord = orderedOrders[idx];
+        activeStopNumberByOrderId[ord.id] = idx + 1;
+        stopCoords.add(_getOrderCoord(ord, idx));
+      }
+      final routeCacheKey =
+          'chain:${entry.key}:${orderedOrders.map((o) => o.id).join(',')}';
+      final containsTracked =
+          trackedOrder != null &&
+          orderedOrders.any((o) => o.id == trackedOrder.id);
+
+      driverRouteChains.add((
+        driverKey: entry.key,
+        routeCacheKey: routeCacheKey,
+        origin: origin,
+        orderedOrders: orderedOrders,
+        stopCoords: stopCoords,
+        containsTracked: containsTracked,
+        liveDriver: liveDrv,
+      ));
+
+      if (stopCoords.length >= 2) {
+        _ensureMultiStopMapboxRoute(routeCacheKey, origin, stopCoords);
+      } else if (stopCoords.length == 1) {
+        _ensureMapboxRoute(orderedOrders.first.id, origin, stopCoords.first);
+      }
     }
 
     final double routeProgress = trackedOrder == null
@@ -1155,7 +1453,30 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
             ),
           );
 
-          // 2. Active & Pending Orders + Riders
+          // 2a. Add ONE chained multi-stop road polyline per active driver
+          // (exact match to the route the driver is following on their phone)
+          for (final chain in driverRouteChains) {
+            final List<LatLng> chainCoords;
+            if (chain.stopCoords.length >= 2) {
+              chainCoords =
+                  _mapboxRouteCache[chain.routeCacheKey] ??
+                  [chain.origin, ...chain.stopCoords];
+            } else {
+              final singleOrder = chain.orderedOrders.first;
+              chainCoords =
+                  _mapboxRouteCache[singleOrder.id] ??
+                  _buildStreetRouteWaypoints(
+                    chain.origin,
+                    chain.stopCoords.first,
+                  );
+            }
+            routeOverlays.add({
+              'points': chainCoords.map(toScreen).toList(),
+              'isSelected': chain.containsTracked || driverRouteChains.length == 1,
+            });
+          }
+
+          // 2b. Active & Pending Orders + Riders
           final Set<String> renderedDriverIds = {};
           for (int i = 0; i < activeOrders.length; i++) {
             final o = activeOrders[i];
@@ -1170,13 +1491,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                 o.orderStatus == OrderStatus.onDelivery ||
                 o.orderStatus == OrderStatus.assigned;
             final isCompleted = o.orderStatus == OrderStatus.completed;
-
-            if (isActive) {
-              routeOverlays.add({
-                'points': routeCoords.map(toScreen).toList(),
-                'isSelected': isSelected,
-              });
-            }
+            final int? stopNumber = activeStopNumberByOrderId[o.id];
 
             final destPt = toScreen(destCoord);
             pinWidgets.add(
@@ -1186,11 +1501,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                 child: GestureDetector(
                   onTap: () => widget.onSelectOrder?.call(o),
                   child: Tooltip(
-                    message:
-                        '${o.id} • ${o.customerName} (${o.orderStatus.displayName})',
+                    message: stopNumber != null
+                        ? 'Stop #$stopNumber • ${o.customerName} • ${o.displayAddress} (${o.orderStatus.displayName})'
+                        : '${o.customerName} • ${o.displayAddress} (${o.orderStatus.displayName})',
                     child: Container(
                       width: 30,
                       height: 30,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: isSelected
                             ? const Color(0xFF0F172A)
@@ -1200,7 +1517,10 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                                         ? const Color(0xFF0284C7)
                                         : const Color(0xFFF59E0B))),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(
+                          color: Colors.white,
+                          width: isSelected ? 2.5 : 2,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.24),
@@ -1208,11 +1528,20 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.water_drop_rounded,
-                        color: Colors.white,
-                        size: 15,
-                      ),
+                      child: stopNumber != null
+                          ? Text(
+                              '$stopNumber',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.water_drop_rounded,
+                              color: Colors.white,
+                              size: 15,
+                            ),
                     ),
                   ),
                 ),
@@ -1226,11 +1555,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                 driverName: o.driverName,
                 orderId: o.id,
               );
-              if (matchedLive != null) {
-                renderedDriverIds.add(matchedLive.driverId);
-              } else if (o.driverId != null && o.driverId!.isNotEmpty) {
-                renderedDriverIds.add(o.driverId!);
+              final driverKey = matchedLive?.driverId ??
+                  ((o.driverId != null && o.driverId!.isNotEmpty)
+                      ? o.driverId!
+                      : 'name:${o.driverName!.trim().toLowerCase()}');
+              if (renderedDriverIds.contains(driverKey)) {
+                continue;
               }
+              renderedDriverIds.add(driverKey);
               final drvPt = toScreen(driverCoord);
               final ageText = matchedLive != null
                   ? DriverLocationService.formatAge(matchedLive.updatedAt)
@@ -1245,8 +1577,8 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                     onTap: () => widget.onSelectOrder?.call(o),
                     child: Tooltip(
                       message: matchedLive != null
-                          ? '🛵 ${o.driverName} (${o.id}) • ${matchedLive.lat.toStringAsFixed(5)}, ${matchedLive.lng.toStringAsFixed(5)} ($ageText)'
-                          : '🛵 Rider: ${o.driverName} (${o.id})',
+                          ? '🛵 ${o.driverName} • Live GPS ($ageText)'
+                          : '🛵 Rider: ${o.driverName}',
                       child: SizedBox(
                         width: 92,
                         child: Column(
@@ -1405,6 +1737,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                   _worldXToLng(newWx, _zoom).clamp(123.0, 124.3),
                 );
                 _followRider = false;
+                _hasAutoFramed = true;
               });
             },
             child: Stack(
