@@ -640,19 +640,23 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       }
     }
 
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    final user = auth.currentUser;
+
+    final int availableSwap = _applySwapCredit
+        ? DeliveryIssueService.instance
+            .getCustomerApprovedSwapGallons(user?.id ?? '', user?.name ?? '')
+        : 0;
     final totalStationItemsCount = _selectedAddonQuantities.values.fold<int>(0, (sum, count) => sum + count);
-    if (_totalOrderQuantity < 1 && totalStationItemsCount < 1) {
+    if (_totalOrderQuantity < 1 && totalStationItemsCount < 1 && availableSwap < 1) {
       Helpers.showSnackBar(
         context,
-        'Please select at least 1 container (Slim or Round) or station item to order.',
+        'Please select at least 1 container, product, or claim an approved free swap to order.',
         isError: true,
       );
       return;
     }
-
-    final auth = Provider.of<AuthProvider>(context, listen: false);
-    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
-    final user = auth.currentUser;
 
     double pricePerJug = 0.0;
     String waterTypeName = '';
@@ -717,41 +721,40 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       orderTitle = '$waterTypeName $jugDescription + ${itemNames.join(', ')}';
     } else if (_totalOrderQuantity > 0) {
       orderTitle = '$waterTypeName $jugDescription';
-    } else {
+    } else if (itemNames.isNotEmpty) {
       orderTitle = itemNames.join(', ');
+    } else {
+      orderTitle = '';
     }
 
     final addonsTotal = _calculateAddonsTotal(orderProvider);
-    double grandTotal = (_totalOrderQuantity * pricePerJug) + addonsTotal;
+    final double grandTotal = (_totalOrderQuantity * pricePerJug) + addonsTotal;
 
+    int redeemedSwapCount = 0;
     String finalDeliveryNote = _deliveryNoteController.text.trim();
-    if (_applySwapCredit && _totalOrderQuantity > 0) {
-      final availableSwap = DeliveryIssueService.instance
-          .getCustomerApprovedSwapGallons(user?.id ?? '', user?.name ?? '');
-      if (availableSwap > 0) {
-        final swapCount = availableSwap > _totalOrderQuantity
-            ? _totalOrderQuantity
-            : availableSwap;
-        final discount = swapCount * pricePerJug;
-        grandTotal = (grandTotal - discount).clamp(0.0, double.infinity);
-        final redeemedIds = DeliveryIssueService.instance.redeemSwap(
-          user?.id ?? '',
-          swapCount,
-          customerName: user?.name ?? '',
-        );
-        final claimTag = redeemedIds.isNotEmpty
-            ? ' #${redeemedIds.join(', #')}'
-            : '';
-        final swapTag =
-            '[SWAP CLAIM$claimTag: $swapCount Gallons Free Replacement]';
-        if (!orderTitle.toLowerCase().contains('swap')) {
-          orderTitle = '$orderTitle (Free Swap Replacement)';
-        }
-        finalDeliveryNote = finalDeliveryNote.isNotEmpty
-            ? '$finalDeliveryNote • $swapTag'
-            : swapTag;
-        _applySwapCredit = false;
+    if (_applySwapCredit && availableSwap > 0) {
+      redeemedSwapCount = availableSwap;
+      final redeemedIds = DeliveryIssueService.instance.redeemSwap(
+        user?.id ?? '',
+        redeemedSwapCount,
+        customerName: user?.name ?? '',
+      );
+      final claimTag = redeemedIds.isNotEmpty
+          ? ' #${redeemedIds.join(', #')}'
+          : '';
+      final swapTag =
+          '[SWAP CLAIM$claimTag: $redeemedSwapCount Gallons Free Replacement]';
+      final swapLabel =
+          '$redeemedSwapCount Free Swap Refill${redeemedSwapCount > 1 ? 's' : ''} (₱0)';
+      if (orderTitle.isEmpty) {
+        orderTitle = 'Free Swap Replacement ($redeemedSwapCount Gallon${redeemedSwapCount > 1 ? 's' : ''})';
+      } else {
+        orderTitle = '$orderTitle + $swapLabel';
       }
+      finalDeliveryNote = finalDeliveryNote.isNotEmpty
+          ? '$finalDeliveryNote • $swapTag'
+          : swapTag;
+      _applySwapCredit = false;
     }
 
     final effectiveBorrowedSlim = _isBorrowingContainers
@@ -767,8 +770,16 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       customerPhone: customerPhone,
       deliveryAddress: _composeAddress(),
       waterType: orderTitle,
-      quantity: _totalOrderQuantity > 0 ? _totalOrderQuantity : totalStationItemsCount,
-      pricePerUnit: _totalOrderQuantity > 0 ? pricePerJug : (totalStationItemsCount > 0 ? (grandTotal / totalStationItemsCount) : 0.0),
+      quantity: _totalOrderQuantity > 0
+          ? _totalOrderQuantity
+          : (totalStationItemsCount > 0
+              ? totalStationItemsCount
+              : redeemedSwapCount),
+      pricePerUnit: _totalOrderQuantity > 0
+          ? pricePerJug
+          : (totalStationItemsCount > 0
+              ? (grandTotal / totalStationItemsCount)
+              : 0.0),
       customTotalAmount: grandTotal,
       addonItems: Map.from(_selectedAddonQuantities),
       paymentMethod: submittedPaymentMethod,
@@ -1026,6 +1037,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     if (action == null || !mounted) return;
 
     final bool wasPaid = order.paymentStatus == 'Paid';
+    final bool wasSwapOrder =
+        (order.deliveryNote ?? '').contains('[SWAP CLAIM') ||
+            (order.deliveryNote ?? '').contains('[SWAP_REPLACEMENT:') ||
+            order.waterType.toLowerCase().contains('free swap') ||
+            order.waterType.toLowerCase().contains('swap replacement');
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
     final success = await orderProvider.cancelCustomerOrder(
       orderId: order.id,
@@ -1034,12 +1050,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
     if (!mounted) return;
     if (success) {
-      Helpers.showSnackBar(
-        context,
-        wasPaid
-            ? 'Order ${order.id} cancelled. Refund request sent to Admin.'
-            : 'Order ${order.id} has been cancelled ($selectedReason).',
-      );
+      if (wasPaid) {
+        await _triggerCustomerXenditAutoRefund(order, orderProvider);
+      } else {
+        Helpers.showSnackBar(
+          context,
+          wasSwapOrder
+              ? 'Order ${order.id} cancelled. Your free swap gallon credit has been restored in Order Water!'
+              : 'Order ${order.id} has been cancelled ($selectedReason).',
+        );
+      }
+      if (!mounted) return;
       if (action == 'reorder') {
         setState(() {
           _selectedTab = 1; // Switch directly to Order Water tab
@@ -1051,6 +1072,65 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         context,
         'Could not cancel order ${order.id}. It may already be completed or cancelled.',
         isError: true,
+      );
+    }
+  }
+
+  Future<void> _triggerCustomerXenditAutoRefund(
+    OrderModel order,
+    OrderProvider orderProvider,
+  ) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => Center(
+        child: Card(
+          color: AppTheme.surfaceOf(context),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  'Processing Xendit GCash refund...',
+                  style: TextStyle(
+                    color: AppTheme.headingOf(context),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final result = await PaymentService.requestXenditRefund(order.id);
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    await orderProvider.fetchSupabaseOrders(silent: false);
+    if (!mounted) return;
+
+    if (result.refunded) {
+      Helpers.showSnackBar(
+        context,
+        'Refunded ₱${order.totalAmount.toStringAsFixed(2)} automatically via Xendit for ${order.id}!',
+      );
+    } else if (result.processing) {
+      Helpers.showSnackBar(
+        context,
+        'Xendit accepted your refund for ${order.id} (Processing). It will settle to your GCash shortly.',
+      );
+    } else {
+      Helpers.showSnackBar(
+        context,
+        'Order ${order.id} cancelled. Refund request queued for Admin review.',
       );
     }
   }
@@ -1084,22 +1164,28 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
+        backgroundColor: AppTheme.surfaceOf(context),
+        title: Text(
           'Request Money Refund',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.headingOf(context),
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Order ${order.id} (₱${order.totalAmount.toStringAsFixed(2)}) was paid via ${order.paymentMethod}. Send a refund request to Admin?',
-              style: const TextStyle(fontSize: 13),
+              'Order ${order.id} (₱${order.totalAmount.toStringAsFixed(2)}) was paid via ${order.paymentMethod}. We will automatically process your refund via Xendit (or forward to Admin if manual review is needed).',
+              style: TextStyle(fontSize: 13, color: AppTheme.textOf(context)),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: noteController,
               maxLines: 2,
+              style: TextStyle(color: AppTheme.textOf(context)),
               decoration: const InputDecoration(
                 labelText: 'GCash number / note (optional)',
                 hintText: 'e.g. 09XX XXX XXXX or reason',
@@ -1117,10 +1203,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD97706),
+              backgroundColor: const Color(0xFF059669),
               foregroundColor: Colors.white,
             ),
-            child: const Text('Submit Refund Request'),
+            child: const Text('Request Auto-Refund'),
           ),
         ],
       ),
@@ -1136,10 +1222,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     );
     if (!mounted) return;
     if (ok) {
-      Helpers.showSnackBar(
-        context,
-        'Refund request sent for ${order.id}. Admin will process your refund.',
-      );
+      await _triggerCustomerXenditAutoRefund(order, orderProvider);
     } else {
       Helpers.showSnackBar(
         context,
@@ -2893,29 +2976,167 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           const SizedBox(height: 2),
                           Text(
                             _applySwapCredit
-                                ? '✓ Applied to this delivery! Price for $approvedSwapGallons gallon(s) is ₱0.'
-                                : 'Admin approved your delivery issue claim. Tap switch to redeem replacement now.',
+                                ? '✓ Added +$approvedSwapGallons Free Swap Refill (₱0)! Place as free swap alone or add paid items below.'
+                                : 'Admin approved your swap claim. Tap Claim Swap to add your free ₱0 replacement (alone or with any order).',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 11.5,
+                              height: 1.3,
                               color: AppTheme.successTextOf(context),
                               fontWeight: _applySwapCredit
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Switch(
-                      value: _applySwapCredit,
-                      activeThumbColor: const Color(0xFF059669),
-                      activeTrackColor: const Color(0xFF6EE7B7),
-                      onChanged: (val) {
-                        setState(() {
-                          _applySwapCredit = val;
-                        });
-                      },
-                    ),
+                    const SizedBox(width: 8),
+                    if (_applySwapCredit)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF059669),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 13,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Claimed',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                _applySwapCredit = false;
+                              });
+                              Helpers.showSnackBar(
+                                context,
+                                'Free swap claim removed from this order.',
+                              );
+                            },
+                            child: Text(
+                              'Remove',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.successTextOf(context),
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      ElevatedButton(
+                        onPressed: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogCtx) => AlertDialog(
+                              backgroundColor: AppTheme.surfaceOf(context),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              title: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.swap_horizontal_circle_rounded,
+                                    color: Color(0xFF059669),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Confirm Free Swap Claim',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.headingOf(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              content: Text(
+                                'Include your $approvedSwapGallons approved free replacement gallon${approvedSwapGallons > 1 ? "s" : ""} (₱0) in this delivery?\n\nYou can order this free swap on its own OR add any regular refill, set, or bottled product below.\n\nPlease prepare the defective gallon${approvedSwapGallons > 1 ? "s" : ""} to swap with the rider.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                  color: AppTheme.textOf(context),
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogCtx, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton.icon(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogCtx, true),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF059669),
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Confirm Claim'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true && context.mounted) {
+                            setState(() {
+                              _applySwapCredit = true;
+                            });
+                            Helpers.showSnackBar(
+                              context,
+                              'Free swap confirmed (+$approvedSwapGallons gallon(s) at ₱0)! Order alone or add any paid items below.',
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF059669),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Claim Swap',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               );
@@ -2954,12 +3175,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           decoration: BoxDecoration(
                             color: !_isSelectProductMode
                                 ? AppTheme.navyColor
-                                : const Color(0xFFF8FAFC),
+                                : AppTheme.subtleBgOf(context),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: !_isSelectProductMode
-                                  ? AppTheme.navyColor
-                                  : const Color(0xFFCBD5E1),
+                                  ? AppTheme.primaryColor
+                                  : AppTheme.borderOf(context),
                               width: !_isSelectProductMode ? 1.8 : 1.2,
                             ),
                           ),
@@ -2973,7 +3194,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontWeight: FontWeight.w800,
                                   color: !_isSelectProductMode
                                       ? Colors.white
-                                      : AppTheme.navyColor,
+                                      : AppTheme.headingOf(context),
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -2985,7 +3206,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontWeight: FontWeight.w500,
                                   color: !_isSelectProductMode
                                       ? Colors.white70
-                                      : const Color(0xFF475569),
+                                      : AppTheme.mutedOf(context),
                                 ),
                               ),
                             ],
@@ -3019,12 +3240,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           decoration: BoxDecoration(
                             color: _isSelectProductMode
                                 ? AppTheme.navyColor
-                                : const Color(0xFFF8FAFC),
+                                : AppTheme.subtleBgOf(context),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _isSelectProductMode
-                                  ? AppTheme.navyColor
-                                  : const Color(0xFFCBD5E1),
+                                  ? AppTheme.primaryColor
+                                  : AppTheme.borderOf(context),
                               width: _isSelectProductMode ? 1.8 : 1.2,
                             ),
                           ),
@@ -3038,7 +3259,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontWeight: FontWeight.w800,
                                   color: _isSelectProductMode
                                       ? Colors.white
-                                      : AppTheme.navyColor,
+                                      : AppTheme.headingOf(context),
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -3050,7 +3271,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   fontWeight: FontWeight.w500,
                                   color: _isSelectProductMode
                                       ? Colors.white70
-                                      : const Color(0xFF475569),
+                                      : AppTheme.mutedOf(context),
                                 ),
                               ),
                             ],
@@ -3188,13 +3409,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 ),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppTheme.primaryColor.withValues(alpha: 0.08)
-                                      : const Color(0xFFF8FAFC),
+                                      ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.16 : 0.08)
+                                      : AppTheme.subtleBgOf(context),
                                   borderRadius: BorderRadius.circular(AppRadius.lg),
                                   border: Border.all(
                                     color: isSelected
-                                        ? AppTheme.navyColor
-                                        : const Color(0xFFCBD5E1),
+                                        ? AppTheme.primaryColor
+                                        : AppTheme.borderOf(context),
                                     width: isSelected ? 2.0 : 1.2,
                                   ),
                                 ),
@@ -4152,7 +4373,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 LayoutBuilder(
                   builder: (ctx, box) => PopupMenuButton<String>(
                     position: PopupMenuPosition.under,
-                    color: Colors.white,
+                    color: AppTheme.surfaceOf(ctx),
                     constraints: BoxConstraints(
                       minWidth: box.maxWidth,
                       maxWidth: box.maxWidth,
@@ -4162,12 +4383,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         _selectedPaymentMethod = val;
                       });
                     },
-                    itemBuilder: (context) => const [
+                    itemBuilder: (context) => [
                       PopupMenuItem<String>(
                         value: 'Cash on Delivery',
                         child: Text(
                           'Cash on Delivery (COD)',
                           overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppTheme.textOf(context)),
                         ),
                       ),
                       PopupMenuItem<String>(
@@ -4175,6 +4397,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         child: Text(
                           'GCash Mobile Payment',
                           overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppTheme.textOf(context)),
                         ),
                       ),
                     ],
@@ -4211,20 +4434,18 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     final waterTotal = _totalOrderQuantity * pricePerJug;
                     final addonsTotal = _calculateAddonsTotal(orderProvider);
                     final auth = Provider.of<AuthProvider>(context, listen: false);
-                    final availableSwap = _applySwapCredit && _totalOrderQuantity > 0
+                    final claimedSwapCount = _applySwapCredit
                         ? DeliveryIssueService.instance.getCustomerApprovedSwapGallons(
                             auth.currentUser?.id ?? '',
                             auth.currentUser?.name ?? '',
                           )
                         : 0;
-                    final appliedSwapCount = availableSwap > _totalOrderQuantity
-                        ? _totalOrderQuantity
-                        : availableSwap;
-                    final swapDiscount = appliedSwapCount * pricePerJug;
-                    final grandTotal = (waterTotal + addonsTotal - swapDiscount)
+                    final grandTotal = (waterTotal + addonsTotal)
                         .clamp(0.0, double.infinity);
                     final totalStationItemsCount = _selectedAddonQuantities.values.fold<int>(0, (sum, count) => sum + count);
-                    final hasValidOrder = _totalOrderQuantity > 0 || totalStationItemsCount > 0;
+                    final hasValidOrder = _totalOrderQuantity > 0 ||
+                        totalStationItemsCount > 0 ||
+                        claimedSwapCount > 0;
 
                     String breakdownText;
                     if (_totalOrderQuantity > 0 && totalStationItemsCount > 0) {
@@ -4233,12 +4454,15 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       breakdownText = '$_totalOrderQuantity ${_totalOrderQuantity == 1 ? 'container' : 'containers'} ($_jugSelectionSummary) • $_selectedWaterType';
                     } else if (totalStationItemsCount > 0) {
                       breakdownText = '$totalStationItemsCount station ${totalStationItemsCount == 1 ? 'product' : 'products'} selected';
+                    } else if (claimedSwapCount > 0) {
+                      breakdownText = '$claimedSwapCount Free Swap Refill${claimedSwapCount > 1 ? 's' : ''} (₱0)';
                     } else {
-                      breakdownText = 'Please select at least 1 container or product to order';
+                      breakdownText = 'Please select at least 1 container, product, or claim a free swap';
                     }
-                    if (appliedSwapCount > 0 && hasValidOrder) {
+                    if (claimedSwapCount > 0 &&
+                        (_totalOrderQuantity > 0 || totalStationItemsCount > 0)) {
                       breakdownText =
-                          '$breakdownText • Swap Credit: -$appliedSwapCount gal (-₱${swapDiscount.toStringAsFixed(0)})';
+                          '$breakdownText + $claimedSwapCount Free Swap Refill${claimedSwapCount > 1 ? 's' : ''} (₱0)';
                     }
 
                     return Column(
@@ -4955,37 +5179,50 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   Widget _buildCustomerOrderItem(OrderModel order, bool isDark) {
     final isDone = order.orderStatus == OrderStatus.completed;
     final isCancelled = order.orderStatus == OrderStatus.cancelled;
-    // Customer can only cancel while order is Pending; once Confirmed by Admin, only Admin can cancel.
     final canCancel = order.orderStatus == OrderStatus.pending;
+    final bool isSwapOrder =
+        (order.deliveryNote ?? '').contains('[SWAP CLAIM') ||
+            (order.deliveryNote ?? '').contains('[SWAP_REPLACEMENT:') ||
+            order.waterType.toLowerCase().contains('free swap') ||
+            order.waterType.toLowerCase().contains('swap replacement');
+    final Color orderIdColor =
+        isDark ? const Color(0xFF38BDF8) : AppTheme.primaryColor;
+    final Color statusBadgeBg = order.orderStatus.color.withValues(
+      alpha: isDark ? 0.18 : 0.10,
+    );
+    final Color statusBadgeBorder = order.orderStatus.color.withValues(
+      alpha: isDark ? 0.45 : 0.30,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-          color: AppTheme.surfaceOf(context),
+        color: AppTheme.surfaceOf(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFCBD5E1),
+          color: AppTheme.borderOf(context),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(15.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: order.orderStatus.color.withValues(alpha: 0.08),
+                    color: statusBadgeBg,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -5005,68 +5242,86 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     children: [
                       Row(
                         children: [
-                          Text(
-                            order.id,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryColor,
-                              fontSize: 13,
+                          Expanded(
+                            child: Text(
+                              order.id,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: orderIdColor,
+                                fontSize: 13,
+                                letterSpacing: 0.2,
+                              ),
                             ),
                           ),
-                          if ((order.deliveryNote ?? '').contains('[SWAP CLAIM') ||
-                              (order.deliveryNote ?? '')
-                                  .contains('[SWAP_REPLACEMENT:')) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.purpleBgOf(context),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: const Color(0xFFC084FC).withValues(alpha: 0.6),
-                                ),
-                              ),
-                              child: Text(
-                                '🔁 Swap Replacement',
-                                style: TextStyle(
-                                  color: AppTheme.purpleTextOf(context),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
+                              horizontal: 9,
+                              vertical: 3.5,
                             ),
                             decoration: BoxDecoration(
-                              color: order.orderStatus.color.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                              color: statusBadgeBg,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: statusBadgeBorder),
                             ),
                             child: Text(
                               order.orderStatus.displayName,
                               style: TextStyle(
                                 color: order.orderStatus.color,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 10.5,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 3),
+                      if (isSwapOrder) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.purpleBgOf(context),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: const Color(0xFFC084FC).withValues(
+                                alpha: isDark ? 0.55 : 0.65,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.swap_horizontal_circle_rounded,
+                                size: 12,
+                                color: AppTheme.purpleTextOf(context),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Free Swap Included',
+                                style: TextStyle(
+                                  color: AppTheme.purpleTextOf(context),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
                       Text(
                         order.itemsSummary,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 14.5,
-                          color: AppTheme.textOf(context),
+                          fontSize: 13.5,
+                          height: 1.35,
+                          color: AppTheme.headingOf(context),
                         ),
                       ),
                     ],
@@ -5080,36 +5335,37 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
+                height: 1.35,
                 color: AppTheme.mutedOf(context),
               ),
             ),
             if (order.driverName != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.person_pin_rounded,
                     size: 14,
-                    color: AppTheme.primaryColor,
+                    color: orderIdColor,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       'Driver: ${order.driverName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: orderIdColor,
                       ),
                     ),
                   ),
                 ],
               ),
             ],
-            const Divider(height: 18, color: Color(0xFFF1F5F9)),
+            Divider(height: 20, color: AppTheme.borderOf(context)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -5117,17 +5373,26 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   'Placed: ${order.createdAt.toString().split(' ')[0]}',
                   style: TextStyle(
                     fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
                     color: AppTheme.mutedOf(context),
+                  ),
+                ),
+                Text(
+                  order.formattedTotal,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.headingOf(context),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Wrap(
-              alignment: WrapAlignment.end,
+              alignment: WrapAlignment.start,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 // Live Chat with Driver and Station Admin
                 InkWell(
@@ -5140,23 +5405,29 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   },
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5.5,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppTheme.navyColor.withValues(alpha: 0.08),
+                      color: AppTheme.subtleBgOf(context),
                       borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(color: AppTheme.borderOf(context)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.chat_bubble_outline_rounded,
-                            size: 12, color: AppTheme.headingOf(context)),
-                        SizedBox(width: 3),
+                        Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 12.5,
+                          color: AppTheme.headingOf(context),
+                        ),
+                        const SizedBox(width: 4),
                         Text(
                           'Live Chat',
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
                             color: AppTheme.headingOf(context),
                           ),
                         ),
@@ -5174,26 +5445,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 10,
+                          vertical: 5.5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
+                          color: AppTheme.successBgOf(context),
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(color: const Color(0xFF6EE7B7)),
+                          border: Border.all(
+                            color: AppTheme.success.withValues(alpha: 0.45),
+                          ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.verified_outlined,
-                                size: 11, color: Color(0xFF059669)),
-                            SizedBox(width: 3),
+                            Icon(
+                              Icons.verified_outlined,
+                              size: 12,
+                              color: AppTheme.successTextOf(context),
+                            ),
+                            const SizedBox(width: 4),
                             Text(
                               'Verify GCash',
                               style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF059669),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.successTextOf(context),
                               ),
                             ),
                           ],
@@ -5205,8 +5481,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 5.5,
                       ),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
@@ -5218,13 +5494,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.bolt_rounded,
-                              size: 11, color: Colors.white),
-                          SizedBox(width: 2),
+                              size: 12, color: Colors.white),
+                          SizedBox(width: 3),
                           Text(
-                            '⚡ Pay GCash',
+                            'Pay GCash',
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
@@ -5239,26 +5515,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 5.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: AppTheme.dangerBgOf(context),
                         borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                        border: Border.all(
+                          color: AppTheme.danger.withValues(alpha: 0.45),
+                        ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.cancel_outlined,
-                              size: 11, color: Color(0xFFDC2626)),
-                          SizedBox(width: 3),
+                          Icon(
+                            Icons.cancel_outlined,
+                            size: 12,
+                            color: AppTheme.dangerTextOf(context),
+                          ),
+                          const SizedBox(width: 4),
                           Text(
                             'Cancel',
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFFDC2626),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.dangerTextOf(context),
                             ),
                           ),
                         ],
@@ -5272,26 +5553,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 5.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
+                        color: AppTheme.warningBgOf(context),
                         borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(color: const Color(0xFFFCD34D)),
+                        border: Border.all(
+                          color: AppTheme.warning.withValues(alpha: 0.45),
+                        ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.currency_exchange_rounded,
-                              size: 11, color: Color(0xFFD97706)),
-                          SizedBox(width: 3),
+                          Icon(
+                            Icons.currency_exchange_rounded,
+                            size: 12,
+                            color: AppTheme.warningTextOf(context),
+                          ),
+                          const SizedBox(width: 4),
                           Text(
                             'Request Refund',
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFFD97706),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.warningTextOf(context),
                             ),
                           ),
                         ],
@@ -5306,40 +5592,42 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         order.paymentStatus == 'Refund Declined')) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                      horizontal: 10,
+                      vertical: 5.5,
                     ),
                     decoration: BoxDecoration(
                       color: order.paymentStatus == 'Refunded'
-                          ? const Color(0xFFECFDF5)
+                          ? AppTheme.successBgOf(context)
                           : (order.paymentStatus == 'Refund Processing'
-                              ? const Color(0xFFEFF6FF)
+                              ? AppTheme.infoBgOf(context)
                               : (order.paymentStatus == 'Refund Declined'
-                                  ? const Color(0xFFFEF2F2)
-                                  : const Color(0xFFFFFBEB))),
+                                  ? AppTheme.dangerBgOf(context)
+                                  : AppTheme.warningBgOf(context))),
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                       border: Border.all(
                         color: order.paymentStatus == 'Refunded'
-                            ? const Color(0xFF6EE7B7)
+                            ? AppTheme.success.withValues(alpha: 0.45)
                             : (order.paymentStatus == 'Refund Processing'
-                                ? const Color(0xFF93C5FD)
+                                ? AppTheme.primaryColor.withValues(alpha: 0.45)
                                 : (order.paymentStatus == 'Refund Declined'
-                                    ? const Color(0xFFFCA5A5)
-                                    : const Color(0xFFFCD34D))),
+                                    ? AppTheme.danger.withValues(alpha: 0.45)
+                                    : AppTheme.warning.withValues(alpha: 0.45))),
                       ),
                     ),
                     child: Text(
                       order.paymentStatus,
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: order.paymentStatus == 'Refunded'
-                            ? const Color(0xFF059669)
+                            ? AppTheme.successTextOf(context)
                             : (order.paymentStatus == 'Refund Processing'
-                                ? const Color(0xFF2563EB)
+                                ? (isDark
+                                    ? const Color(0xFF7DD3FC)
+                                    : const Color(0xFF0369A1))
                                 : (order.paymentStatus == 'Refund Declined'
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFFD97706))),
+                                    ? AppTheme.dangerTextOf(context)
+                                    : AppTheme.warningTextOf(context))),
                       ),
                     ),
                   ),
@@ -5364,27 +5652,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                              horizontal: 10,
+                              vertical: 5.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
+                              color: AppTheme.dangerBgOf(context),
                               borderRadius: BorderRadius.circular(AppRadius.sm),
-                              border:
-                                  Border.all(color: const Color(0xFFFCA5A5)),
+                              border: Border.all(
+                                color: AppTheme.danger.withValues(alpha: 0.45),
+                              ),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.report_problem_rounded,
-                                    size: 11, color: Color(0xFFDC2626)),
-                                SizedBox(width: 3),
+                                Icon(
+                                  Icons.report_problem_rounded,
+                                  size: 12,
+                                  color: AppTheme.dangerTextOf(context),
+                                ),
+                                const SizedBox(width: 4),
                                 Text(
                                   'Report Issue',
                                   style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFFDC2626),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.dangerTextOf(context),
                                   ),
                                 ),
                               ],
@@ -5393,38 +5685,41 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         );
                       }
 
-                      // Show current status of the claim
+                      // Show current status of the claim (dark & light mode aware)
                       final isDeclined = existingIssue.isDeclined;
                       final isRedeemed =
                           !isDeclined && (existingIssue.isRedeemed || existingIssue.isDone);
                       final isApproved = existingIssue.isApproved && !isRedeemed;
                       final statusColor = isRedeemed
-                          ? const Color(0xFF0284C7)
+                          ? (isDark
+                              ? const Color(0xFF7DD3FC)
+                              : const Color(0xFF0369A1))
                           : (isApproved
-                              ? const Color(0xFF059669)
+                              ? AppTheme.successTextOf(context)
                               : (isDeclined
-                                  ? const Color(0xFF6B7280)
-                                  : const Color(0xFFD97706)));
+                                  ? AppTheme.mutedOf(context)
+                                  : AppTheme.warningTextOf(context)));
                       final bgClr = isRedeemed
-                          ? const Color(0xFFE0F2FE)
+                          ? AppTheme.infoBgOf(context)
                           : (isApproved
-                              ? const Color(0xFFECFDF5)
+                              ? AppTheme.successBgOf(context)
                               : (isDeclined
-                                  ? const Color(0xFFF3F4F6)
-                                  : const Color(0xFFFEF3C7)));
+                                  ? AppTheme.subtleBgOf(context)
+                                  : AppTheme.warningBgOf(context)));
                       final borderClr = isRedeemed
-                          ? const Color(0xFF7DD3FC)
+                          ? AppTheme.primaryColor.withValues(alpha: 0.45)
                           : (isApproved
-                              ? const Color(0xFF6EE7B7)
+                              ? AppTheme.success.withValues(alpha: 0.45)
                               : (isDeclined
-                                  ? const Color(0xFFD1D5DB)
-                                  : const Color(0xFFFCD34D)));
+                                  ? AppTheme.borderOf(context)
+                                  : AppTheme.warning.withValues(alpha: 0.45)));
 
                       return InkWell(
                         onTap: () {
                           showDialog(
                             context: context,
                             builder: (ctx) => AlertDialog(
+                              backgroundColor: AppTheme.surfaceOf(context),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16)),
                               title: Row(
@@ -5449,9 +5744,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                               : (isDeclined
                                                   ? 'Claim Declined'
                                                   : 'Claim Under Review')),
-                                      style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.headingOf(context),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -5462,14 +5759,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 children: [
                                   Text(
                                     'Issue: ${existingIssue.issueType}',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: AppTheme.headingOf(context),
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     'Defective Gallons: ${existingIssue.affectedGallons} gallon(s)',
-                                    style: const TextStyle(fontSize: 13),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppTheme.textOf(context),
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -5502,24 +5804,29 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     Container(
                                       padding: const EdgeInsets.all(10),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFE0F2FE),
+                                        color: AppTheme.infoBgOf(context),
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                            color: const Color(0xFF7DD3FC)),
+                                          color: AppTheme.primaryColor
+                                              .withValues(alpha: 0.45),
+                                        ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         children: [
-                                          Icon(Icons.verified_rounded,
-                                              size: 18,
-                                              color: Color(0xFF0284C7)),
-                                          SizedBox(width: 8),
+                                          Icon(
+                                            Icons.verified_rounded,
+                                            size: 18,
+                                            color: statusColor,
+                                          ),
+                                          const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               'This free replacement swap has already been redeemed on your replacement order.',
                                               style: TextStyle(
-                                                  color: Color(0xFF0369A1),
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 12),
+                                                color: statusColor,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -5530,26 +5837,30 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     Container(
                                       padding: const EdgeInsets.all(10),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFECFDF5),
+                                        color: AppTheme.successBgOf(context),
                                         borderRadius:
                                             BorderRadius.circular(8),
                                         border: Border.all(
-                                            color: const Color(0xFF6EE7B7)),
+                                          color: AppTheme.success
+                                              .withValues(alpha: 0.45),
+                                        ),
                                       ),
                                       child: Row(
                                         children: [
-                                          const Icon(
-                                              Icons.check_circle_rounded,
-                                              size: 18,
-                                              color: Color(0xFF059669)),
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            size: 18,
+                                            color: AppTheme.successTextOf(context),
+                                          ),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
-                                              '${existingIssue.affectedGallons} replacement gallon(s) ready to swap at ₱0! Tap "Claim Free Swap Now" below to place your free replacement delivery.',
-                                              style: const TextStyle(
-                                                  color: Color(0xFF047857),
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 12),
+                                              '${existingIssue.affectedGallons} free replacement gallon(s) at ₱0 ready! Claim it alone or add any paid refill/product on the same delivery.',
+                                              style: TextStyle(
+                                                color: AppTheme.successTextOf(context),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -5567,29 +5878,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   ElevatedButton.icon(
                                     onPressed: () {
                                       Navigator.pop(ctx);
-                                      final isRoundOrder = order.waterType
-                                              .toLowerCase()
-                                              .contains('round') &&
-                                          !order.waterType
-                                              .toLowerCase()
-                                              .contains('slim');
                                       setState(() {
-                                        _isSelectProductMode = false;
-                                        _selectedWaterType = 'Purified Water';
-                                        _isBorrowingContainers = false;
-                                        _slimQuantity = isRoundOrder
-                                            ? 0
-                                            : existingIssue.affectedGallons;
-                                        _roundQuantity = isRoundOrder
-                                            ? existingIssue.affectedGallons
-                                            : 0;
                                         _applySwapCredit = true;
                                         _selectedTab = 1;
                                         _activeSidebarMenu = 1;
                                       });
                                       Helpers.showSnackBar(
                                         context,
-                                        'Free swap credit (${existingIssue.affectedGallons}x at ₱0) applied! Confirm your pin/address and tap Place Order.',
+                                        'Free swap (+${existingIssue.affectedGallons}x at ₱0) added! Place now or add any regular order below.',
                                       );
                                     },
                                     style: ElevatedButton.styleFrom(
@@ -5609,8 +5905,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: 10,
+                            vertical: 5.5,
                           ),
                           decoration: BoxDecoration(
                             color: bgClr,
@@ -5628,10 +5924,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                         : (isDeclined
                                             ? Icons.cancel_outlined
                                             : Icons.schedule_rounded)),
-                                size: 11,
+                                size: 12,
                                 color: statusColor,
                               ),
-                              const SizedBox(width: 3),
+                              const SizedBox(width: 4),
                               Text(
                                 isRedeemed
                                     ? 'Swap Claimed ✓'
@@ -5641,8 +5937,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                             ? 'Swap Declined'
                                             : 'Claim Pending (${existingIssue.affectedGallons}x)')),
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
                                   color: statusColor,
                                 ),
                               ),

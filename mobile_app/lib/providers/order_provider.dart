@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../models/order_model.dart';
 import '../services/location_service.dart';
 import '../services/inventory_storage.dart';
+import '../services/delivery_issue_service.dart';
 
 class OrderProvider extends ChangeNotifier {
   final List<OrderModel> _orders = [];
@@ -1979,6 +1980,15 @@ class OrderProvider extends ChangeNotifier {
         return false;
       }
     }
+
+    // If this was a free swap replacement order, restore the redeemed claim back to 'accepted'
+    // so the customer can claim it again in Order Water.
+    await DeliveryIssueService.instance.restoreSwapFromCancelledOrder(
+      customerId: order.customerId,
+      customerName: order.customerName,
+      waterType: order.waterType,
+      deliveryNote: order.deliveryNote,
+    );
 
     notifyListeners();
     return true;

@@ -327,13 +327,11 @@ serve(async (req: Request) => {
         .eq("id", userData.user.id)
         .maybeSingle();
 
-      if (String(profile?.role ?? "").toLowerCase() !== "admin") {
-        return jsonResponse({ error: "Forbidden: admin role required" }, 403);
-      }
+      const isAdmin = String(profile?.role ?? "").toLowerCase() === "admin";
 
       const { data: orderRow, error: orderErr } = await adminClient
         .from("orders")
-        .select('id, "txnId", "totalAmount", "paymentStatus", "orderStatus", "deliveryNote"')
+        .select('id, "customerId", "txnId", "totalAmount", "paymentStatus", "orderStatus", "deliveryNote"')
         .eq("id", orderId)
         .maybeSingle();
 
@@ -341,13 +339,55 @@ serve(async (req: Request) => {
         return jsonResponse({ error: "Order not found" }, 404);
       }
 
-      if (String(orderRow.paymentStatus ?? "") === "Refunded") {
+      const isOwner =
+        String(orderRow.customerId ?? "").trim() === String(userData.user.id).trim();
+      if (!isAdmin && !isOwner) {
+        return jsonResponse({ error: "Forbidden: not authorized for this order" }, 403);
+      }
+
+      const currentOrderStatus = String(orderRow.orderStatus ?? "").toLowerCase();
+      const currentPaymentStatus = String(orderRow.paymentStatus ?? "");
+
+      if (currentPaymentStatus === "Refunded") {
         return jsonResponse({
           refunded: true,
           status: "SUCCEEDED",
           method: "already_refunded",
           message: "Order is already marked as Refunded.",
         });
+      }
+
+      if (currentPaymentStatus === "Refund Processing") {
+        return jsonResponse({
+          refunded: false,
+          processing: true,
+          status: "PENDING",
+          method: "already_processing",
+          message: "Refund is already being processed by Xendit.",
+        });
+      }
+
+      // Strict server-side guard for customer-initiated auto-refunds
+      if (!isAdmin) {
+        if (currentOrderStatus !== "cancelled") {
+          return jsonResponse(
+            {
+              error: "Only cancelled orders are eligible for customer auto-refund.",
+            },
+            400
+          );
+        }
+        if (
+          currentPaymentStatus !== "Paid" &&
+          currentPaymentStatus !== "Refund Pending"
+        ) {
+          return jsonResponse(
+            {
+              error: `Order paymentStatus (${currentPaymentStatus}) is not eligible for refund.`,
+            },
+            400
+          );
+        }
       }
 
       const txnId = String(orderRow.txnId ?? "").trim();
@@ -575,6 +615,14 @@ serve(async (req: Request) => {
         } catch (uniEx) {
           attemptErrors.push(`Unified Refund exception: ${String(uniEx)}`);
         }
+      }
+
+      // If Xendit auto-refund could not complete, ensure status is queued as Refund Pending for Admin
+      if (currentPaymentStatus === "Paid") {
+        await adminClient
+          .from("orders")
+          .update({ paymentStatus: "Refund Pending" })
+          .eq("id", orderId);
       }
 
       return jsonResponse({

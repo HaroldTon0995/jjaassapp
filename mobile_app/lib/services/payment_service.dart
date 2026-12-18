@@ -146,4 +146,62 @@ class PaymentService {
     }
     return 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${Uri.encodeComponent(redirectUrl)}';
   }
+
+  /// Triggers an automatic Xendit refund for a customer's own cancelled Paid order.
+  /// If Xendit accepts/completes it, orders.paymentStatus updates to 'Refunded' or
+  /// 'Refund Processing' server-side (automatically deducting from Admin Revenue).
+  /// Otherwise, falls back cleanly to 'Refund Pending' for Admin review.
+  static Future<XenditRefundResult> requestXenditRefund(String orderId) async {
+    if (!AppConstants.isSupabaseConfigured) {
+      return const XenditRefundResult(
+        refunded: false,
+        fallbackRequired: true,
+        message: 'Supabase is not configured. Queued for Admin review.',
+      );
+    }
+    try {
+      final fnRes = await Supabase.instance.client.functions.invoke(
+        'xendit-checkout',
+        body: {'action': 'refund', 'orderId': orderId},
+      );
+      final data = fnRes.data;
+      if (data is Map) {
+        return XenditRefundResult(
+          refunded: data['refunded'] == true,
+          processing: data['processing'] == true,
+          fallbackRequired: data['fallbackRequired'] == true,
+          refundId: data['refundId']?.toString(),
+          status: data['status']?.toString(),
+          message: (data['message'] ?? data['reason'] ?? data['error'] ?? '')
+              .toString()
+              .trim(),
+        );
+      }
+    } catch (e) {
+      debugPrint('Customer Xendit auto-refund call failed: $e');
+    }
+    return const XenditRefundResult(
+      refunded: false,
+      fallbackRequired: true,
+      message: 'Queued for Admin refund review.',
+    );
+  }
+}
+
+class XenditRefundResult {
+  final bool refunded;
+  final bool processing;
+  final bool fallbackRequired;
+  final String? refundId;
+  final String? status;
+  final String message;
+
+  const XenditRefundResult({
+    required this.refunded,
+    this.processing = false,
+    required this.fallbackRequired,
+    this.refundId,
+    this.status,
+    this.message = '',
+  });
 }

@@ -421,6 +421,76 @@ class DeliveryIssueService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Restores redeemed swap claim(s) back to 'accepted' when a swap replacement order
+  /// is cancelled by Admin or Customer so the Free Swap banner reappears in Order Water.
+  Future<int> restoreSwapFromCancelledOrder({
+    required String customerId,
+    required String customerName,
+    required String waterType,
+    String? deliveryNote,
+  }) async {
+    final note = deliveryNote ?? '';
+    final wt = waterType.toLowerCase();
+    final isSwapOrder = note.contains('[SWAP CLAIM') ||
+        note.contains('[SWAP_REPLACEMENT:') ||
+        wt.contains('free swap') ||
+        wt.contains('swap replacement');
+    if (!isSwapOrder) return 0;
+
+    final extractedIds = RegExp(r'CLM-[A-Za-z0-9_-]+')
+        .allMatches(note)
+        .map((m) => m.group(0)!)
+        .toSet();
+    final normName = customerName.trim().toLowerCase();
+    int restoredGallons = 0;
+
+    for (int i = 0; i < _issues.length; i++) {
+      final issue = _issues[i];
+      if (issue.status != 'redeemed') continue;
+      final matchesById = extractedIds.isNotEmpty && extractedIds.contains(issue.id);
+      final matchesByCustomer = extractedIds.isEmpty &&
+          ((customerId.isNotEmpty && issue.customerId == customerId) ||
+              (normName.isNotEmpty &&
+                  issue.customerName.trim().toLowerCase() == normName));
+
+      if (matchesById || matchesByCustomer) {
+        final restored = issue.copyWith(
+          status: 'accepted',
+          isTransactionDone: false,
+        );
+        _issues[i] = restored;
+        restoredGallons += restored.affectedGallonsCount;
+        if (isSupabaseConfigured) {
+          try {
+            _broadcastChannel?.sendBroadcastMessage(
+              event: 'issue_updated',
+              payload: restored.toJson(),
+            );
+          } catch (_) {}
+          try {
+            await Supabase.instance.client
+                .from('delivery_issues')
+                .update({
+                  'status': 'accepted',
+                  'is_transaction_done': false,
+                  'resolved_at': null,
+                })
+                .eq('id', restored.id);
+          } catch (e) {
+            debugPrint('Supabase restore swap claim error: $e');
+          }
+        }
+        if (extractedIds.isEmpty) break;
+      }
+    }
+
+    if (restoredGallons > 0) {
+      _saveToCache();
+      notifyListeners();
+    }
+    return restoredGallons;
+  }
+
   int getCustomerApprovedSwapGallons(String customerId, String customerName) {
     final normName = customerName.trim().toLowerCase();
     return _issues

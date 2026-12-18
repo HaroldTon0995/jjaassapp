@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../models/order_model.dart';
 import '../services/location_service.dart';
 import '../services/inventory_storage.dart';
+import '../services/delivery_issue_service.dart';
 
 class OrderProvider extends ChangeNotifier {
   final List<OrderModel> _orders = [];
@@ -2371,6 +2372,13 @@ class OrderProvider extends ChangeNotifier {
       _returnedGallonOrderIds.remove(orderId);
       _orders[index].paymentStatus =
           _orders[index].paymentStatus == 'Paid' ? 'Refund Pending' : 'Cancelled';
+      // If Admin cancels a swap replacement order, restore the customer's free swap credit
+      DeliveryIssueService.instance.restoreSwapFromCancelledOrder(
+        customerId: _orders[index].customerId,
+        customerName: _orders[index].customerName,
+        waterType: _orders[index].waterType,
+        deliveryNote: _orders[index].deliveryNote,
+      );
     }
     if (driverId != null) {
       _orders[index].driverId = driverId;
