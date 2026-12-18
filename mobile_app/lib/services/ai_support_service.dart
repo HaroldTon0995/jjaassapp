@@ -48,6 +48,20 @@ class AiSupportService {
   static bool get hasConfiguredApiKey =>
       AppConstants.isSupabaseConfigured || activeApiKey.isNotEmpty;
 
+  /// Refreshes live inventory, orders, and delivery defect claims in parallel
+  /// so sudden changes across Admin, Driver, or Customer are picked up immediately.
+  static Future<void> _refreshLiveContextData(
+    OrderProvider orderProvider,
+  ) async {
+    try {
+      await Future.wait<void>([
+        orderProvider.fetchSupabaseInventory(silent: true).catchError((_) {}),
+        orderProvider.fetchSupabaseOrders(silent: true).catchError((_) {}),
+        DeliveryIssueService.instance.refresh(silent: true).catchError((_) {}),
+      ]).timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
   /// Fetches response from live Gemini AI support engine and indicates whether
   /// the query was too complex and should be forwarded to Station Admin.
   static Future<AiChatReply> getChatResponseWithEscalation({
@@ -77,7 +91,7 @@ class AiSupportService {
                     cleanQuery.contains('optimize') ||
                     cleanQuery.contains('sequence') ||
                     cleanQuery.contains('ruta'))))) {
-      await Future.delayed(const Duration(milliseconds: 300));
+      await _refreshLiveContextData(orderProvider);
       return AiChatReply(
         text: _sanitizeReply(
           _optimizeRouteResponse(userId, orderProvider, isFilipino: isFilipino),
@@ -98,11 +112,7 @@ class AiSupportService {
     }
 
     try {
-      try {
-        await orderProvider
-            .fetchSupabaseInventory(silent: true)
-            .timeout(const Duration(seconds: 3));
-      } catch (_) {}
+      await _refreshLiveContextData(orderProvider);
       final aiReply = await _getGeminiResponse(
         query: trimmed,
         isDriver: isDriver,

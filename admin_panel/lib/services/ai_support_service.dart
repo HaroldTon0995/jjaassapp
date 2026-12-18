@@ -39,6 +39,20 @@ class AiSupportService {
   static bool get hasConfiguredApiKey =>
       AppConstants.isSupabaseConfigured || activeApiKey.isNotEmpty;
 
+  /// Refreshes live inventory, orders, and delivery defect claims in parallel
+  /// so sudden changes across Admin, Driver, or Customer are picked up immediately.
+  static Future<void> _refreshLiveContextData(
+    OrderProvider orderProvider,
+  ) async {
+    try {
+      await Future.wait<void>([
+        orderProvider.fetchSupabaseInventory(silent: true).catchError((_) {}),
+        orderProvider.fetchSupabaseOrders(silent: true).catchError((_) {}),
+        DeliveryIssueService.instance.refresh(silent: true).catchError((_) {}),
+      ]).timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
   /// Fetches response from live Gemini AI support engine (via Supabase Edge Function or compile-time key).
   /// Uses only live provider/database context and never returns hardcoded FAQ replies.
   static Future<String> getChatResponse({
@@ -68,7 +82,7 @@ class AiSupportService {
                     cleanQuery.contains('optimize') ||
                     cleanQuery.contains('sequence') ||
                     cleanQuery.contains('ruta'))))) {
-      await Future.delayed(const Duration(milliseconds: 300));
+      await _refreshLiveContextData(orderProvider);
       return _sanitizeReply(
         _optimizeRouteResponse(userId, orderProvider, isFilipino: isFilipino),
       );
@@ -81,11 +95,7 @@ class AiSupportService {
     }
 
     try {
-      try {
-        await orderProvider
-            .fetchSupabaseInventory(silent: true)
-            .timeout(const Duration(seconds: 3));
-      } catch (_) {}
+      await _refreshLiveContextData(orderProvider);
       final aiReply = await _getGeminiResponse(
         query: trimmed,
         isDriver: isDriver,
@@ -432,7 +442,7 @@ class AiSupportService {
         "- Live Fleet GPS: Admin Deliveries & Customer Live Tracker read driver GPS coordinates from Supabase driver_locations (5m/3s updates) and compute Driver GPS to Customer Pin route & ETA.",
       );
       buffer.writeln(
-        "- Defect Swap Claims: When Admin approves a defect claim, it waits for the customer to toggle 'Approved Replacement Swap' at Checkout (₱0 for covered gallons), and the Driver sees a DEFECT SWAP banner and FREE SWAP label.",
+        "- Defect Swap Claims: When Admin approves a defect claim, the customer confirms claiming their Approved Replacement Swap in Order Water (₱0 for covered gallons, and can stack additional paid items), and the Driver sees a DEFECT SWAP banner and FREE SWAP label. If a claimed swap order is cancelled, the free swap credit is automatically restored.",
       );
 
       buffer.writeln("\n=== LIVE DELIVERY DEFECT & SWAP CLAIMS ===");

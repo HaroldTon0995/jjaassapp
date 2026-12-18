@@ -129,6 +129,9 @@ class DeliveryIssueService extends ChangeNotifier {
 
   String? lastError;
 
+  Future<void> refresh({bool silent = true}) =>
+      _fetchDirectIssues(silent: silent);
+
   Future<void> _fetchDirectIssues({bool silent = false}) async {
     if (!isSupabaseConfigured) return;
     try {
