@@ -24,6 +24,7 @@ import '../../services/delivery_issue_service.dart';
 import '../../services/compliance_permit_service.dart';
 import '../../services/admin_audit_service.dart';
 import '../../services/driver_location_service.dart';
+import '../../services/route_optimizer_service.dart';
 import '../../services/psgc_service.dart';
 import '../../core/utils/download_helper.dart' as dh;
 import '../../core/utils/laptop_file_picker.dart';
@@ -117,6 +118,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       TextEditingController();
   OrderModel? _selectedDeliveryOrder;
   bool _mapSatelliteMode = false;
+  bool _adminShowOptimizedRoute = true;
 
   // Realtime Report States
   int _reportsSubTab = 0; // 0: Financial Reports, 1: Transaction Audit Log

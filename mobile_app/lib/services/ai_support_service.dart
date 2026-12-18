@@ -9,6 +9,7 @@ import '../models/order_model.dart';
 import '../providers/order_provider.dart';
 import 'compliance_permit_service.dart';
 import 'delivery_issue_service.dart';
+import 'route_optimizer_service.dart';
 
 class AiQuotaExceededException implements Exception {
   final int limit;
@@ -550,25 +551,7 @@ class AiSupportService {
     return buffer.toString();
   }
 
-  /// Resolves coordinates deterministically around the live station coordinates
-  static Map<String, double> _getCoordinatesForAddress(
-    String address,
-    double? latitude,
-    double? longitude,
-  ) {
-    if (latitude != null && longitude != null) {
-      return {'lat': latitude, 'lng': longitude};
-    }
-    final hash = address.hashCode;
-    final latOffset = (hash % 100) / 1000.0 - 0.05;
-    final lngOffset = ((hash >> 4) % 100) / 1000.0 - 0.05;
-    return {
-      'lat': AppConstants.stationLat + latOffset,
-      'lng': AppConstants.stationLng + lngOffset,
-    };
-  }
-
-  /// Nearest Neighbor TSP Algorithm to optimize route path from live station origin
+  /// Nearest-Neighbor + 2-Opt TSP route optimizer starting from live driver GPS or Station HQ.
   static String _optimizeRouteResponse(
     String driverId,
     OrderProvider orderProvider, {
@@ -576,6 +559,7 @@ class AiSupportService {
   }) {
     final List<OrderModel> jobs = orderProvider.orders.where((o) {
       return (o.driverId == driverId || driverId.isEmpty) &&
+          !o.isWalkIn &&
           (o.orderStatus == OrderStatus.onDelivery ||
               o.orderStatus == OrderStatus.assigned);
     }).toList();
@@ -586,175 +570,84 @@ class AiSupportService {
           : "Route Optimization Notice\n\nThere are currently no assigned or active delivery jobs to optimize. Accept jobs from the dispatch queue first.";
     }
 
-    final List<Map<String, dynamic>> stops = [];
-    for (var job in jobs) {
-      final coords = _getCoordinatesForAddress(
-        job.deliveryAddress,
-        job.latitude,
-        job.longitude,
-      );
-      stops.add({
-        'order': job,
-        'lat': coords['lat']!,
-        'lng': coords['lng']!,
-        'visited': false,
-      });
-    }
-
     final livePos = DriverLocationService.instance.lastPosition;
-    double currentLat = livePos?.latitude ?? AppConstants.stationLat;
-    double currentLng = livePos?.longitude ?? AppConstants.stationLng;
-    final List<Map<String, dynamic>> optimizedPath = [];
-    double totalDistance = 0.0;
-
-    double calculateDistance(
-      double lat1,
-      double lon1,
-      double lat2,
-      double lon2,
-    ) {
-      const double r = 6371.0;
-      final double dLat = (lat2 - lat1) * pi / 180.0;
-      final double dLon = (lon2 - lon1) * pi / 180.0;
-      final double a =
-          sin(dLat / 2) * sin(dLat / 2) +
-          cos(lat1 * pi / 180.0) *
-              cos(lat2 * pi / 180.0) *
-              sin(dLon / 2) *
-              sin(dLon / 2);
-      final double c = 2 * atan2(sqrt(a), sqrt(1 - a));
-      return r * c;
-    }
-
-    while (optimizedPath.length < stops.length) {
-      double minDistance = double.maxFinite;
-      int nearestIndex = -1;
-
-      for (int i = 0; i < stops.length; i++) {
-        if (!stops[i]['visited']) {
-          final dist = calculateDistance(
-            currentLat,
-            currentLng,
-            stops[i]['lat'] as double,
-            stops[i]['lng'] as double,
-          );
-          if (dist < minDistance) {
-            minDistance = dist;
-            nearestIndex = i;
-          }
-        }
-      }
-
-      if (nearestIndex != -1) {
-        stops[nearestIndex]['visited'] = true;
-        stops[nearestIndex]['distanceFromPrev'] = minDistance;
-        optimizedPath.add(stops[nearestIndex]);
-
-        currentLat = stops[nearestIndex]['lat'] as double;
-        currentLng = stops[nearestIndex]['lng'] as double;
-        totalDistance += minDistance;
-      }
-    }
+    final result = RouteOptimizerService.optimize(
+      orders: jobs,
+      startLat: livePos?.latitude ?? AppConstants.stationLat,
+      startLng: livePos?.longitude ?? AppConstants.stationLng,
+    );
 
     final buffer = StringBuffer();
     if (isFilipino) {
-      buffer.writeln("Pinakamainam na Ruta ng Paghahatid mula sa AquaBot");
+      buffer.writeln("Pinakamainam na Ruta ng Paghahatid (Nearest-Neighbor + 2-Opt TSP)");
       buffer.writeln(
-        "Pinlano ang pinakamainam na pagkakasunod-sunod mula sa ${AppConstants.stationPlusCode}:\n",
-      );
-      buffer.writeln("1. Pinagmulang Estasyon (${AppConstants.stationPlusCode})");
-      buffer.writeln(
-        "   - Panimulang Lokasyon: (${AppConstants.stationLat}, ${AppConstants.stationLng})",
+        "Panimulang Punto: ${livePos != null ? 'Kasalukuyang GPS ng Drayber' : AppConstants.stationPlusCode} (${result.startLat.toStringAsFixed(6)}, ${result.startLng.toStringAsFixed(6)})\n",
       );
 
-      for (int i = 0; i < optimizedPath.length; i++) {
-        final stop = optimizedPath[i];
-        final OrderModel order = stop['order'] as OrderModel;
-        final distPrev = stop['distanceFromPrev'] as double;
-        final estTimeMins = (distPrev * 6).round() + 5;
-
+      for (final stop in result.stops) {
+        final order = stop.order;
         buffer.writeln(
-          "\n${i + 2}. Hinto: Kliyente ${order.customerName} (Order: ${order.id})",
+          "${stop.stopNumber}. Hinto: Kliyente ${order.customerName} (Order: ${order.id})",
         );
         buffer.writeln("   - Tirahan: ${order.deliveryAddress}");
+        buffer.writeln("   - Dami: ${order.itemsSummary} (${order.formattedTotal})");
         buffer.writeln(
-          "   - Dami: ${order.itemsSummary} (${order.formattedTotal})",
+          "   - Layo mula sa naunang punto: ${stop.legDistanceKm.toStringAsFixed(2)} km (~${stop.legEtaMins} minuto)",
         );
-        buffer.writeln(
-          "   - Layo mula sa naunang punto: ${distPrev.toStringAsFixed(2)} km",
-        );
-        buffer.writeln("   - Tinatayang oras ng biyahe: ~$estTimeMins minuto");
       }
 
-      final double unoptimizedDistance = jobs.fold(0.0, (sum, o) {
-        final parsedDist =
-            double.tryParse(o.distance.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 1.5;
-        return sum + parsedDist;
-      });
-      final double savings = max(0.2, unoptimizedDistance - totalDistance);
-
       buffer.writeln("\nBuod ng Pag-aayos ng Ruta");
-      buffer.writeln("- Kabuuang bilang ng hinto: ${optimizedPath.length}");
+      buffer.writeln("- Bilang ng hinto: ${result.stops.length}");
       buffer.writeln(
-        "- Kabuuang layo ng inayos na ruta: ${totalDistance.toStringAsFixed(2)} km",
+        "- Orihinal na kabuuang layo: ${result.unoptimizedDistanceKm.toStringAsFixed(2)} km",
       );
       buffer.writeln(
-        "- Tinatayang kabuuang oras ng biyahe: ${(totalDistance * 6).round() + (optimizedPath.length * 5)} minuto",
+        "- Inayos na kabuuang layo: ${result.optimizedDistanceKm.toStringAsFixed(2)} km",
       );
       buffer.writeln(
-        "- Natipid na distansya: Humigit-kumulang ${savings.toStringAsFixed(2)} km ang natipid sa pagmamaneho.",
+        "- Tinatayang kabuuang oras ng biyahe: ~${result.estimatedTotalMins} minuto",
       );
-
+      buffer.writeln(
+        result.hasSavings
+            ? "- Natipid na distansya: ${result.distanceSavedKm.toStringAsFixed(2)} km (${result.percentSaved.toStringAsFixed(1)}% bawas sa biyahe)"
+            : "- Natipid na distansya: 0.00 km (Nasa pinakamainam na pagkakasunod-sunod na ang mga hinto)",
+      );
       return buffer.toString();
     }
 
-    buffer.writeln("AquaBot Optimal Delivery Route Dispatch");
+    buffer.writeln("AquaBot Optimal Delivery Route (${RouteOptimizerService.algorithmLabel})");
     buffer.writeln(
-      "Optimal sequence planned starting from ${AppConstants.stationPlusCode}:\n",
-    );
-    buffer.writeln("1. Station Origin (${AppConstants.stationPlusCode})");
-    buffer.writeln(
-      "   - Start Coordinate: (${AppConstants.stationLat}, ${AppConstants.stationLng})",
+      "Start Origin: ${livePos != null ? 'Live Driver GPS' : AppConstants.stationPlusCode} (${result.startLat.toStringAsFixed(6)}, ${result.startLng.toStringAsFixed(6)})\n",
     );
 
-    for (int i = 0; i < optimizedPath.length; i++) {
-      final stop = optimizedPath[i];
-      final OrderModel order = stop['order'] as OrderModel;
-      final distPrev = stop['distanceFromPrev'] as double;
-      final estTimeMins = (distPrev * 6).round() + 5;
-
+    for (final stop in result.stops) {
+      final order = stop.order;
       buffer.writeln(
-        "\n${i + 2}. Stop: Customer ${order.customerName} (Order: ${order.id})",
+        "${stop.stopNumber}. Stop: Customer ${order.customerName} (Order: ${order.id})",
       );
       buffer.writeln("   - Address: ${order.deliveryAddress}");
+      buffer.writeln("   - Items: ${order.itemsSummary} (${order.formattedTotal})");
       buffer.writeln(
-        "   - Quantity: ${order.itemsSummary} (${order.formattedTotal})",
+        "   - Leg distance: ${stop.legDistanceKm.toStringAsFixed(2)} km (~${stop.legEtaMins} mins)",
       );
-      buffer.writeln(
-        "   - Distance from previous point: ${distPrev.toStringAsFixed(2)} km",
-      );
-      buffer.writeln("   - Estimated travel time: ~$estTimeMins mins");
     }
 
-    final double unoptimizedDistance = jobs.fold(0.0, (sum, o) {
-      final parsedDist =
-          double.tryParse(o.distance.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 1.5;
-      return sum + parsedDist;
-    });
-    final double savings = max(0.2, unoptimizedDistance - totalDistance);
-
     buffer.writeln("\nOptimization Stats");
-    buffer.writeln("- Total stops: ${optimizedPath.length}");
+    buffer.writeln("- Total stops: ${result.stops.length}");
     buffer.writeln(
-      "- Total optimized distance: ${totalDistance.toStringAsFixed(2)} km",
+      "- Unoptimized sequential distance: ${result.unoptimizedDistanceKm.toStringAsFixed(2)} km",
     );
     buffer.writeln(
-      "- Estimated route travel time: ${(totalDistance * 6).round() + (optimizedPath.length * 5)} mins",
+      "- Optimized distance: ${result.optimizedDistanceKm.toStringAsFixed(2)} km",
     );
     buffer.writeln(
-      "- Optimization Benefit: Saved approximately ${savings.toStringAsFixed(2)} km of driving.",
+      "- Estimated route travel time: ~${result.estimatedTotalMins} mins",
     );
-
+    buffer.writeln(
+      result.hasSavings
+          ? "- True Distance Saved: ${result.distanceSavedKm.toStringAsFixed(2)} km (${result.percentSaved.toStringAsFixed(1)}% shorter)"
+          : "- True Distance Saved: 0.00 km (Current order sequence is already optimal)",
+    );
     return buffer.toString();
   }
 }

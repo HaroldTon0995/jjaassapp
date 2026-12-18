@@ -23,6 +23,8 @@ class GoogleMapWidget extends StatefulWidget {
   final bool isCollectionJob;
   final String orderId;
   final List<dynamic>? otherActiveOrders;
+  final List<({String orderId, String label, double lat, double lng, int stopNumber})>?
+      orderedRouteStops;
   final ValueChanged<String>? onOrderPinTapped;
   final VoidCallback? onChatTap;
   final VoidCallback? onHelpTap;
@@ -42,6 +44,7 @@ class GoogleMapWidget extends StatefulWidget {
     this.isCollectionJob = false,
     required this.orderId,
     this.otherActiveOrders,
+    this.orderedRouteStops,
     this.onOrderPinTapped,
     this.onChatTap,
     this.onHelpTap,
@@ -115,13 +118,37 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
     _initLocationTracking();
   }
 
+  String _stopsSignature(
+    List<({String orderId, String label, double lat, double lng, int stopNumber})>?
+        stops,
+  ) {
+    if (stops == null || stops.isEmpty) return '';
+    return stops
+        .map((s) => '${s.stopNumber}:${s.orderId}:${s.lat.toStringAsFixed(4)},${s.lng.toStringAsFixed(4)}')
+        .join('|');
+  }
+
+  List<LatLng> _buildFallbackForCurrentStops(LatLng origin, LatLng dest) {
+    final stops = widget.orderedRouteStops;
+    if (stops != null && stops.length >= 2) {
+      final pts = <LatLng>[origin];
+      for (final s in stops) {
+        pts.add(LatLng(s.lat, s.lng));
+      }
+      return pts;
+    }
+    return _buildStreetGridFallbackRoute(origin, dest);
+  }
+
   @override
   void didUpdateWidget(covariant GoogleMapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.orderId != widget.orderId ||
         oldWidget.destinationAddress != widget.destinationAddress ||
         oldWidget.destinationLat != widget.destinationLat ||
-        oldWidget.destinationLng != widget.destinationLng) {
+        oldWidget.destinationLng != widget.destinationLng ||
+        _stopsSignature(oldWidget.orderedRouteStops) !=
+            _stopsSignature(widget.orderedRouteStops)) {
       final dest = _destinationCoord;
       final liveDriver = widget.isDriverView
           ? DriverLocationService.instance.lastPosition
@@ -129,7 +156,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
       _originCoord = liveDriver != null
           ? LatLng(liveDriver.latitude, liveDriver.longitude)
           : LatLng(AppConstants.stationLat, AppConstants.stationLng);
-      _routePoints = _buildStreetGridFallbackRoute(_originCoord, dest);
+      _routePoints = _buildFallbackForCurrentStops(_originCoord, dest);
       _routeProgress = liveDriver != null ? 0.05 : 0.42;
       _driverCoord = liveDriver != null
           ? _originCoord
@@ -177,15 +204,28 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
   }
 
   Future<void> _fetchOsrmStreetRoute(LatLng start, LatLng end) async {
-    // 1. Primary: Mapbox Directions API (traffic-aware driving route + ETA)
+    final stops = widget.orderedRouteStops;
+    final String waypointString;
+    if (stops != null && stops.length >= 2) {
+      final capped = stops.take(24).toList();
+      waypointString = [
+        '${start.longitude},${start.latitude}',
+        ...capped.map((s) => '${s.lng},${s.lat}'),
+      ].join(';');
+    } else {
+      waypointString =
+          '${start.longitude},${start.latitude};${end.longitude},${end.latitude}';
+    }
+
+    // 1. Primary: Mapbox Directions API (traffic-aware multi-stop driving route + ETA)
     if (AppConstants.mapboxAccessToken.isNotEmpty) {
       try {
         final mbUrl = Uri.parse(
           'https://api.mapbox.com/directions/v5/mapbox/driving/'
-          '${start.longitude},${start.latitude};${end.longitude},${end.latitude}'
+          '$waypointString'
           '?geometries=geojson&overview=full&access_token=${AppConstants.mapboxAccessToken}',
         );
-        final mbRes = await http.get(mbUrl).timeout(const Duration(seconds: 5));
+        final mbRes = await http.get(mbUrl).timeout(const Duration(seconds: 6));
         if (mbRes.statusCode == 200 && mounted) {
           final data = jsonDecode(mbRes.body) as Map<String, dynamic>;
           final routes = data['routes'] as List<dynamic>?;
@@ -224,11 +264,11 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
       }
     }
 
-    // 2. Fallback: OSRM public driving route
+    // 2. Fallback: OSRM public driving route (supports multi-stop waypoints)
     try {
       final url = Uri.parse(
         'https://router.project-osrm.org/route/v1/driving/'
-        '${start.longitude},${start.latitude};${end.longitude},${end.latitude}'
+        '$waypointString'
         '?overview=full&geometries=geojson',
       );
       final response = await http.get(url).timeout(const Duration(seconds: 4));
@@ -686,6 +726,91 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                 ),
               ),
 
+              // Numbered Multi-Stop Route Markers (when 2+ stops are active on Driver Map)
+              if (widget.orderedRouteStops != null &&
+                  widget.orderedRouteStops!.length >= 2)
+                ...widget.orderedRouteStops!.map((stop) {
+                  final stopX = _lngToWorldX(stop.lng, _zoom) - leftWx;
+                  final stopY = _latToWorldY(stop.lat, _zoom) - topWy;
+                  final isCurrentFocus = stop.orderId == widget.orderId;
+                  return Positioned(
+                    left: stopX - 58,
+                    top: stopY - 54,
+                    width: 116,
+                    child: GestureDetector(
+                      onTap: () => widget.onOrderPinTapped?.call(stop.orderId),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isCurrentFocus
+                                  ? AppTheme.navyColor
+                                  : Colors.white.withValues(alpha: 0.94),
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(
+                                color: isCurrentFocus
+                                    ? AppTheme.secondaryColor
+                                    : const Color(0xFFCBD5E1),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.14),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              '#${stop.stopNumber} ${stop.label}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: isCurrentFocus
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Container(
+                            width: isCurrentFocus ? 30 : 24,
+                            height: isCurrentFocus ? 30 : 24,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isCurrentFocus
+                                  ? AppTheme.primaryColor
+                                  : const Color(0xFF0F172A),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.28),
+                                  blurRadius: 5,
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              '${stop.stopNumber}',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: isCurrentFocus ? 12 : 10.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                })
+              else
               // Customer Destination Pin (Foodpanda Black Circular Pin + Pointer + Address Tag)
               Positioned(
                 left: destX - 68,

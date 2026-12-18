@@ -11,6 +11,7 @@ import '../../services/api_service.dart';
 import '../../services/ai_support_service.dart';
 import '../../services/navigation_launcher.dart';
 import '../../services/driver_location_service.dart';
+import '../../services/route_optimizer_service.dart';
 import '../../services/chat_service.dart';
 import '../../widgets/realtime_chat_modal.dart';
 import '../../widgets/water_widgets.dart';
@@ -64,6 +65,7 @@ class _DriverDashboardState extends State<DriverDashboard>
   );
   String _selectedVehicleType = 'Motorcycle with Rack';
   String? _selectedActiveOrderId;
+  bool _useOptimizedRoute = true;
 
   // Gallon Collection search controller
   final TextEditingController _gallonSearchController = TextEditingController();
@@ -2146,11 +2148,33 @@ class _DriverDashboardState extends State<DriverDashboard>
       );
     }
 
-    final focusedJob = activeJobs.firstWhere(
-      (o) => o.id == _selectedActiveOrderId,
-      orElse: () => activeJobs.first,
+    final livePos = DriverLocationService.instance.lastPosition;
+    final routeResult = RouteOptimizerService.optimize(
+      orders: activeJobs,
+      startLat: livePos?.latitude,
+      startLng: livePos?.longitude,
     );
-    final otherJobs = activeJobs.where((o) => o.id != focusedJob.id).toList();
+    final displayedStops = _useOptimizedRoute
+        ? routeResult.stops
+        : routeResult.unoptimizedStops;
+    final displayedJobs = displayedStops.map((s) => s.order).toList();
+
+    final focusedJob = displayedJobs.firstWhere(
+      (o) => o.id == _selectedActiveOrderId,
+      orElse: () => displayedJobs.first,
+    );
+    final otherJobs = displayedJobs.where((o) => o.id != focusedJob.id).toList();
+    final mapRouteStops = displayedStops
+        .map(
+          (s) => (
+            orderId: s.order.id,
+            label: s.order.customerName.split(' ').first,
+            lat: s.lat,
+            lng: s.lng,
+            stopNumber: s.stopNumber,
+          ),
+        )
+        .toList();
 
     final cleanFocusId = focusedJob.id.startsWith('#')
         ? focusedJob.id.substring(1)
@@ -2218,25 +2242,173 @@ class _DriverDashboardState extends State<DriverDashboard>
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // Horizontal Order Selector Chips (if > 1 order)
-          if (activeJobs.length > 1) ...[
+          // Live Route Optimization Bar (Nearest-Neighbor + 2-Opt TSP)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: _useOptimizedRoute
+                  ? const Color(0xFF0284C7).withValues(alpha: isDark ? 0.18 : 0.08)
+                  : (isDark ? AppTheme.darkSurface : const Color(0xFFF8FAFC)),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: _useOptimizedRoute
+                    ? const Color(0xFF0284C7).withValues(alpha: 0.45)
+                    : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.alt_route_rounded,
+                      size: 16,
+                      color: _useOptimizedRoute
+                          ? const Color(0xFF0284C7)
+                          : AppTheme.mutedOf(context),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _useOptimizedRoute
+                            ? 'Route Optimized (NN + 2-Opt)'
+                            : 'Original Dispatch Order',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : AppTheme.navyColor,
+                        ),
+                      ),
+                    ),
+                    if (activeJobs.length > 1)
+                      InkWell(
+                        onTap: () {
+                          setState(() {
+                            _useOptimizedRoute = !_useOptimizedRoute;
+                            final nextFirst = (_useOptimizedRoute
+                                    ? routeResult.stops
+                                    : routeResult.unoptimizedStops)
+                                .first
+                                .order
+                                .id;
+                            _selectedActiveOrderId = nextFirst;
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _useOptimizedRoute
+                                ? const Color(0xFF0284C7)
+                                : (isDark
+                                    ? Colors.white12
+                                    : const Color(0xFFE2E8F0)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _useOptimizedRoute ? 'View Original' : 'Optimize Now',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: _useOptimizedRoute
+                                  ? Colors.white
+                                  : (isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF334155)),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      _useOptimizedRoute
+                          ? 'Total: ${routeResult.optimizedDistanceKm.toStringAsFixed(2)} km • ~${routeResult.estimatedTotalMins} mins'
+                          : 'Original: ${routeResult.unoptimizedDistanceKm.toStringAsFixed(2)} km',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                      ),
+                    ),
+                    if (activeJobs.length > 1 && routeResult.hasSavings)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Saved ${routeResult.distanceSavedKm.toStringAsFixed(2)} km (${routeResult.percentSaved.toStringAsFixed(0)}%)',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF059669),
+                          ),
+                        ),
+                      )
+                    else if (activeJobs.length > 1)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Already Optimal Order',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF059669),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Horizontal Order Selector Chips (ordered by Optimized or Original sequence)
+          if (displayedStops.length > 1) ...[
             SizedBox(
               height: 38,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: activeJobs.length,
+                itemCount: displayedStops.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, idx) {
-                  final job = activeJobs[idx];
+                  final stop = displayedStops[idx];
+                  final job = stop.order;
                   final isFocused = job.id == focusedJob.id;
                   final prefix = job.isCollectionJob ? 'Collect' : 'Delivery';
                   return ChoiceChip(
                     label: Text(
-                      'Stop ${idx + 1} ($prefix): ${job.customerName}',
+                      '#${stop.stopNumber} $prefix: ${job.customerName} (+${stop.legDistanceKm.toStringAsFixed(1)} km)',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: isFocused
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -2347,6 +2519,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                   isCollectionJob: focusedJob.isCollectionJob,
                   orderId: focusedJob.id,
                   otherActiveOrders: otherJobs,
+                  orderedRouteStops: mapRouteStops,
                   onOrderPinTapped: (orderId) {
                     setState(() {
                       _selectedActiveOrderId = orderId;
@@ -2371,14 +2544,14 @@ class _DriverDashboardState extends State<DriverDashboard>
           ),
           const SizedBox(height: 14),
 
-          // Scrollable List of Collapsible Active Delivery Cards
+          // Scrollable List of Collapsible Active Delivery Cards (in optimized/selected stop sequence)
           Expanded(
             flex: 5,
             child: ListView.separated(
-              itemCount: activeJobs.length,
+              itemCount: displayedJobs.length,
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
-                final job = activeJobs[index];
+                final job = displayedJobs[index];
                 final isFocused = job.id == focusedJob.id;
 
                 return AnimatedContainer(

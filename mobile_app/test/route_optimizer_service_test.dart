@@ -1,0 +1,112 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_app/models/order_model.dart';
+import 'package:mobile_app/services/route_optimizer_service.dart';
+
+OrderModel _makeOrder(String id, String name, double lat, double lng) {
+  return OrderModel(
+    id: id,
+    txnId: 'txn_$id',
+    customerId: 'cust_$id',
+    customerName: name,
+    customerPhone: '09170000000',
+    deliveryAddress: 'Pinned GPS ($lat, $lng)',
+    waterType: 'Purified Water',
+    quantity: 2,
+    pricePerUnit: 30.0,
+    totalAmount: 60.0,
+    paymentMethod: 'Cash on Delivery',
+    paymentStatus: 'Pending',
+    orderStatus: OrderStatus.onDelivery,
+    createdAt: DateTime(2026, 12, 18),
+    latitude: lat,
+    longitude: lng,
+  );
+}
+
+void main() {
+  group('RouteOptimizerService (Nearest-Neighbor + 2-Opt TSP)', () {
+    test('Single stop reports 0.00 km saved (no fake floor)', () {
+      final orders = [
+        _makeOrder('#ORD-1', 'Customer A', 13.2925, 123.7917),
+      ];
+      final res = RouteOptimizerService.optimize(
+        orders: orders,
+        startLat: 13.269063,
+        startLng: 123.810859,
+      );
+
+      expect(res.stops.length, 1);
+      expect(res.distanceSavedKm, 0.0);
+      expect(res.percentSaved, 0.0);
+      expect(res.hasSavings, isFalse);
+      expect(res.wasReordered, isFalse);
+    });
+
+    test('Zigzag multi-stop route is reordered to strictly shorter path', () {
+      // Origin: Bacacay Station (13.269, 123.811)
+      // Bad original order zigzags Far -> Near -> Very Far -> Mid
+      final orders = [
+        _makeOrder('#ORD-FAR', 'Far Stop', 13.3400, 123.7500),
+        _makeOrder('#ORD-NEAR', 'Near Stop', 13.2750, 123.8050),
+        _makeOrder('#ORD-MID', 'Mid Stop', 13.3050, 123.7800),
+      ];
+      final res = RouteOptimizerService.optimize(
+        orders: orders,
+        startLat: 13.269063,
+        startLng: 123.810859,
+      );
+
+      expect(res.stops.map((s) => s.order.id).toList(), [
+        '#ORD-NEAR',
+        '#ORD-MID',
+        '#ORD-FAR',
+      ]);
+      expect(res.wasReordered, isTrue);
+      expect(res.optimizedDistanceKm, lessThan(res.unoptimizedDistanceKm));
+      expect(
+        res.distanceSavedKm,
+        closeTo(res.unoptimizedDistanceKm - res.optimizedDistanceKm, 1e-6),
+      );
+      expect(res.percentSaved, greaterThan(20.0));
+      expect(res.hasSavings, isTrue);
+    });
+
+    test('Already-optimal order reports 0.00 km saved and is never worsened', () {
+      final orders = [
+        _makeOrder('#ORD-1', 'Stop 1', 13.2750, 123.8050),
+        _makeOrder('#ORD-2', 'Stop 2', 13.2950, 123.7900),
+        _makeOrder('#ORD-3', 'Stop 3', 13.3200, 123.7700),
+      ];
+      final res = RouteOptimizerService.optimize(
+        orders: orders,
+        startLat: 13.269063,
+        startLng: 123.810859,
+      );
+
+      expect(res.optimizedDistanceKm, lessThanOrEqualTo(res.unoptimizedDistanceKm));
+      expect(res.distanceSavedKm, 0.0);
+      expect(res.hasSavings, isFalse);
+    });
+
+    test('2-Opt improves a crossing-segment multi-stop tour', () {
+      // Origin at (0, 0). Greedy Nearest Neighbor can pick a sub-optimal jump
+      // that 2-Opt untangles cleanly.
+      final orders = [
+        _makeOrder('#ORD-A', 'A', 13.270, 123.820),
+        _makeOrder('#ORD-B', 'B', 13.270, 123.800),
+        _makeOrder('#ORD-C', 'C', 13.290, 123.825),
+        _makeOrder('#ORD-D', 'D', 13.290, 123.795),
+        _makeOrder('#ORD-E', 'E', 13.260, 123.840),
+      ];
+      final res = RouteOptimizerService.optimize(
+        orders: orders,
+        startLat: 13.269063,
+        startLng: 123.810859,
+      );
+
+      expect(res.stops.length, 5);
+      expect(res.optimizedDistanceKm, lessThan(res.unoptimizedDistanceKm));
+      expect(res.hasSavings, isTrue);
+    });
+  });
+}

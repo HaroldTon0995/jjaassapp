@@ -300,6 +300,223 @@ extension _AdminDeliveries on _AdminDashboardState {
               ],
             ),
           ),
+          const SizedBox(height: 20),
+
+          // Multi-Stop Route Optimization Panel (Nearest-Neighbor + 2-Opt TSP)
+          Builder(
+            builder: (context) {
+              final activeRouteOrders = allOrders
+                  .where(
+                    (o) =>
+                        !o.isWalkIn &&
+                        (o.orderStatus == OrderStatus.onDelivery ||
+                            o.orderStatus == OrderStatus.assigned),
+                  )
+                  .toList();
+              final pendingRouteOrders = allOrders
+                  .where(
+                    (o) =>
+                        !o.isWalkIn &&
+                        (o.orderStatus == OrderStatus.pending ||
+                            o.orderStatus == OrderStatus.confirmed),
+                  )
+                  .toList();
+              final bool usingPendingPreview =
+                  activeRouteOrders.isEmpty && pendingRouteOrders.isNotEmpty;
+              final routeSourceOrders = usingPendingPreview
+                  ? pendingRouteOrders
+                  : activeRouteOrders;
+
+              final routeResult = RouteOptimizerService.optimize(
+                orders: routeSourceOrders,
+                startLat: AppConstants.stationLat,
+                startLng: AppConstants.stationLng,
+              );
+              final stopsToShow = _adminShowOptimizedRoute
+                  ? routeResult.stops
+                  : routeResult.unoptimizedStops;
+
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18.0),
+                decoration: BoxDecoration(
+                  color: cardBgColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: routeSourceOrders.isNotEmpty
+                        ? const Color(0xFF0284C7).withValues(alpha: 0.35)
+                        : borderColor,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.alt_route_rounded,
+                                color: Color(0xFF0284C7),
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Route Optimization (${RouteOptimizerService.algorithmLabel})',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: valueTextColor,
+                                  ),
+                                ),
+                                Text(
+                                  routeSourceOrders.isEmpty
+                                      ? 'Origin: Station HQ (${AppConstants.stationPlusCode}) • Activates automatically when deliveries are queued'
+                                      : (usingPendingPreview
+                                          ? 'Previewing ${routeSourceOrders.length} Pending Dispatch stop(s) from Station HQ (${AppConstants.stationPlusCode})'
+                                          : 'Sequencing ${routeSourceOrders.length} Active Delivery stop(s) from Station HQ (${AppConstants.stationPlusCode})'),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: titleTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        if (routeSourceOrders.length > 1)
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment<bool>(
+                                value: true,
+                                label: Text(
+                                  'Optimized',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
+                                icon: Icon(Icons.auto_graph_rounded, size: 15),
+                              ),
+                              ButtonSegment<bool>(
+                                value: false,
+                                label: Text(
+                                  'Original Order',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
+                                icon: Icon(Icons.format_list_numbered_rounded, size: 15),
+                              ),
+                            ],
+                            selected: {_adminShowOptimizedRoute},
+                            onSelectionChanged: (selection) {
+                              setState(() {
+                                _adminShowOptimizedRoute = selection.first;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                    if (routeSourceOrders.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          _buildRouteStatPill(
+                            label: 'Unoptimized Path',
+                            value:
+                                '${routeResult.unoptimizedDistanceKm.toStringAsFixed(2)} km',
+                            color: Colors.blueGrey,
+                            isDark: isDark,
+                          ),
+                          _buildRouteStatPill(
+                            label: 'Optimized Path',
+                            value:
+                                '${routeResult.optimizedDistanceKm.toStringAsFixed(2)} km (~${routeResult.estimatedTotalMins} mins)',
+                            color: const Color(0xFF0284C7),
+                            isDark: isDark,
+                          ),
+                          _buildRouteStatPill(
+                            label: 'Distance Saved',
+                            value: routeResult.hasSavings
+                                ? '${routeResult.distanceSavedKm.toStringAsFixed(2)} km (${routeResult.percentSaved.toStringAsFixed(1)}%)'
+                                : '0.00 km (Already Optimal)',
+                            color: const Color(0xFF059669),
+                            isDark: isDark,
+                          ),
+                          if (routeResult.twoOptImproved)
+                            _buildRouteStatPill(
+                              label: 'Refinement',
+                              value: '2-Opt Improved',
+                              color: const Color(0xFF7C3AED),
+                              isDark: isDark,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: stopsToShow.map((stop) {
+                          final isSelected =
+                              _selectedDeliveryOrder?.id == stop.order.id;
+                          return ActionChip(
+                            avatar: CircleAvatar(
+                              backgroundColor: isSelected
+                                  ? Colors.white
+                                  : const Color(0xFF0284C7),
+                              child: Text(
+                                '${stop.stopNumber}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSelected
+                                      ? const Color(0xFF0284C7)
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                            label: Text(
+                              '${_resolveCustomerDisplayName(stop.order)} (${stop.order.id}) • +${stop.legDistanceKm.toStringAsFixed(2)} km',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : valueTextColor,
+                              ),
+                            ),
+                            backgroundColor: isSelected
+                                ? const Color(0xFF0284C7)
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.06)
+                                    : const Color(0xFFF1F5F9)),
+                            onPressed: () {
+                              setState(() {
+                                _selectedDeliveryOrder = stop.order;
+                              });
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
           const SizedBox(height: 24),
 
           // Daily Delivery Assignments & Live Feed
@@ -995,6 +1212,43 @@ extension _AdminDeliveries on _AdminDashboardState {
           },
         );
       },
+    );
+  }
+
+  Widget _buildRouteStatPill({
+    required String label,
+    required String value,
+    required Color color,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$label: ',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white70 : const Color(0xFF475569),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: isDark ? Colors.white : color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
