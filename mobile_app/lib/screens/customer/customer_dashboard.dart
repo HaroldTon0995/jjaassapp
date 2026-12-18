@@ -3849,7 +3849,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                           Text(
                                             desc.isNotEmpty
                                                 ? desc
-                                                : (name.toLowerCase().contains('set a') || name.toLowerCase().contains('new container')
+                                                : (name.toLowerCase().contains('complete set') ||
+                                                        name.toLowerCase().contains('set a') ||
+                                                        name.toLowerCase().contains('new container')
                                                     ? 'Brand new 5-gallon container filled with pure purified water. Ready to use, no exchange container needed.'
                                                     : 'Pure, safe, and refreshing purified drinking water refill.'),
                                             style: TextStyle(
@@ -7136,7 +7138,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     title: '💧 Products & Pricing',
                                     color: const Color(0xFF0284C7),
                                     questions: [
-                                      'What is the difference between Refill (₱30) and Set A (₱230)?',
+                                      'What is the difference between Refill (₱30) and Complete Set (₱230)?',
                                       'Should I choose 5-Gallon Slim or 5-Gallon Round?',
                                       'What are all your water products and prices?',
                                     ],
@@ -7179,7 +7181,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     title: '🇵🇭 Mga Tanong sa Filipino',
                                     color: const Color(0xFF0D9488),
                                     questions: [
-                                      'Magkano po ang mga produkto ninyong tubig at ano ang pagkakaiba ng refill sa Set A?',
+                                      'Magkano po ang mga produkto ninyong tubig at ano ang pagkakaiba ng refill sa Complete Set?',
                                       'Nasaan na po ang aking order sa kasalukuyan?',
                                       'Paano po magbayad gamit ang GCash o Cash on Delivery?',
                                       'Paano po mag-ulat ng sirang galon at humiling ng libreng palit?',

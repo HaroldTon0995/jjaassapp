@@ -72,7 +72,8 @@ class ReportService {
     int setProductQty = 0;
     for (var o in filteredOrders) {
       totalRevenue += o.totalAmount;
-      if (o.waterType.toLowerCase().contains('set a') ||
+      if (o.waterType.toLowerCase().contains('complete set') ||
+          o.waterType.toLowerCase().contains('set a') ||
           o.waterType.toLowerCase().contains('new container')) {
         setProductQty += o.quantity;
       } else {
@@ -80,7 +81,7 @@ class ReportService {
       }
     }
     double averageOrderValue = filteredOrders.isEmpty ? 0 : totalRevenue / filteredOrders.length;
-    String popularType = (purifiedJugQty >= setProductQty) ? 'Purified Water' : '19L + Container';
+    String popularType = (purifiedJugQty >= setProductQty) ? 'Purified Water' : 'Complete Set';
 
     pdf.addPage(
       pw.MultiPage(

@@ -67,7 +67,7 @@ class OrderProvider extends ChangeNotifier {
     },
     {
       'id': 'prod_set_a',
-      'name': '19L Water + New Container (Set A)',
+      'name': 'Complete Set',
       'category': 'water',
       'unit': 'Sets',
       'price': 230.0,
@@ -481,7 +481,10 @@ class OrderProvider extends ChangeNotifier {
       if (order.isCollectionJob) continue;
 
       final lower = order.waterType.toLowerCase();
-      final isNewContainerSale = lower.contains('set a') || lower.contains('new container');
+      final isNewContainerSale =
+          lower.contains('complete set') ||
+          lower.contains('set a') ||
+          lower.contains('new container');
       if (isNewContainerSale) continue; // Brand new container purchase, customer did not borrow
 
       // Only orders that are explicitly marked as borrowing containers, or contain borrowed tag
@@ -981,7 +984,7 @@ class OrderProvider extends ChangeNotifier {
   }) {
     final lowerName = name.toLowerCase();
     // 1. Deduct stock only for finite water set products (Purified Water never runs out)
-    if (lowerName.contains('set a')) {
+    if (lowerName.contains('complete set') || lowerName.contains('set a')) {
       final setIdx = _inventoryItems.indexWhere((p) => p['id'] == 'prod_set_a');
       if (setIdx != -1) {
         final currentStock = (_inventoryItems[setIdx]['stock'] as num).toDouble();
@@ -992,7 +995,10 @@ class OrderProvider extends ChangeNotifier {
 
     // 2. Physical Container Inventory Deduction:
     // In a water refilling station, regular refills with container exchange DO NOT deplete physical container stock!
-    final isNewContainerSale = lowerName.contains('set a') || lowerName.contains('new container');
+    final isNewContainerSale =
+        lowerName.contains('complete set') ||
+        lowerName.contains('set a') ||
+        lowerName.contains('new container');
 
     if (!isNewContainerSale && !isBorrowingContainers && !lowerName.contains('container') && !lowerName.contains('jug')) {
       adjustContainerReserves(emptyChange: qty, refilledChange: -qty);
@@ -1070,7 +1076,9 @@ class OrderProvider extends ChangeNotifier {
           (p['name'] == name ||
               lowerName.contains(p['name'].toString().toLowerCase()) ||
               p['name'].toString().toLowerCase().contains(lowerName) ||
-              (lowerName.contains('set a') && p['id'] == 'prod_set_a') ||
+              ((lowerName.contains('complete set') ||
+                      lowerName.contains('set a')) &&
+                  p['id'] == 'prod_set_a') ||
               (lowerName.contains('purified') && p['id'] == 'prod_purified')),
     );
     if (waterIdx != -1) {
@@ -1083,7 +1091,10 @@ class OrderProvider extends ChangeNotifier {
     }
 
     // 2. Container Inventory Refund
-    final isNewContainerSale = lowerName.contains('set a') || lowerName.contains('new container');
+    final isNewContainerSale =
+        lowerName.contains('complete set') ||
+        lowerName.contains('set a') ||
+        lowerName.contains('new container');
 
     // Walk-in order with customer's own container did not deduct container inventory
     if (isWalkIn && !isNewContainerSale && !isBorrowingContainers) {
@@ -1348,12 +1359,21 @@ class OrderProvider extends ChangeNotifier {
 
       final idx = _inventoryItems.indexWhere((i) => i['id'] == id);
       final isPurified = id == 'prod_purified';
+      final isSetA = id == 'prod_set_a';
       final newStock = isPurified ? 999999.0 : ((row['stock'] as num?)?.toDouble() ?? 0.0);
       final newCap = isPurified ? 999999.0 : ((row['capacity'] as num?)?.toDouble() ?? 100.0);
       final newPrice = (row['price'] as num?)?.toDouble() ?? 0.0;
-      final newName = isPurified ? 'Purified Water' : (row['name']?.toString() ?? '');
+      final rawRowName = (row['name']?.toString() ?? '').trim();
+      final isLegacySetAName =
+          isSetA &&
+          (rawRowName.isEmpty ||
+              rawRowName.toLowerCase() == '19l water + new container (set a)' ||
+              rawRowName.toLowerCase().contains('set a'));
+      final newName = isPurified
+          ? 'Purified Water'
+          : (isLegacySetAName ? 'Complete Set' : rawRowName);
       final newUnit = isPurified ? 'Gallons' : (row['unit']?.toString() ?? 'Units');
-      final newCat = row['category']?.toString() ?? 'water';
+      final newCat = isSetA ? 'water' : (row['category']?.toString() ?? 'water');
       final rawDesc = isPurified
           ? 'Purified drinking water refill (Always available)'
           : (row['description']?.toString() ?? '');
@@ -1364,12 +1384,15 @@ class OrderProvider extends ChangeNotifier {
           ? colImageUrl
           : (imgTagMatch?.group(1)?.trim() ?? '');
       final newIsActive = row['is_active'] is bool ? row['is_active'] as bool : true;
-      final newIsRefill = row['is_refill'] is bool
-          ? row['is_refill'] as bool
-          : (newCat == 'water' &&
-              (newUnit.toLowerCase() == 'gallons' ||
-                  newName.toLowerCase().contains('refill') ||
-                  newName.toLowerCase().contains('19l')));
+      final newIsRefill = isSetA
+          ? true
+          : (row['is_refill'] is bool
+              ? row['is_refill'] as bool
+              : (newCat == 'water' &&
+                  (newUnit.toLowerCase() == 'gallons' ||
+                      newName.toLowerCase().contains('refill') ||
+                      newName.toLowerCase().contains('complete set') ||
+                      newName.toLowerCase().contains('19l'))));
 
       if (idx != -1) {
         final cur = _inventoryItems[idx];
@@ -1535,7 +1558,12 @@ class OrderProvider extends ChangeNotifier {
             _inventoryItems[idx]['price'] = (cached['price'] as num).toDouble();
           }
           if (cached['name'] != null) {
-            _inventoryItems[idx]['name'] = cached['name'];
+            final cachedName = cached['name'].toString();
+            _inventoryItems[idx]['name'] =
+                (id == 'prod_set_a' &&
+                        cachedName.toLowerCase().contains('set a'))
+                    ? 'Complete Set'
+                    : cached['name'];
           }
           if (cached['unit'] != null) {
             _inventoryItems[idx]['unit'] = cached['unit'];
@@ -2285,7 +2313,10 @@ class OrderProvider extends ChangeNotifier {
 
       // Automatically resolve borrowed container on delivery completion (driver collects empty exchange jug)
       final lower = _orders[index].waterType.toLowerCase();
-      final isNewContainerSale = lower.contains('set a') || lower.contains('new container');
+      final isNewContainerSale =
+          lower.contains('complete set') ||
+          lower.contains('set a') ||
+          lower.contains('new container');
       if (!isNewContainerSale && !_orders[index].isCollectionJob && !_returnedGallonOrderIds.contains(orderId)) {
         returnBorrowedGallons(
           orderId: orderId,

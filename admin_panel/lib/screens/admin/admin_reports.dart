@@ -46,7 +46,8 @@ extension _AdminReports on _AdminDashboardState {
     int setProductQty = 0;
     for (var o in reportOrders) {
       totalRevenue += o.totalAmount;
-      if (o.waterType.toLowerCase().contains('set a') ||
+      if (o.waterType.toLowerCase().contains('complete set') ||
+          o.waterType.toLowerCase().contains('set a') ||
           o.waterType.toLowerCase().contains('new container')) {
         setProductQty += o.quantity;
       } else {
@@ -58,7 +59,7 @@ extension _AdminReports on _AdminDashboardState {
         : totalRevenue / reportOrders.length;
     String popularType = (purifiedJugQty >= setProductQty)
         ? 'Purified Water'
-        : '19L + Container';
+        : 'Complete Set';
 
     // 3. Group income for Chart Visualizer
     final List<Map<String, dynamic>> chartData = [];
