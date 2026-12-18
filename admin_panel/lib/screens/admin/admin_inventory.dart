@@ -23,24 +23,41 @@ extension _AdminInventory on _AdminDashboardState {
       text: isEditing ? (itemToEdit['description'] as String? ?? '') : '',
     );
 
-    String selectedCategory = isEditing
+    final rawCategory = isEditing
         ? (itemToEdit['category'] as String? ?? 'water')
         : 'water';
-    String selectedUnit = isEditing
+    const validCategories = ['water', 'bottled', 'container', 'seal'];
+    String selectedCategory = validCategories.contains(rawCategory)
+        ? rawCategory
+        : 'bottled';
+    const validUnits = [
+      'Gallons',
+      'Bottles',
+      'Cases',
+      'Packs',
+      'Jugs',
+      'Units',
+      'Pieces',
+      'Sets',
+    ];
+    final rawUnit = isEditing
         ? (itemToEdit['unit'] as String? ?? 'Gallons')
         : 'Gallons';
+    String selectedUnit = validUnits.contains(rawUnit) ? rawUnit : 'Units';
     String selectedImageUrl = isEditing
         ? (itemToEdit['image_url'] as String? ?? '')
         : '';
     Color selectedColor = isEditing
-        ? (itemToEdit['color'] as Color? ?? Colors.blue)
+        ? (itemToEdit['color'] as Color? ??
+            OrderProvider.defaultColorForCategory(selectedCategory))
         : Colors.blue;
     IconData selectedIcon = isEditing
-        ? (itemToEdit['icon'] as IconData? ?? Icons.water_drop_rounded)
+        ? (itemToEdit['icon'] as IconData? ??
+            OrderProvider.defaultIconForCategory(selectedCategory))
         : Icons.water_drop_rounded;
-    bool isRefill = isEditing
-        ? ((itemToEdit['is_refill'] ??
-                  (itemToEdit['category'] == 'water' &&
+    bool isRefill = selectedCategory == 'water'
+        ? (isEditing
+            ? ((itemToEdit['is_refill'] ??
                       (itemToEdit['unit']?.toString().toLowerCase() ==
                               'gallons' ||
                           (itemToEdit['name']
@@ -52,9 +69,10 @@ extension _AdminInventory on _AdminDashboardState {
                                   ?.toString()
                                   .toLowerCase()
                                   .contains('19l') ??
-                              false))))
-              as bool)
-        : (selectedCategory == 'water' && selectedUnit == 'Gallons');
+                              false)))
+                  as bool)
+            : true)
+        : false;
 
     showDialog(
       context: context,
@@ -91,7 +109,7 @@ extension _AdminInventory on _AdminDashboardState {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Category Selector
+                      // Category Selector (anchored cleanly below field)
                       Text(
                         'Category',
                         style: TextStyle(
@@ -101,200 +119,360 @@ extension _AdminInventory on _AdminDashboardState {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      DropdownButtonFormField<String>(
-                        initialValue: selectedCategory,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.category_rounded),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'water',
-                            child: Text(
-                              '💧 Water Product / Refill (Customer App)',
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: 'container',
-                            child: Text('🪣 Container & Jug Reserve'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'seal',
-                            child: Text('🛡️ Plastic Seals (Slim / Round)'),
-                          ),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
-                            setDialogState(() {
-                              selectedCategory = val;
-                              if (val == 'water') {
-                                selectedUnit = 'Gallons';
-                                selectedColor = Colors.blue;
-                                selectedIcon = Icons.water_drop_rounded;
-                                isRefill = true;
-                              } else if (val == 'seal') {
-                                selectedUnit = 'Pieces';
-                                selectedColor = Colors.teal;
-                                selectedIcon = Icons.verified_rounded;
-                                isRefill = false;
-                              } else {
-                                selectedUnit = 'Units';
-                                selectedColor = Colors.indigo;
-                                selectedIcon = Icons.local_drink_rounded;
-                                isRefill = false;
-                              }
-                            });
-                          }
+                      Builder(
+                        builder: (ctx) {
+                          const categoryOptions = <Map<String, dynamic>>[
+                            {
+                              'value': 'water',
+                              'label': 'Water Product / Refill (Customer App)',
+                              'icon': Icons.water_drop_rounded,
+                              'color': Colors.blue,
+                            },
+                            {
+                              'value': 'bottled',
+                              'label': 'Bottled Product (Customer App)',
+                              'icon': Icons.local_drink_rounded,
+                              'color': Colors.cyan,
+                            },
+                            {
+                              'value': 'container',
+                              'label': 'Container & Jug Reserve',
+                              'icon': Icons.inventory_2_rounded,
+                              'color': Colors.indigo,
+                            },
+                            {
+                              'value': 'seal',
+                              'label': 'Plastic Seals (Slim / Round)',
+                              'icon': Icons.verified_rounded,
+                              'color': Colors.teal,
+                            },
+                          ];
+                          final activeCat = categoryOptions.firstWhere(
+                            (o) => o['value'] == selectedCategory,
+                            orElse: () => categoryOptions.first,
+                          );
+                          final surfaceColor = AppTheme.surfaceOf(ctx);
+                          final borderCol = AppTheme.borderOf(ctx);
+                          final headingCol = AppTheme.headingOf(ctx);
+
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              return PopupMenuButton<String>(
+                                tooltip: 'Select Category',
+                                position: PopupMenuPosition.under,
+                                offset: const Offset(0, 6),
+                                color: surfaceColor,
+                                elevation: 8,
+                                constraints: BoxConstraints.tightFor(
+                                  width: constraints.maxWidth,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(color: borderCol),
+                                ),
+                                onSelected: (val) {
+                                  setDialogState(() {
+                                    selectedCategory = val;
+                                    if (val == 'water') {
+                                      selectedUnit = 'Gallons';
+                                      selectedColor = Colors.blue;
+                                      selectedIcon = Icons.water_drop_rounded;
+                                      isRefill = true;
+                                    } else if (val == 'bottled') {
+                                      selectedUnit = 'Bottles';
+                                      selectedColor = Colors.cyan;
+                                      selectedIcon = Icons.local_drink_rounded;
+                                      isRefill = false;
+                                      if (!isEditing &&
+                                          stockController.text.trim().isEmpty) {
+                                        stockController.text = '50';
+                                      }
+                                      if (!isEditing &&
+                                          capacityController.text
+                                              .trim()
+                                              .isEmpty) {
+                                        capacityController.text = '100';
+                                      }
+                                    } else if (val == 'seal') {
+                                      selectedUnit = 'Pieces';
+                                      selectedColor = Colors.teal;
+                                      selectedIcon = Icons.verified_rounded;
+                                      isRefill = false;
+                                    } else {
+                                      selectedUnit = 'Units';
+                                      selectedColor = Colors.indigo;
+                                      selectedIcon = Icons.inventory_2_rounded;
+                                      isRefill = false;
+                                    }
+                                  });
+                                },
+                                itemBuilder: (_) => categoryOptions.map((opt) {
+                                  final val = opt['value'] as String;
+                                  final label = opt['label'] as String;
+                                  final icon = opt['icon'] as IconData;
+                                  final color = opt['color'] as Color;
+                                  final isCurrent = val == selectedCategory;
+                                  return PopupMenuItem<String>(
+                                    value: val,
+                                    height: 44,
+                                    child: Row(
+                                      children: [
+                                        Icon(icon, size: 18, color: color),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            label,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: isCurrent
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: isCurrent
+                                                  ? AppTheme.primaryColor
+                                                  : headingCol,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (isCurrent)
+                                          const Icon(
+                                            Icons.check_rounded,
+                                            size: 18,
+                                            color: AppTheme.primaryColor,
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 13,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? AppTheme.darkSurfaceElevated
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: borderCol),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        activeCat['icon'] as IconData,
+                                        size: 20,
+                                        color: activeCat['color'] as Color,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          activeCat['label'] as String,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: headingCol,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        color: AppTheme.mutedOf(ctx),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
                         },
                       ),
                       const SizedBox(height: 12),
 
-                      // Customer App Ordering Mode Toggle
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isRefill
-                              ? const Color(0xFF0284C7).withValues(alpha: 0.08)
-                              : const Color(0xFF10B981).withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                      // Customer App Ordering Mode Toggle (only for Water category)
+                      if (selectedCategory == 'water') ...[
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
                             color: isRefill
-                                ? const Color(0xFF0284C7).withValues(alpha: 0.3)
-                                : const Color(
-                                    0xFF10B981,
-                                  ).withValues(alpha: 0.3),
+                                ? const Color(0xFF0284C7).withValues(alpha: 0.08)
+                                : const Color(0xFF10B981).withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isRefill
+                                  ? const Color(0xFF0284C7).withValues(alpha: 0.3)
+                                  : const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Customer App Order Placement',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () {
+                                        setDialogState(() {
+                                          isRefill = true;
+                                        });
+                                      },
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 8,
+                                          horizontal: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isRefill
+                                              ? const Color(0xFF0284C7)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.water_drop_rounded,
+                                              size: 16,
+                                              color: isRefill
+                                                  ? Colors.white
+                                                  : Colors.blueGrey,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                '5-Gallon Refill',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: isRefill
+                                                      ? Colors.white
+                                                      : Colors.blueGrey,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () {
+                                        setDialogState(() {
+                                          isRefill = false;
+                                        });
+                                      },
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 8,
+                                          horizontal: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: !isRefill
+                                              ? const Color(0xFF10B981)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.storefront_rounded,
+                                              size: 16,
+                                              color: !isRefill
+                                                  ? Colors.white
+                                                  : Colors.blueGrey,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                'Standalone Product',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: !isRefill
+                                                      ? Colors.white
+                                                      : Colors.blueGrey,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                isRefill
+                                    ? '💧 Shows in Top Refills section (Customer selects 5-Gallon Slim / Round jug types).'
+                                    : '📦 Shows in Station Products & Items (Direct [ - ] [ + ] quantity purchase).',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF475569),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Customer App Order Placement',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                              ),
+                        const SizedBox(height: 12),
+                      ] else if (selectedCategory == 'bottled') ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF10B981).withValues(alpha: 0.3),
                             ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () {
-                                      setDialogState(() {
-                                        isRefill = true;
-                                      });
-                                    },
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                        horizontal: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isRefill
-                                            ? const Color(0xFF0284C7)
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.water_drop_rounded,
-                                            size: 16,
-                                            color: isRefill
-                                                ? Colors.white
-                                                : Colors.blueGrey,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              '5-Gallon Refill',
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: isRefill
-                                                    ? Colors.white
-                                                    : Colors.blueGrey,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.storefront_rounded,
+                                size: 18,
+                                color: Color(0xFF10B981),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Automatically syncs to the Customer App so customers can order this bottled product immediately with live stock tracking.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF065F46),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () {
-                                      setDialogState(() {
-                                        isRefill = false;
-                                      });
-                                    },
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                        horizontal: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: !isRefill
-                                            ? const Color(0xFF10B981)
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.storefront_rounded,
-                                            size: 16,
-                                            color: !isRefill
-                                                ? Colors.white
-                                                : Colors.blueGrey,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              'Standalone Product',
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: !isRefill
-                                                    ? Colors.white
-                                                    : Colors.blueGrey,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              isRefill
-                                  ? '💧 Shows in Top Refills section (Customer selects 5-Gallon Slim / Round jug types).'
-                                  : '📦 Shows in Station Products & Items (Direct [ - ] [ + ] quantity purchase, e.g. 500ml Bottled Water, Jugs, Accessories).',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: isDark
-                                    ? Colors.white70
-                                    : const Color(0xFF475569),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
 
                       // Item Name
                       TextField(
@@ -326,43 +504,90 @@ extension _AdminInventory on _AdminDashboardState {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: selectedUnit,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Measurement Unit',
-                                prefixIcon: Icon(Icons.straighten_rounded),
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'Gallons',
-                                  child: Text('Gallons'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Jugs',
-                                  child: Text('Jugs'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Units',
-                                  child: Text('Units'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Pieces',
-                                  child: Text('Pieces'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Packs',
-                                  child: Text('Packs'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Sets',
-                                  child: Text('Sets'),
-                                ),
-                              ],
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setDialogState(() => selectedUnit = val);
-                                }
+                            child: LayoutBuilder(
+                              builder: (ctx, constraints) {
+                                final surfaceColor = AppTheme.surfaceOf(ctx);
+                                final borderCol = AppTheme.borderOf(ctx);
+                                final headingCol = AppTheme.headingOf(ctx);
+                                return PopupMenuButton<String>(
+                                  tooltip: 'Select Measurement Unit',
+                                  position: PopupMenuPosition.under,
+                                  offset: const Offset(0, 6),
+                                  color: surfaceColor,
+                                  elevation: 8,
+                                  constraints: BoxConstraints.tightFor(
+                                    width: constraints.maxWidth,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(color: borderCol),
+                                  ),
+                                  onSelected: (val) {
+                                    setDialogState(() => selectedUnit = val);
+                                  },
+                                  itemBuilder: (_) => validUnits.map((unitOpt) {
+                                    final isCurrent = unitOpt == selectedUnit;
+                                    return PopupMenuItem<String>(
+                                      value: unitOpt,
+                                      height: 40,
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              unitOpt,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: isCurrent
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                                color: isCurrent
+                                                    ? AppTheme.primaryColor
+                                                    : headingCol,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isCurrent)
+                                            const Icon(
+                                              Icons.check_rounded,
+                                              size: 16,
+                                              color: AppTheme.primaryColor,
+                                            ),
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
+                                  child: InputDecorator(
+                                    decoration: const InputDecoration(
+                                      labelText: 'Measurement Unit',
+                                      prefixIcon: Icon(
+                                        Icons.straighten_rounded,
+                                      ),
+                                      contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 12,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            selectedUnit,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: headingCol,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          size: 20,
+                                          color: AppTheme.mutedOf(ctx),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
                               },
                             ),
                           ),
@@ -370,8 +595,8 @@ extension _AdminInventory on _AdminDashboardState {
                       ),
                       const SizedBox(height: 12),
 
-                      // Stock & Capacity Row (hidden for Sellable Water Products / Refills)
-                      if (selectedCategory != 'water' && !isRefill) ...[
+                      // Stock & Capacity Row (shown for Bottled Products, Standalone Water, Containers, and Seals)
+                      if (selectedCategory != 'water' || !isRefill) ...[
                         Row(
                           children: [
                             Expanded(
@@ -569,13 +794,25 @@ extension _AdminInventory on _AdminDashboardState {
                   onPressed: () {
                     final name = nameController.text.trim();
                     final price = double.tryParse(priceController.text) ?? 0.0;
-                    final stock = double.tryParse(stockController.text) ?? 0.0;
+                    final bool effectiveIsRefill =
+                        selectedCategory == 'water' && isRefill;
+                    final bool showStockFields =
+                        selectedCategory != 'water' || !effectiveIsRefill;
+                    final stock = showStockFields
+                        ? (double.tryParse(stockController.text.trim()) ?? 0.0)
+                        : (isEditing
+                            ? ((itemToEdit['stock'] as num?)?.toDouble() ??
+                                999999.0)
+                            : 999999.0);
                     final rawCap = double.tryParse(
                       capacityController.text.trim(),
                     );
-                    final capacity = (rawCap == null || rawCap < stock)
-                        ? stock
-                        : rawCap;
+                    final capacity = showStockFields
+                        ? ((rawCap == null || rawCap < stock) ? stock : rawCap)
+                        : (isEditing
+                            ? ((itemToEdit['capacity'] as num?)?.toDouble() ??
+                                999999.0)
+                            : 999999.0);
                     final desc = descController.text.trim();
 
                     if (name.isEmpty || price < 0 || stock < 0) {
@@ -604,7 +841,7 @@ extension _AdminInventory on _AdminDashboardState {
                         icon: selectedIcon,
                         description: desc,
                         imageUrl: selectedImageUrl,
-                        isRefill: isRefill,
+                        isRefill: effectiveIsRefill,
                       );
                       Navigator.of(context).pop();
                       Helpers.showSnackBar(
@@ -623,12 +860,14 @@ extension _AdminInventory on _AdminDashboardState {
                         icon: selectedIcon,
                         description: desc,
                         imageUrl: selectedImageUrl,
-                        isRefill: isRefill,
+                        isRefill: effectiveIsRefill,
                       );
                       Navigator.of(context).pop();
                       Helpers.showSnackBar(
                         context,
-                        'New item "$name" added to inventory!',
+                        selectedCategory == 'bottled'
+                            ? '"$name" added and synced live to the Customer App!'
+                            : 'New item "$name" added to inventory!',
                       );
                     }
                   },
@@ -1356,7 +1595,10 @@ extension _AdminInventory on _AdminDashboardState {
   void _showDeleteItemDialog(bool isDark, Map<String, dynamic> item) {
     final String name = item['name'] as String? ?? 'Item';
     final String category = (item['category'] as String? ?? 'container');
-    final bool isSellable = category == 'water' || item['is_refill'] == true;
+    final bool isSellable =
+        category == 'water' ||
+        category == 'bottled' ||
+        item['is_refill'] == true;
     final confirmController = TextEditingController();
 
     showDialog(
@@ -3627,7 +3869,8 @@ extension _AdminInventory on _AdminDashboardState {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => setState(() {
                       _inventorySubTab = 3;
-                      if (_inventoryCategoryFilter == 'water') {
+                      if (_inventoryCategoryFilter == 'water' ||
+                          _inventoryCategoryFilter == 'bottled') {
                         _inventoryCategoryFilter = 'all';
                       }
                     }),
@@ -3932,6 +4175,13 @@ extension _AdminInventory on _AdminDashboardState {
                             Icons.water_drop_rounded,
                             isDark,
                           ),
+                          const SizedBox(width: 8),
+                          _buildInventoryCategoryFilterChip(
+                            'bottled',
+                            'Bottled Products (${scopedItems.where((i) => i['category'] == 'bottled').length})',
+                            Icons.local_drink_rounded,
+                            isDark,
+                          ),
                         ] else ...[
                           _buildInventoryCategoryFilterChip(
                             'all',
@@ -4075,11 +4325,6 @@ extension _AdminInventory on _AdminDashboardState {
 
                   final String category =
                       prod['category'] as String? ?? 'container';
-                  final bool isUnlimitedWater =
-                      category == 'water' ||
-                      prod['is_refill'] == true ||
-                      prod['id'] == 'prod_purified' ||
-                      name.toLowerCase() == 'purified water';
                   final bool isRefillItem =
                       prod['is_refill'] == true ||
                       (category == 'water' &&
@@ -4087,17 +4332,23 @@ extension _AdminInventory on _AdminDashboardState {
                               name.toLowerCase().contains('refill') ||
                               name.toLowerCase().contains('purified') ||
                               name.toLowerCase().contains('19l')));
+                  final bool isUnlimitedWater =
+                      (category == 'water' && isRefillItem) ||
+                      prod['id'] == 'prod_purified' ||
+                      name.toLowerCase() == 'purified water';
                   if (isUnlimitedWater) {
                     statusLabel = 'Always Available';
                     statusColor = const Color(0xFF047857);
                   }
                   final String categoryBadgeText = isRefillItem
                       ? 'Water Refill'
-                      : (category == 'water'
-                            ? 'Water Product'
-                            : (category == 'seal'
-                                  ? 'Plastic Seal'
-                                  : 'Container'));
+                      : (category == 'bottled'
+                            ? 'Bottled Product'
+                            : (category == 'water'
+                                  ? 'Water Product'
+                                  : (category == 'seal'
+                                        ? 'Plastic Seal'
+                                        : 'Container')));
 
                   return Container(
                     padding: const EdgeInsets.all(16.0),

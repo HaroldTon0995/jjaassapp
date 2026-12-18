@@ -868,10 +868,24 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   // Global Header Search Router
   void _handleGlobalSearch(String rawQuery) {
-    final query = rawQuery.trim().toLowerCase();
+    final trimmed = rawQuery.trim();
+    final query = trimmed.toLowerCase();
     if (query.isEmpty) return;
 
-    if (query.contains('user') ||
+    final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+    bool isExactPageWord(List<String> words) => words.contains(query);
+
+    if (query == 'dashboard' ||
+        query == 'overview' ||
+        query == 'home' ||
+        query.contains('dashboard') ||
+        query.contains('overview')) {
+      setState(() {
+        _selectedTab = 0;
+        _activeSidebarMenu = 0;
+      });
+      Helpers.showSnackBar(context, 'Navigated to Dashboard Overview');
+    } else if (query.contains('user') ||
         query.contains('role') ||
         query.contains('account') ||
         query.contains('customer') ||
@@ -879,26 +893,39 @@ class _AdminDashboardState extends State<AdminDashboard> {
       setState(() {
         _selectedTab = 3;
         _activeSidebarMenu = 3;
-        _searchController.text = rawQuery.trim();
+        _searchController.text = isExactPageWord([
+          'user',
+          'users',
+          'user management',
+          'role',
+          'roles',
+          'account',
+          'accounts',
+        ])
+            ? ''
+            : trimmed;
       });
       _applyFilters();
       Helpers.showSnackBar(
         context,
-        'Navigated to Users & Roles for "$rawQuery"',
+        'Navigated to Users & Roles for "$trimmed"',
       );
     } else if (query.contains('order') ||
         query.startsWith('#col') ||
         query.startsWith('#ord') ||
-        query.startsWith('col') ||
-        query.startsWith('ord')) {
+        query.startsWith('col-') ||
+        query.startsWith('ord-')) {
       setState(() {
         _selectedTab = 1;
         _activeSidebarMenu = 1;
-        _orderSearchController.text = rawQuery.trim();
+        _orderSearchController.text =
+            isExactPageWord(['order', 'orders', 'orders management'])
+                ? ''
+                : trimmed;
       });
       Helpers.showSnackBar(
         context,
-        'Navigated to Orders Management for "$rawQuery"',
+        'Navigated to Orders Management for "$trimmed"',
       );
     } else if (query.contains('deliver') ||
         query.contains('fleet') ||
@@ -908,23 +935,49 @@ class _AdminDashboardState extends State<AdminDashboard> {
       setState(() {
         _selectedTab = 2;
         _activeSidebarMenu = 2;
-        _deliveriesSearchController.text = rawQuery.trim();
+        _deliveriesSearchController.text = isExactPageWord([
+          'delivery',
+          'deliveries',
+          'fleet',
+          'fleet deliveries',
+        ])
+            ? ''
+            : trimmed;
       });
       Helpers.showSnackBar(
         context,
-        'Navigated to Fleet Deliveries for "$rawQuery"',
+        'Navigated to Fleet Deliveries for "$trimmed"',
       );
     } else if (query.contains('invent') ||
         query.contains('stock') ||
         query.contains('tank') ||
         query.contains('gallon') ||
-        query.contains('jug')) {
+        query.contains('jug') ||
+        query.contains('bottle') ||
+        query.contains('seal') ||
+        query.contains('refill') ||
+        query.contains('product')) {
       setState(() {
         _selectedTab = 4;
         _activeSidebarMenu = 4;
-        _inventorySearchController.text = rawQuery.trim();
+        if (query.contains('seal') ||
+            query.contains('container') ||
+            query.contains('jug')) {
+          _inventorySubTab = 3;
+        } else if (query.contains('bottle') || query.contains('refill')) {
+          _inventorySubTab = 0;
+        }
+        _inventorySearchController.text = isExactPageWord([
+          'inventory',
+          'stock',
+          'stocks',
+          'product',
+          'products',
+        ])
+            ? ''
+            : trimmed;
       });
-      Helpers.showSnackBar(context, 'Navigated to Inventory for "$rawQuery"');
+      Helpers.showSnackBar(context, 'Navigated to Inventory for "$trimmed"');
     } else if (query.contains('pay') ||
         query.contains('gcash') ||
         query.contains('cash') ||
@@ -933,9 +986,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
       setState(() {
         _selectedTab = 5;
         _activeSidebarMenu = 5;
-        _paymentsSearchController.text = rawQuery.trim();
+        _paymentsSearchController.text =
+            isExactPageWord(['payment', 'payments', 'sales', 'revenue'])
+                ? ''
+                : trimmed;
       });
-      Helpers.showSnackBar(context, 'Navigated to Payments for "$rawQuery"');
+      Helpers.showSnackBar(context, 'Navigated to Payments for "$trimmed"');
     } else if (query.contains('report') ||
         query.contains('analyt') ||
         query.contains('kpi') ||
@@ -946,11 +1002,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
       });
       Helpers.showSnackBar(
         context,
-        'Navigated to Analytics & Reports for "$rawQuery"',
+        'Navigated to Analytics & Reports for "$trimmed"',
       );
-    } else if (query.contains('ai') ||
+    } else if (RegExp(r'\b(ai|bot)\b').hasMatch(query) ||
         query.contains('chat') ||
-        query.contains('bot') ||
         query.contains('support') ||
         query.contains('aquabot')) {
       setState(() {
@@ -959,7 +1014,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       });
       Helpers.showSnackBar(
         context,
-        'Navigated to AI Chat Support for "$rawQuery"',
+        'Navigated to AI Chat Support for "$trimmed"',
       );
     } else if (query.contains('setting') ||
         query.contains('permit') ||
@@ -970,31 +1025,93 @@ class _AdminDashboardState extends State<AdminDashboard> {
         _selectedTab = 8;
         _activeSidebarMenu = 8;
       });
-      Helpers.showSnackBar(context, 'Navigated to Settings for "$rawQuery"');
+      Helpers.showSnackBar(context, 'Navigated to Settings for "$trimmed"');
     } else {
-      // Check if matches an order id or customer in order provider
-      final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+      // Search live records across Orders, Inventory, Users, and Payments
       final hasOrder = orderProvider.orders.any(
         (o) =>
             o.id.toLowerCase().contains(query) ||
-            o.customerName.toLowerCase().contains(query),
+            o.customerName.toLowerCase().contains(query) ||
+            o.waterType.toLowerCase().contains(query),
       );
       if (hasOrder) {
         setState(() {
           _selectedTab = 1;
           _activeSidebarMenu = 1;
-          _orderSearchController.text = rawQuery.trim();
+          _orderSearchController.text = trimmed;
         });
-        Helpers.showSnackBar(context, 'Found matching order for "$rawQuery"');
-      } else {
+        Helpers.showSnackBar(context, 'Found matching order for "$trimmed"');
+        return;
+      }
+
+      final matchingInv = orderProvider.inventoryItems.where((item) {
+        final name = (item['name']?.toString() ?? '').toLowerCase();
+        final desc = (item['description']?.toString() ?? '').toLowerCase();
+        final cat = (item['category']?.toString() ?? '').toLowerCase();
+        return name.contains(query) ||
+            desc.contains(query) ||
+            cat.contains(query);
+      }).toList();
+      if (matchingInv.isNotEmpty) {
+        final firstMatch = matchingInv.first;
+        final cat = (firstMatch['category']?.toString() ?? '').toLowerCase();
+        final isPhysical = cat == 'container' || cat == 'seal';
+        setState(() {
+          _selectedTab = 4;
+          _activeSidebarMenu = 4;
+          _inventorySubTab = isPhysical ? 3 : 0;
+          _inventoryCategoryFilter = 'all';
+          _inventorySearchController.text = trimmed;
+        });
+        Helpers.showSnackBar(
+          context,
+          'Found matching inventory item for "$trimmed"',
+        );
+        return;
+      }
+
+      final hasUser = _allUsers.any(
+        (u) =>
+            u.name.toLowerCase().contains(query) ||
+            u.email.toLowerCase().contains(query) ||
+            u.role.name.toLowerCase().contains(query),
+      );
+      if (hasUser) {
         setState(() {
           _selectedTab = 3;
           _activeSidebarMenu = 3;
-          _searchController.text = rawQuery.trim();
+          _searchController.text = trimmed;
         });
         _applyFilters();
-        Helpers.showSnackBar(context, 'Searching database for "$rawQuery"...');
+        Helpers.showSnackBar(context, 'Found matching user for "$trimmed"');
+        return;
       }
+
+      final hasPayment = orderProvider.orders.any(
+        (o) =>
+            o.txnId.toLowerCase().contains(query) ||
+            o.paymentMethod.toLowerCase().contains(query) ||
+            o.paymentStatus.toLowerCase().contains(query),
+      );
+      if (hasPayment) {
+        setState(() {
+          _selectedTab = 5;
+          _activeSidebarMenu = 5;
+          _paymentsSearchController.text = trimmed;
+        });
+        Helpers.showSnackBar(
+          context,
+          'Found matching payment record for "$trimmed"',
+        );
+        return;
+      }
+
+      // No matching page or live record found: stay on current page & notify
+      Helpers.showSnackBar(
+        context,
+        'No matching page or record found for "$trimmed".',
+        isError: true,
+      );
     }
   }
 

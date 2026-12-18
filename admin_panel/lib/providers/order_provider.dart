@@ -22,6 +22,8 @@ class OrderProvider extends ChangeNotifier {
     switch (category) {
       case 'water':
         return Colors.blue;
+      case 'bottled':
+        return Colors.cyan;
       case 'container':
         return Colors.indigo;
       case 'seal':
@@ -35,8 +37,10 @@ class OrderProvider extends ChangeNotifier {
     switch (category) {
       case 'water':
         return Icons.water_drop_rounded;
-      case 'container':
+      case 'bottled':
         return Icons.local_drink_rounded;
+      case 'container':
+        return Icons.inventory_2_rounded;
       case 'seal':
         return Icons.verified_rounded;
       default:
@@ -1304,7 +1308,11 @@ class OrderProvider extends ChangeNotifier {
       final aName = (m.group(2) ?? '').trim().toLowerCase();
       if (aQty > 0 && aName.isNotEmpty) {
         final aIdx = _inventoryItems.indexWhere(
-          (i) => i['category'] == 'accessory' && aName.contains(i['name'].toString().toLowerCase()),
+          (i) =>
+              (i['category'] == 'bottled' ||
+                  i['category'] == 'accessory' ||
+                  (i['category'] == 'water' && i['is_refill'] != true)) &&
+              aName.contains(i['name'].toString().toLowerCase()),
         );
         if (aIdx != -1) {
           refundItemStockById(_inventoryItems[aIdx]['id'] as String, aQty);
@@ -1319,8 +1327,8 @@ class OrderProvider extends ChangeNotifier {
   void deductItemStockById(String id, int qty) {
     final idx = _inventoryItems.indexWhere((i) => i['id'] == id);
     if (idx != -1) {
-      if (_inventoryItems[idx]['category'] == 'water' ||
-          _inventoryItems[idx]['is_refill'] == true) {
+      if (_inventoryItems[idx]['is_refill'] == true ||
+          _inventoryItems[idx]['id'] == 'prod_purified') {
         return;
       }
       final currentStock = (_inventoryItems[idx]['stock'] as num).toDouble();

@@ -21,6 +21,8 @@ class OrderProvider extends ChangeNotifier {
     switch (category) {
       case 'water':
         return Colors.blue;
+      case 'bottled':
+        return Colors.cyan;
       case 'container':
         return Colors.indigo;
       case 'seal':
@@ -34,8 +36,10 @@ class OrderProvider extends ChangeNotifier {
     switch (category) {
       case 'water':
         return Icons.water_drop_rounded;
-      case 'container':
+      case 'bottled':
         return Icons.local_drink_rounded;
+      case 'container':
+        return Icons.inventory_2_rounded;
       case 'seal':
         return Icons.verified_rounded;
       default:
@@ -1140,7 +1144,11 @@ class OrderProvider extends ChangeNotifier {
       final aName = (m.group(2) ?? '').trim().toLowerCase();
       if (aQty > 0 && aName.isNotEmpty) {
         final aIdx = _inventoryItems.indexWhere(
-          (i) => i['category'] == 'accessory' && aName.contains(i['name'].toString().toLowerCase()),
+          (i) =>
+              (i['category'] == 'bottled' ||
+                  i['category'] == 'accessory' ||
+                  (i['category'] == 'water' && i['is_refill'] != true)) &&
+              aName.contains(i['name'].toString().toLowerCase()),
         );
         if (aIdx != -1) {
           refundItemStockById(_inventoryItems[aIdx]['id'] as String, aQty);
@@ -1155,8 +1163,8 @@ class OrderProvider extends ChangeNotifier {
   void deductItemStockById(String id, int qty) {
     final idx = _inventoryItems.indexWhere((i) => i['id'] == id);
     if (idx != -1) {
-      if (_inventoryItems[idx]['category'] == 'water' ||
-          _inventoryItems[idx]['is_refill'] == true) {
+      if (_inventoryItems[idx]['is_refill'] == true ||
+          _inventoryItems[idx]['id'] == 'prod_purified') {
         return;
       }
       final currentStock = (_inventoryItems[idx]['stock'] as num).toDouble();
@@ -1409,10 +1417,16 @@ class OrderProvider extends ChangeNotifier {
       }
     }
 
-    // Remove items ONLY if explicitly deleted by Admin
+    // Remove items explicitly deleted by Admin or custom items removed from Supabase
     final toRemove = _inventoryItems.where((i) {
       final id = i['id']?.toString() ?? '';
-      return _deletedProductIds.contains(id);
+      if (_deletedProductIds.contains(id)) return true;
+      final isCustomAdminItem = id.startsWith('item_') &&
+          id != 'item_slim_gallon' &&
+          id != 'item_round_gallon';
+      return fetchedIds.isNotEmpty &&
+          isCustomAdminItem &&
+          !fetchedIds.contains(id);
     }).map((i) => i['id'] as String).toList();
 
     if (toRemove.isNotEmpty) {
@@ -1792,14 +1806,19 @@ class OrderProvider extends ChangeNotifier {
         deliveryAddress.toLowerCase().contains('pickup');
 
     _orders.insert(0, newOrder);
-    deductProductStock(
-      waterType,
-      quantity,
-      isWalkIn: isOrderWalkIn,
-      isBorrowingContainers: isBorrowingContainers,
-      borrowedSlimQty: borrowedSlimQty,
-      borrowedRoundQty: borrowedRoundQty,
-    );
+    final isStandaloneOnlyOrder = addonItems != null &&
+        addonItems.values.any((q) => q > 0) &&
+        RegExp(r'^\d+\s*x\s*').hasMatch(waterType.trim());
+    if (!isStandaloneOnlyOrder) {
+      deductProductStock(
+        waterType,
+        quantity,
+        isWalkIn: isOrderWalkIn,
+        isBorrowingContainers: isBorrowingContainers,
+        borrowedSlimQty: borrowedSlimQty,
+        borrowedRoundQty: borrowedRoundQty,
+      );
+    }
     if (addonItems != null) {
       addonItems.forEach((id, qty) {
         if (qty > 0) {

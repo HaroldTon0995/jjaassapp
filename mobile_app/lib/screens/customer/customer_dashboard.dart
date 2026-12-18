@@ -3427,7 +3427,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           runSpacing: 4,
                           children: [
                             Text(
-                              'JJAASS Station Products',
+                              'Bottled Water & Station Products',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
@@ -3435,7 +3435,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               ),
                             ),
                             Text(
-                              '${stationItems.length} available • Max 150 per item',
+                              '${stationItems.length} available • Order alone or with refill',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
@@ -3458,8 +3458,25 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               final name = item['name'] as String;
                               final price = (item['price'] as num?)?.toDouble() ?? 0.0;
                               final stock = (item['stock'] as num?)?.toDouble() ?? 0.0;
-                              final isOut = stock <= 0;
-                              final qty = _selectedAddonQuantities[id] ?? 0;
+                              final unit = (item['unit']?.toString() ?? 'Units');
+                              final availableStock = stock.floor();
+                              final isOut = availableStock <= 0;
+                              final rawQty = _selectedAddonQuantities[id] ?? 0;
+                              final maxAddon = availableStock < 150 ? availableStock : 150;
+                              final qty = rawQty > maxAddon ? maxAddon : rawQty;
+                              if (rawQty > maxAddon) {
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted) {
+                                    setState(() {
+                                      if (maxAddon <= 0) {
+                                        _selectedAddonQuantities.remove(id);
+                                      } else {
+                                        _selectedAddonQuantities[id] = maxAddon;
+                                      }
+                                    });
+                                  }
+                                });
+                              }
                               final isSelected = qty > 0;
                               final Color color = item['color'] as Color? ?? Colors.teal;
                               final IconData icon = item['icon'] as IconData? ?? Icons.inventory_2_rounded;
@@ -3510,13 +3527,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppTheme.primaryColor.withValues(alpha: 0.06)
-                                      : (isOut ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC)),
+                                      ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.16 : 0.06)
+                                      : (isDark
+                                          ? AppTheme.darkSurfaceElevated
+                                          : (isOut ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC))),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: isSelected
-                                        ? AppTheme.navyColor
-                                        : (isOut ? Colors.red.withValues(alpha: 0.2) : const Color(0xFFCBD5E1)),
+                                        ? AppTheme.primaryColor
+                                        : (isOut
+                                            ? Colors.red.withValues(alpha: 0.3)
+                                            : AppTheme.borderOf(context)),
                                     width: isSelected ? 1.8 : 1.0,
                                   ),
                                 ),
@@ -3571,15 +3592,23 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.bold,
-                                        color: isOut ? const Color(0xFF94A3B8) : AppTheme.navyColor,
+                                        color: isOut
+                                            ? AppTheme.mutedOf(context)
+                                            : AppTheme.headingOf(context),
                                       ),
                                     ),
                                     Text(
-                                      'Max: 150 units',
+                                      isOut
+                                          ? '0 $unit left'
+                                          : '$availableStock $unit in stock',
                                       style: TextStyle(
                                         fontSize: 10,
-                                        color: AppTheme.mutedOf(context),
-                                        fontWeight: FontWeight.w500,
+                                        color: isOut
+                                            ? Colors.redAccent
+                                            : (availableStock <= 10
+                                                ? Colors.orange.shade700
+                                                : AppTheme.mutedOf(context)),
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     const Spacer(),
@@ -3593,7 +3622,6 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     else
                                       Builder(
                                         builder: (context) {
-                                          const int maxAddon = 150;
                                           return Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
