@@ -1,3 +1,5 @@
+import '../core/constants/app_constants.dart';
+
 class DriverLocationModel {
   final String driverId;
   final String driverName;
@@ -37,8 +39,8 @@ class DriverLocationModel {
       driverId: json['driver_id']?.toString() ?? json['driverId']?.toString() ?? '',
       driverName: json['driver_name']?.toString() ?? json['driverName']?.toString() ?? 'Driver',
       orderId: json['order_id']?.toString() ?? json['orderId']?.toString(),
-      latitude: (json['latitude'] as num?)?.toDouble() ?? 14.5995,
-      longitude: (json['longitude'] as num?)?.toDouble() ?? 120.9842,
+      latitude: (json['latitude'] as num?)?.toDouble() ?? AppConstants.stationLat,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? AppConstants.stationLng,
       heading: (json['heading'] as num?)?.toDouble() ?? 0.0,
       speed: (json['speed'] as num?)?.toDouble() ?? 0.0,
       updatedAt: json['updated_at'] != null

@@ -108,5 +108,26 @@ void main() {
       expect(res.optimizedDistanceKm, lessThan(res.unoptimizedDistanceKm));
       expect(res.hasSavings, isTrue);
     });
+
+    test('OrderModel extracts pinned GPS from deliveryAddress when columns are null', () {
+      final parsedPlain = OrderModel.parseCoordsFromAddress(
+        'Pinned GPS Delivery (13.267192, 123.818046) [BORROWED_SLIM:1]',
+      );
+      expect(parsedPlain, isNotNull);
+      expect(parsedPlain!.lat, closeTo(13.267192, 1e-6));
+      expect(parsedPlain.lng, closeTo(123.818046, 1e-6));
+
+      final parsedLabeled = OrderModel.parseCoordsFromAddress(
+        'Purok 2, Brgy. Hindi, Bacacay, Albay (GPS: 13.292500, 123.791700)',
+      );
+      expect(parsedLabeled, isNotNull);
+      expect(parsedLabeled!.lat, closeTo(13.2925, 1e-6));
+      expect(parsedLabeled.lng, closeTo(123.7917, 1e-6));
+
+      final noPin = OrderModel.parseCoordsFromAddress(
+        'Purok 2, Brgy. Hindi, Bacacay, Albay',
+      );
+      expect(noPin, isNull);
+    });
   });
 }

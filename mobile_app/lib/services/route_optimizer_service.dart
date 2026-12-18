@@ -86,7 +86,8 @@ class RouteOptimizerService {
     }
     final cleanAddr = order.deliveryAddress.toLowerCase();
     final coordMatch = RegExp(
-      r'\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)',
+      r'\((?:gps:\s*)?(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)',
+      caseSensitive: false,
     ).firstMatch(cleanAddr);
     if (coordMatch != null) {
       final parsedLat = double.tryParse(coordMatch.group(1)!);

@@ -2932,12 +2932,16 @@ class _DriverDashboardState extends State<DriverDashboard>
                             ),
                           ElevatedButton.icon(
                             onPressed: () {
-                              final double lat = job.latitude ?? 14.5995;
-                              final double lng = job.longitude ?? 120.9842;
+                              final resolved =
+                                  NavigationLauncher.resolvePinnedCoords(
+                                    lat: job.latitude,
+                                    lng: job.longitude,
+                                    address: job.deliveryAddress,
+                                  );
                               NavigationLauncher.showNavigationSheet(
                                 context,
-                                lat: lat,
-                                lng: lng,
+                                lat: resolved?.lat,
+                                lng: resolved?.lng,
                                 customerName: job.customerName,
                                 address: job.deliveryAddress,
                                 phone: job.customerPhone,

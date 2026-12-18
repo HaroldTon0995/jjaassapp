@@ -1,17 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
+import '../models/order_model.dart';
 
 class NavigationLauncher {
+  static String _cleanDisplayAddress(String raw) {
+    return raw
+        .replaceAll(RegExp(r'\[[^\]]+\]'), '')
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .trim();
+  }
+
+  static String _buildBacacayAddressQuery(String address) {
+    final cleaned = _cleanDisplayAddress(address)
+        .replaceAll(
+          RegExp(
+            r'\((?:GPS:\s*)?-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\)',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(RegExp(r'Pinned GPS Delivery', caseSensitive: false), '')
+        .trim();
+    if (cleaned.isEmpty) {
+      return 'Bacacay, Albay, Philippines';
+    }
+    final lower = cleaned.toLowerCase();
+    if (lower.contains('albay') || lower.contains('philippines')) {
+      return cleaned;
+    }
+    if (lower.contains('bacacay')) {
+      return '$cleaned, Albay, Philippines';
+    }
+    return '$cleaned, Bacacay, Albay, Philippines';
+  }
+
+  /// Resolves the exact pinned coordinates from explicit [lat]/[lng] or embedded
+  /// `(lat, lng)` / `(GPS: lat, lng)` inside [address]. Never falls back to Manila.
+  static ({double lat, double lng})? resolvePinnedCoords({
+    double? lat,
+    double? lng,
+    String? address,
+  }) {
+    if (lat != null && lng != null) {
+      return (lat: lat, lng: lng);
+    }
+    return OrderModel.parseCoordsFromAddress(address);
+  }
+
   /// Launches turn-by-turn navigation in the driver's native Google Maps app
-  /// using the exact GPS coordinates pinned by the customer.
+  /// using the exact GPS coordinates pinned by the customer (or their Bacacay, Albay
+  /// text address if no GPS pin exists — never Manila).
   static Future<bool> openGoogleMapsNavigation({
-    required double lat,
-    required double lng,
+    double? lat,
+    double? lng,
     String? address,
   }) async {
+    final resolved = resolvePinnedCoords(lat: lat, lng: lng, address: address);
+    final String destinationParam = resolved != null
+        ? '${resolved.lat.toStringAsFixed(6)},${resolved.lng.toStringAsFixed(6)}'
+        : Uri.encodeComponent(_buildBacacayAddressQuery(address ?? ''));
+
     // 1. First attempt: Native Android Google Navigation intent (starts turn-by-turn directly)
-    final nativeUri = Uri.parse('google.navigation:q=$lat,$lng&mode=d');
+    final nativeUri = Uri.parse('google.navigation:q=$destinationParam&mode=d');
     try {
       if (await canLaunchUrl(nativeUri)) {
         return await launchUrl(nativeUri, mode: LaunchMode.externalApplication);
@@ -20,7 +71,7 @@ class NavigationLauncher {
 
     // 2. Second attempt: Google Maps Directions universal web/app URL
     final universalUri = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving',
+      'https://www.google.com/maps/dir/?api=1&destination=$destinationParam&travelmode=driving',
     );
     try {
       if (await canLaunchUrl(universalUri)) {
@@ -28,27 +79,45 @@ class NavigationLauncher {
       }
     } catch (_) {}
 
-    // 3. Fallback: Search by address or coordinates in web browser
+    // 3. Fallback: Search by coordinates or address in web browser
     final fallbackUri = Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+      'https://www.google.com/maps/search/?api=1&query=$destinationParam',
     );
     return await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
   }
 
-  /// Launches Waze navigation directly to the customer's pinned location.
+  /// Launches Waze navigation directly to the customer's pinned location
+  /// (or searches their Bacacay, Albay address if no GPS pin exists).
   static Future<bool> openWazeNavigation({
-    required double lat,
-    required double lng,
+    double? lat,
+    double? lng,
+    String? address,
   }) async {
-    final nativeUri = Uri.parse('waze://?ll=$lat,$lng&navigate=yes');
+    final resolved = resolvePinnedCoords(lat: lat, lng: lng, address: address);
+    if (resolved != null) {
+      final ll =
+          '${resolved.lat.toStringAsFixed(6)},${resolved.lng.toStringAsFixed(6)}';
+      final nativeUri = Uri.parse('waze://?ll=$ll&navigate=yes');
+      try {
+        if (await canLaunchUrl(nativeUri)) {
+          return await launchUrl(nativeUri, mode: LaunchMode.externalApplication);
+        }
+      } catch (_) {}
+
+      final webUri = Uri.parse('https://waze.com/ul?ll=$ll&navigate=yes');
+      return await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    }
+
+    final query = Uri.encodeComponent(_buildBacacayAddressQuery(address ?? ''));
+    final nativeSearch = Uri.parse('waze://?q=$query&navigate=yes');
     try {
-      if (await canLaunchUrl(nativeUri)) {
-        return await launchUrl(nativeUri, mode: LaunchMode.externalApplication);
+      if (await canLaunchUrl(nativeSearch)) {
+        return await launchUrl(nativeSearch, mode: LaunchMode.externalApplication);
       }
     } catch (_) {}
 
-    final webUri = Uri.parse('https://waze.com/ul?ll=$lat,$lng&navigate=yes');
-    return await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    final webSearch = Uri.parse('https://waze.com/ul?q=$query&navigate=yes');
+    return await launchUrl(webSearch, mode: LaunchMode.externalApplication);
   }
 
   /// Calls the customer's phone number.
@@ -67,20 +136,24 @@ class NavigationLauncher {
   /// - Call Customer
   static void showNavigationSheet(
     BuildContext context, {
-    required double lat,
-    required double lng,
+    double? lat,
+    double? lng,
     required String customerName,
     required String address,
     String? phone,
   }) {
+    final resolved = resolvePinnedCoords(lat: lat, lng: lng, address: address);
+    final cleanAddress = _cleanDisplayAddress(address);
+    final isDark = AppTheme.isDark(context);
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkSurface : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
@@ -92,7 +165,7 @@ class NavigationLauncher {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: isDark ? Colors.white24 : Colors.grey[300],
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -103,7 +176,7 @@ class NavigationLauncher {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -117,19 +190,19 @@ class NavigationLauncher {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Driver Navigation',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.navyColor,
+                            color: AppTheme.headingOf(ctx),
                           ),
                         ),
                         Text(
                           'Customer: $customerName',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF475569),
+                            color: AppTheme.mutedOf(ctx),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -143,9 +216,13 @@ class NavigationLauncher {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,11 +237,13 @@ class NavigationLauncher {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            address,
-                            style: const TextStyle(
+                            cleanAddress.isNotEmpty
+                                ? cleanAddress
+                                : 'Bacacay, Albay, Philippines',
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
+                              color: AppTheme.textOf(ctx),
                             ),
                           ),
                         ),
@@ -172,7 +251,9 @@ class NavigationLauncher {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Exact GPS Pin: ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+                      resolved != null
+                          ? 'Exact GPS Pin: ${resolved.lat.toStringAsFixed(6)}, ${resolved.lng.toStringAsFixed(6)}'
+                          : 'Destination Address: ${_buildBacacayAddressQuery(address)}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF0284C7),
@@ -189,17 +270,26 @@ class NavigationLauncher {
                 child: ElevatedButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    openGoogleMapsNavigation(lat: lat, lng: lng, address: address);
+                    openGoogleMapsNavigation(
+                      lat: resolved?.lat,
+                      lng: resolved?.lng,
+                      address: address,
+                    );
                   },
                   icon: const Icon(Icons.map_rounded, color: Colors.white, size: 20),
                   label: const Text(
                     'Navigate with Google Maps (Voice Directions)',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1D63B8),
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -210,17 +300,33 @@ class NavigationLauncher {
                 child: OutlinedButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    openWazeNavigation(lat: lat, lng: lng);
+                    openWazeNavigation(
+                      lat: resolved?.lat,
+                      lng: resolved?.lng,
+                      address: address,
+                    );
                   },
-                  icon: const Icon(Icons.alt_route_rounded, color: Color(0xFF0F172A), size: 20),
-                  label: const Text(
+                  icon: Icon(
+                    Icons.alt_route_rounded,
+                    color: AppTheme.headingOf(ctx),
+                    size: 20,
+                  ),
+                  label: Text(
                     'Navigate with Waze',
-                    style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(ctx),
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    side: BorderSide(
+                      color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                      width: 1.5,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -233,15 +339,27 @@ class NavigationLauncher {
                       Navigator.pop(ctx);
                       callPhone(phone);
                     },
-                    icon: const Icon(Icons.phone_rounded, color: Color(0xFF10B981), size: 20),
+                    icon: const Icon(
+                      Icons.phone_rounded,
+                      color: Color(0xFF10B981),
+                      size: 20,
+                    ),
                     label: Text(
                       'Call Customer ($phone)',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF10B981),
+                      ),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Color(0xFF10B981), width: 1.5),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      side: const BorderSide(
+                        color: Color(0xFF10B981),
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),

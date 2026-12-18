@@ -163,7 +163,25 @@ class OrderModel {
     return 'Customer';
   }
 
+  /// Extracts embedded `(lat, lng)` or `(GPS: lat, lng)` coordinates from an address string.
+  static ({double lat, double lng})? parseCoordsFromAddress(String? address) {
+    if (address == null || address.isEmpty) return null;
+    final match = RegExp(
+      r'\((?:GPS:\s*)?(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)',
+      caseSensitive: false,
+    ).firstMatch(address);
+    if (match == null) return null;
+    final lat = double.tryParse(match.group(1)!);
+    final lng = double.tryParse(match.group(2)!);
+    if (lat == null || lng == null) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return (lat: lat, lng: lng);
+  }
+
   factory OrderModel.fromJson(Map<String, dynamic> json) {
+    final parsedAddrCoords = parseCoordsFromAddress(
+      json['deliveryAddress']?.toString(),
+    );
     return OrderModel(
       id: json['id'] as String,
       txnId: json['txnId'] as String,
@@ -187,10 +205,10 @@ class OrderModel {
       distance: json['distance'] as String? ?? '1.5 km',
       latitude: json['latitude'] != null
           ? (json['latitude'] as num).toDouble()
-          : null,
+          : parsedAddrCoords?.lat,
       longitude: json['longitude'] != null
           ? (json['longitude'] as num).toDouble()
-          : null,
+          : parsedAddrCoords?.lng,
       deliveryNote: json['deliveryNote'] as String?,
       isBorrowingContainers:
           (json['deliveryAddress']?.toString().contains('[GALLONS_RETURNED]') ??
