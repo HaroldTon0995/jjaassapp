@@ -183,6 +183,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            const SizedBox(height: 8),
             Center(
               child: Container(
                 padding: const EdgeInsets.all(8),
@@ -313,15 +314,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    RecaptchaWidget(
-                      siteKey: AppConstants.recaptchaSiteKey,
-                      bridgeUrl: AppConstants.recaptchaBridgeUrl,
-                      resetTrigger: _recaptchaResetCounter,
-                      onTokenChanged: (token) {
-                        if (mounted) {
-                          setState(() => _recaptchaToken = token);
-                        }
-                      },
+                    Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: 306,
+                          child: RecaptchaWidget(
+                            siteKey: AppConstants.recaptchaSiteKey,
+                            bridgeUrl: AppConstants.recaptchaBridgeUrl,
+                            resetTrigger: _recaptchaResetCounter,
+                            onTokenChanged: (token) {
+                              if (mounted) {
+                                setState(() => _recaptchaToken = token);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

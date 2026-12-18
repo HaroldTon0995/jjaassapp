@@ -103,18 +103,23 @@ class CustomerLocationStorage {
     }
 
     // Sync to Supabase user profile in background if available
+    // (profiles table stores `address` text, not separate latitude/longitude columns)
     if (_isSupabaseConfigured && userId != null && userId.isNotEmpty) {
       try {
         final client = Supabase.instance.client;
-        await client.from('profiles').update({
-          'latitude': latitude,
-          'longitude': longitude,
-          if (addressLabel != null && addressLabel.isNotEmpty)
-            'address': addressLabel,
-          'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', userId);
+        final coordSuffix = '(${locationData.formattedCoordinates})';
+        final rawLabel = (addressLabel ?? '').trim();
+        final profileAddress = rawLabel.isEmpty
+            ? 'Pinned GPS Delivery $coordSuffix'
+            : rawLabel.contains(coordSuffix)
+                ? rawLabel
+                : '$rawLabel $coordSuffix';
+        await client
+            .from('profiles')
+            .update({'address': profileAddress})
+            .eq('id', userId);
         debugPrint(
-          'CustomerLocationStorage: Synced location to Supabase profile.',
+          'CustomerLocationStorage: Synced location to Supabase profile address.',
         );
       } catch (e) {
         debugPrint('CustomerLocationStorage Supabase sync error: $e');
@@ -144,30 +149,72 @@ class CustomerLocationStorage {
     if (_isSupabaseConfigured && userId != null && userId.isNotEmpty) {
       try {
         final client = Supabase.instance.client;
-        final res = await client
+        // 3a. Parse GPS coordinates from profiles.address if saved there
+        final profileRes = await client
             .from('profiles')
-            .select('latitude, longitude, address')
+            .select('address')
             .eq('id', userId)
             .maybeSingle();
 
-        if (res != null &&
-            res['latitude'] != null &&
-            res['longitude'] != null) {
-          final lat = (res['latitude'] as num).toDouble();
-          final lng = (res['longitude'] as num).toDouble();
-          final addr = res['address'] as String?;
+        final profileAddr = (profileRes?['address'] ?? '').toString().trim();
+        final coordMatch = RegExp(
+          r'\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)',
+        ).firstMatch(profileAddr);
+
+        double? lat = coordMatch != null
+            ? double.tryParse(coordMatch.group(1)!)
+            : null;
+        double? lng = coordMatch != null
+            ? double.tryParse(coordMatch.group(2)!)
+            : null;
+        String? label = profileAddr.isNotEmpty
+            ? profileAddr
+                .replaceAll(
+                  RegExp(r'\s*\(-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\)'),
+                  '',
+                )
+                .trim()
+            : null;
+
+        // 3b. Otherwise fall back to the customer's latest GPS-pinned order
+        if (lat == null || lng == null) {
+          final orderRes = await client
+              .from('orders')
+              .select('latitude, longitude, "deliveryAddress"')
+              .eq('customerId', userId)
+              .not('latitude', 'is', null)
+              .not('longitude', 'is', null)
+              .order('createdAt', ascending: false)
+              .limit(1)
+              .maybeSingle();
+
+          if (orderRes != null &&
+              orderRes['latitude'] != null &&
+              orderRes['longitude'] != null) {
+            lat = (orderRes['latitude'] as num).toDouble();
+            lng = (orderRes['longitude'] as num).toDouble();
+            final orderAddr = (orderRes['deliveryAddress'] ?? '')
+                .toString()
+                .replaceAll(RegExp(r'\[[^\]]+\]'), '')
+                .trim();
+            if (orderAddr.isNotEmpty) {
+              label = orderAddr;
+            }
+          }
+        }
+
+        if (lat != null && lng != null) {
           final data = CustomerLocationData(
             latitude: lat,
             longitude: lng,
-            addressLabel: addr,
+            addressLabel: (label != null && label.isNotEmpty) ? label : null,
           );
-          // Cache locally
-          await savePinnedLocation(
-            latitude: lat,
-            longitude: lng,
-            addressLabel: addr,
-            userId: userId,
-          );
+          // Cache locally without triggering another Supabase write
+          try {
+            final jsonStr = jsonEncode(data.toJson());
+            await LocationStoragePlatform.saveString(_getKey(userId), jsonStr);
+            await LocationStoragePlatform.saveString(_defaultKey, jsonStr);
+          } catch (_) {}
           return data;
         }
       } catch (e) {

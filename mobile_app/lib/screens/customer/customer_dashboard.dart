@@ -1305,7 +1305,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            order.deliveryAddress,
+                            order.deliveryAddress
+                                .replaceAll(RegExp(r'\[[^\]]+\]'), '')
+                                .replaceAll(RegExp(r'\s{2,}'), ' ')
+                                .trim(),
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.mutedOf(context),
@@ -3877,7 +3880,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                               ? Icons.check_circle_rounded
                                               : Icons.radio_button_unchecked_rounded,
                                           color: isSelected
-                                              ? AppTheme.navyColor
+                                              ? (AppTheme.isDark(context)
+                                                  ? AppTheme.secondaryColor
+                                                  : AppTheme.navyColor)
                                               : const Color(0xFF94A3B8),
                                           size: 20,
                                         ),
@@ -4978,6 +4983,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
               ],
             ),
           ),
+          const SizedBox(height: 76),
         ],
       ),
     );
@@ -5731,7 +5737,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             ),
             const SizedBox(height: 10),
             Text(
-              order.deliveryAddress,
+              order.deliveryAddress
+                  .replaceAll(RegExp(r'\[[^\]]+\]'), '')
+                  .replaceAll(RegExp(r'\s{2,}'), ' ')
+                  .trim(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -7102,7 +7111,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         ),
                       ),
                       subtitle: Text(
-                        'Tap to browse 4 inquiry topics for instant answers',
+                        'Tap to browse 6 inquiry topics for instant answers',
                         style: TextStyle(
                           fontSize: 11,
                           color: AppTheme.mutedOf(context),

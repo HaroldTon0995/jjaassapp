@@ -1779,7 +1779,7 @@ class _DriverDashboardState extends State<DriverDashboard>
       {
         'title': 'Deliveries Map',
         'icon': Icons.map_rounded,
-        'color': AppTheme.navyColor,
+        'color': isDark ? AppTheme.secondaryColor : AppTheme.navyColor,
         'tab': 1,
       },
       {
@@ -3968,7 +3968,8 @@ class _DriverDashboardState extends State<DriverDashboard>
       '.',
     )[0];
     final cleanAddress = job.deliveryAddress
-        .replaceAll(RegExp(r'\[BORROWED_[^\]]+\]'), '')
+        .replaceAll(RegExp(r'\[[^\]]+\]'), '')
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
 
     return InkWell(
@@ -4523,7 +4524,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                           ),
                         ),
                         subtitle: Text(
-                          'Tap to browse 4 driver topics for instant answers',
+                          'Tap to browse 6 driver topics for instant answers',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.mutedOf(context),

@@ -235,10 +235,21 @@ class _RealtimeChatModalState extends State<RealtimeChatModal> {
 
       for (var o in customerOrders) {
         final driverId = (o.driverId ?? '').trim();
-        final driverLabel = o.driverName != null && o.driverName!.isNotEmpty
-            ? o.driverName!
+        final rawDriverName = (o.driverName ?? '').trim();
+        final lowerDriver = rawDriverName.toLowerCase();
+        final isWalkInPlaceholder =
+            lowerDriver.contains('not needed') ||
+            lowerDriver.contains('walk-in') ||
+            lowerDriver.contains('walk in') ||
+            lowerDriver == 'pickup' ||
+            lowerDriver == 'n/a' ||
+            lowerDriver == 'none' ||
+            lowerDriver == 'unassigned';
+        if (isWalkInPlaceholder) continue;
+        final driverLabel = rawDriverName.isNotEmpty
+            ? rawDriverName
             : 'Assigned Driver';
-        if (driverId.isEmpty && (o.driverName == null || o.driverName!.isEmpty)) {
+        if (driverId.isEmpty && rawDriverName.isEmpty) {
           continue;
         }
         final convoId = driverId.isNotEmpty
