@@ -3423,7 +3423,7 @@ extension _AdminInventory on _AdminDashboardState {
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: Image.asset(
-                                  'assets/images/slim_gallon.png',
+                                  'assets/images/slim_container.jpg',
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, _, _) => const Icon(
                                     Icons.water_drop_rounded,
@@ -3626,7 +3626,7 @@ extension _AdminInventory on _AdminDashboardState {
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: Image.asset(
-                                  'assets/images/round_gallon.png',
+                                  'assets/images/round_container.jpg',
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, _, _) => const Icon(
                                     Icons.water_drop_rounded,
@@ -4811,8 +4811,8 @@ extension _AdminInventory on _AdminDashboardState {
                           clipBehavior: Clip.antiAlias,
                           child: Image.asset(
                             isSlim
-                                ? 'assets/images/slim_gallon.png'
-                                : 'assets/images/round_gallon.png',
+                                ? 'assets/images/slim_container.jpg'
+                                : 'assets/images/round_container.jpg',
                             fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => Icon(
                               Icons.water_drop_rounded,

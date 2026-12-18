@@ -103,10 +103,10 @@ class ApiService {
         try {
           final ordersRes = await client
               .from('orders')
-              .select('customer_id, customer_name');
+              .select('customerId, customerName');
           for (final row in (ordersRes as List)) {
-            final cid = (row['customer_id'] ?? '').toString().trim();
-            final cname = (row['customer_name'] ?? '').toString().trim();
+            final cid = (row['customerId'] ?? '').toString().trim();
+            final cname = (row['customerName'] ?? '').toString().trim();
             if (cid.isNotEmpty &&
                 cname.isNotEmpty &&
                 cname.toLowerCase() != 'new user') {

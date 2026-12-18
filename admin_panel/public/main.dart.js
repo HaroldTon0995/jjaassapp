@@ -59940,7 +59940,7 @@ q=t.V
 p=A.b([new A.bc(0,B.aq,B.V.L(0.03),B.eI,10)],q)
 o=B.b0.L(0.12)
 n=A.y(12)
-n=A.L(d,A.Fs("assets/images/slim_gallon.png",new A.aGb(),B.h3,d,d),B.bq,d,d,new A.K(o,d,d,n,d,d,B.C),d,44,d,d,d,d,44)
+n=A.L(d,A.Fs("assets/images/slim_container.jpg",new A.aGb(),B.h3,d,d),B.bq,d,d,new A.K(o,d,d,n,d,d,B.C),d,44,d,d,d,d,44)
 o=e.d
 m=e.e
 l=t.p
@@ -59979,7 +59979,7 @@ p=A.ao(p,k?1.5:1)
 q=A.b([new A.bc(0,B.aq,B.V.L(0.03),B.eI,10)],q)
 j=B.dp.L(0.12)
 i=A.y(12)
-i=A.L(d,A.Fs("assets/images/round_gallon.png",new A.aGc(),B.h3,d,d),B.bq,d,d,new A.K(j,d,d,i,d,d,B.C),d,44,d,d,d,d,44)
+i=A.L(d,A.Fs("assets/images/round_container.jpg",new A.aGc(),B.h3,d,d),B.bq,d,d,new A.K(j,d,d,i,d,d,B.C),d,44,d,d,d,d,44)
 o=A.ag(A.a8(A.b([A.m("5-Gallon Round Container",d,d,d,A.C(d,d,o,d,d,d,d,d,d,d,d,16,d,d,B.K,d,d,!0,d,d,d,d,d,d,d,d),d,d,d),B.c2,A.m("Standard Water Dispenser Model",d,d,d,A.C(d,d,m,d,d,d,d,d,d,d,d,11,d,d,B.aF,d,d,!0,d,d,d,d,d,d,d,d),d,d,d)],l),B.P,B.p,B.r),1)
 if(s)j=B.aT
 else j=k?B.cB:B.aD
@@ -60230,7 +60230,7 @@ e=j?a4.d:B.hm.L(0.4)
 e=A.ao(e,j?1:1.5)
 d=f?B.b0.L(0.12):B.dp.L(0.12)
 c=A.y(12)
-b=f?"assets/images/slim_gallon.png":"assets/images/round_gallon.png"
+b=f?"assets/images/slim_container.jpg":"assets/images/round_container.jpg"
 c=A.L(a5,A.Fs(b,new A.aG3(f),B.h3,a5,a5),B.bq,a5,a5,new A.K(d,a5,a5,c,a5,a5,B.C),a5,48,a5,a5,a5,a5,48)
 r=A.m(r,a5,a5,a5,A.C(a5,a5,a4.e,a5,a5,a5,a5,a5,a5,a5,a5,15,a5,a5,B.K,a5,a5,!0,a5,a5,a5,a5,a5,a5,a5,a5),a5,a5,a5)
 d=(f?B.b0:B.dp).L(0.12)
@@ -62643,12 +62643,12 @@ a=t.N
 l=A.z(a,a)
 p=9
 s=12
-return A.k(n.b9("orders").oD("customer_id, customer_name"),$async$ne)
+return A.k(n.b9("orders").oD("customerId, customerName"),$async$ne)
 case 12:k=a9
 for(a0=J.bR(k);a0.u();){j=a0.gS()
-a1=J.bb(j,"customer_id")
+a1=J.bb(j,"customerId")
 i=B.m.X(J.Y(a1==null?"":a1))
-a1=J.bb(j,"customer_name")
+a1=J.bb(j,"customerName")
 h=B.m.X(J.Y(a1==null?"":a1))
 if(J.b0(i)!==0&&J.b0(h)!==0&&h.toLowerCase()!=="new user")J.cU(l,i,h)}p=4
 s=11
