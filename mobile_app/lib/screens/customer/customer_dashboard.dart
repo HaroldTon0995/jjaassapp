@@ -28,7 +28,9 @@ import '../../widgets/location_picker_modal.dart';
 import '../../services/chat_service.dart';
 import '../../widgets/realtime_chat_modal.dart';
 import '../../models/delivery_issue_model.dart';
+import '../../models/notification_model.dart';
 import '../../services/delivery_issue_service.dart';
+import '../../services/notification_service.dart';
 import '../../widgets/report_delivery_issue_modal.dart';
 import '../../widgets/app_download_qr_card.dart';
 import '../../widgets/live_rider_tracker_card.dart';
@@ -137,6 +139,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   // Live Delivery Issue Resolution Notification Tracking (active session only)
   final Map<String, String> _knownIssueStatuses = {};
   final Set<String> _notifiedIssueEvents = {};
+  bool _isRefundPopupShowing = false;
 
   @override
   void initState() {
@@ -147,6 +150,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       userId: auth.currentUser?.id,
       role: 'customer',
     );
+    NotificationService.instance.init(auth.currentUser?.id);
+    NotificationService.instance.addListener(_onNotificationsChanged);
     DeliveryIssueService.instance.init();
     CompliancePermitService.instance.loadPermits();
     ProfileAvatarService.loadAvatar();
@@ -361,10 +366,408 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     );
   }
 
+  void _onNotificationsChanged() {
+    if (!mounted || _isRefundPopupShowing) return;
+    final pendingRefundNotif =
+        NotificationService.instance.nextUnreadRefundConfirmed;
+    if (pendingRefundNotif == null) return;
+    _isRefundPopupShowing = true;
+    NotificationService.instance.markPopupShown(pendingRefundNotif.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _isRefundPopupShowing = false;
+        return;
+      }
+      _showRefundConfirmedPopup(pendingRefundNotif);
+    });
+  }
+
+  Future<void> _showRefundConfirmedPopup(NotificationModel notif) async {
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return AlertDialog(
+            backgroundColor: AppTheme.surfaceOf(ctx),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.successBgOf(ctx),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: AppTheme.successTextOf(ctx),
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'GCash Refund Confirmed',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.headingOf(ctx),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (notif.orderId != null && notif.orderId!.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.infoBgOf(ctx),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Order ${notif.orderId}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isDark
+                            ? const Color(0xFF7DD3FC)
+                            : const Color(0xFF0369A1),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Text(
+                  notif.message,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: AppTheme.textOf(ctx),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.successBgOf(ctx),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppTheme.success.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 18,
+                        color: AppTheme.successTextOf(ctx),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Open your GCash app to verify that the refunded balance has arrived.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.successTextOf(ctx),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton.icon(
+                onPressed: () {
+                  NotificationService.instance.markAsRead(notif.id);
+                  Navigator.pop(ctx);
+                  RealtimeChatModal.show(context);
+                },
+                icon: const Icon(Icons.support_agent_rounded, size: 16),
+                label: const Text('Need Help? Chat Admin'),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  NotificationService.instance.markAsRead(notif.id);
+                  Navigator.pop(ctx);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF059669),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.check_circle_rounded, size: 16),
+                label: const Text('Got It, Checked GCash'),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      _isRefundPopupShowing = false;
+    }
+  }
+
+  Widget _buildNotificationBellButton({required bool onDarkAppBar}) {
+    return ListenableBuilder(
+      listenable: NotificationService.instance,
+      builder: (context, _) {
+        final unread = NotificationService.instance.unreadCount;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: _showCustomerNotificationsDialog,
+              icon: Icon(
+                unread > 0
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_none_rounded,
+                color: onDarkAppBar ? Colors.white : AppTheme.headingOf(context),
+              ),
+            ),
+            if (unread > 0)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    child: Center(
+                      child: Text(
+                        unread > 9 ? '9+' : '$unread',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showCustomerNotificationsDialog() {
+    NotificationService.instance.refresh();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return ListenableBuilder(
+          listenable: NotificationService.instance,
+          builder: (dialogCtx, _) {
+            final items = NotificationService.instance.notifications;
+            final unread = NotificationService.instance.unreadCount;
+            final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
+            return AlertDialog(
+              backgroundColor: AppTheme.surfaceOf(dialogCtx),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.notifications_rounded,
+                    color: AppTheme.primaryColor,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Notifications',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.headingOf(dialogCtx),
+                      ),
+                    ),
+                  ),
+                  if (unread > 0)
+                    TextButton(
+                      onPressed: () =>
+                          NotificationService.instance.markAllAsRead(),
+                      child: const Text(
+                        'Mark All Read',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              content: SizedBox(
+                width: 420,
+                height: 360,
+                child: items.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.notifications_off_outlined,
+                              size: 40,
+                              color: AppTheme.mutedOf(dialogCtx),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'No notifications yet.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.mutedOf(dialogCtx),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: AppTheme.borderOf(dialogCtx)),
+                        itemBuilder: (_, idx) {
+                          final n = items[idx];
+                          final isRefundConfirmed =
+                              n.type == 'refund_confirmed';
+                          final isRefundProcessing =
+                              n.type == 'refund_processing';
+                          final accentColor = isRefundConfirmed
+                              ? const Color(0xFF059669)
+                              : (isRefundProcessing
+                                  ? const Color(0xFF2563EB)
+                                  : AppTheme.primaryColor);
+                          final dt = n.createdAt.toLocal();
+                          final timeLabel =
+                              '${dt.month}/${dt.day} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+
+                          return InkWell(
+                            onTap: () {
+                              NotificationService.instance.markAsRead(n.id);
+                              if (isRefundConfirmed) {
+                                Navigator.pop(dialogCtx);
+                                _showRefundConfirmedPopup(n);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 10,
+                              ),
+                              color: n.isRead
+                                  ? Colors.transparent
+                                  : accentColor.withValues(
+                                      alpha: isDark ? 0.14 : 0.06,
+                                    ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  CircleAvatar(
+                                    radius: 17,
+                                    backgroundColor:
+                                        accentColor.withValues(alpha: 0.14),
+                                    child: Icon(
+                                      isRefundConfirmed
+                                          ? Icons.account_balance_wallet_rounded
+                                          : (isRefundProcessing
+                                              ? Icons.hourglass_top_rounded
+                                              : Icons.notifications_rounded),
+                                      size: 17,
+                                      color: accentColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                n.title,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: n.isRead
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w800,
+                                                  color: AppTheme.headingOf(
+                                                    dialogCtx,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              timeLabel,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                color:
+                                                    AppTheme.mutedOf(dialogCtx),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          n.message,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            height: 1.35,
+                                            color: AppTheme.textOf(dialogCtx),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogCtx),
+                  child: const Text('Close'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ChatService.instance.refreshMessages();
+      NotificationService.instance.refresh();
       _autoVerifyPendingGcashOrders();
     }
   }
@@ -410,6 +813,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     DeliveryIssueService.instance.removeListener(_onDeliveryIssuesChanged);
+    NotificationService.instance.removeListener(_onNotificationsChanged);
     _orderAddressController.dispose();
     _deliveryNoteController.dispose();
     _chatInputController.dispose();
@@ -1363,6 +1767,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
   Future<void> _handleLogout() async {
     ChatService.instance.resetSession();
+    NotificationService.instance.resetSession();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.logout();
     if (!mounted) return;
@@ -1440,6 +1845,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ],
               ),
               actions: [
+                _buildNotificationBellButton(onDarkAppBar: true),
                 Padding(
                   padding: const EdgeInsets.only(right: 12.0),
                   child: Consumer<AuthProvider>(
@@ -1591,13 +1997,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             ),
           ),
           const SizedBox(width: 20),
-          IconButton(
-            onPressed: () {},
-            icon: Icon(
-              Icons.notifications_none_rounded,
-              color: AppTheme.headingOf(context),
-            ),
-          ),
+          _buildNotificationBellButton(onDarkAppBar: false),
           ListenableBuilder(
             listenable: ChatService.instance,
             builder: (context, _) {

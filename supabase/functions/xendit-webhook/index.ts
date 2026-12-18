@@ -81,17 +81,23 @@ serve(async (req: Request) => {
 
     const adminClient = createClient(supabaseUrl, serviceKey);
 
-    let matchedOrder: { id: string; paymentStatus?: string; deliveryNote?: string } | null = null;
+    let matchedOrder: {
+      id: string;
+      customerId?: string;
+      totalAmount?: number;
+      paymentStatus?: string;
+      deliveryNote?: string;
+    } | null = null;
 
     // 1. Match by [XENDIT_REFUND:<id>] tag in deliveryNote
     if (refundId) {
       const { data: rows } = await adminClient
         .from("orders")
-        .select('id, "paymentStatus", "deliveryNote"')
+        .select('id, "customerId", "totalAmount", "paymentStatus", "deliveryNote"')
         .ilike("deliveryNote", `%[XENDIT_REFUND:${refundId}]%`)
         .limit(1);
       if (rows && rows.length > 0) {
-        matchedOrder = rows[0] as { id: string; paymentStatus?: string; deliveryNote?: string };
+        matchedOrder = rows[0] as typeof matchedOrder;
       }
     }
 
@@ -99,22 +105,22 @@ serve(async (req: Request) => {
     if (!matchedOrder && chargeId) {
       const { data: rows } = await adminClient
         .from("orders")
-        .select('id, "paymentStatus", "deliveryNote"')
+        .select('id, "customerId", "totalAmount", "paymentStatus", "deliveryNote"')
         .or(`"txnId".eq.ewc:${chargeId},"txnId".eq.${chargeId}`)
         .limit(1);
       if (rows && rows.length > 0) {
-        matchedOrder = rows[0] as { id: string; paymentStatus?: string; deliveryNote?: string };
+        matchedOrder = rows[0] as typeof matchedOrder;
       }
     }
 
     if (!matchedOrder && invoiceId) {
       const { data: rows } = await adminClient
         .from("orders")
-        .select('id, "paymentStatus", "deliveryNote"')
+        .select('id, "customerId", "totalAmount", "paymentStatus", "deliveryNote"')
         .eq("txnId", `inv:${invoiceId}`)
         .limit(1);
       if (rows && rows.length > 0) {
-        matchedOrder = rows[0] as { id: string; paymentStatus?: string; deliveryNote?: string };
+        matchedOrder = rows[0] as typeof matchedOrder;
       }
     }
 
@@ -125,11 +131,11 @@ serve(async (req: Request) => {
     if (!matchedOrder && metaOrderId) {
       const { data: row } = await adminClient
         .from("orders")
-        .select('id, "paymentStatus", "deliveryNote"')
+        .select('id, "customerId", "totalAmount", "paymentStatus", "deliveryNote"')
         .eq("id", metaOrderId)
         .maybeSingle();
       if (row) {
-        matchedOrder = row as { id: string; paymentStatus?: string; deliveryNote?: string };
+        matchedOrder = row as typeof matchedOrder;
       }
     }
 
@@ -138,11 +144,11 @@ serve(async (req: Request) => {
       if (match?.[1]) {
         const { data: rows } = await adminClient
           .from("orders")
-          .select('id, "paymentStatus", "deliveryNote"')
+          .select('id, "customerId", "totalAmount", "paymentStatus", "deliveryNote"')
           .ilike("id", `%${match[1]}%`)
           .limit(1);
         if (rows && rows.length > 0) {
-          matchedOrder = rows[0] as { id: string; paymentStatus?: string; deliveryNote?: string };
+          matchedOrder = rows[0] as typeof matchedOrder;
         }
       }
     }
@@ -169,6 +175,31 @@ serve(async (req: Request) => {
           deliveryNote: nextNote,
         })
         .eq("id", matchedOrder.id);
+
+      // Notify the customer account to check their GCash balance
+      const custId = String(matchedOrder.customerId ?? "").trim();
+      if (custId) {
+        const cleanOrder = matchedOrder.id.replace(/[^a-zA-Z0-9_-]/g, "");
+        const amountStr = `₱${Number(matchedOrder.totalAmount ?? 0).toFixed(2)}`;
+        const refSuffix = refundId ? ` (Ref: ${refundId})` : "";
+        try {
+          await adminClient.from("notifications").upsert(
+            {
+              id: `notif_refund_confirmed_${cleanOrder}`,
+              user_id: custId,
+              target_role: "customer",
+              title: `GCash Refund Confirmed — ${matchedOrder.id}`,
+              message: `Xendit has confirmed your ${amountStr} refund for order ${matchedOrder.id}${refSuffix}. Please check your GCash balance to confirm that the refund has been credited to your account.`,
+              type: "refund_confirmed",
+              order_id: matchedOrder.id,
+              is_read: false,
+            },
+            { onConflict: "id", ignoreDuplicates: true }
+          );
+        } catch (notifErr) {
+          console.error("xendit-webhook notification insert error:", String(notifErr));
+        }
+      }
 
       return jsonResponse({
         ok: true,

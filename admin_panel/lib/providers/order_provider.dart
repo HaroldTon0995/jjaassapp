@@ -2240,6 +2240,37 @@ class OrderProvider extends ChangeNotifier {
               .update({'paymentStatus': 'Refunded'})
               .eq('id', orderId);
         }
+        // Notify customer account to check their GCash balance
+        if (index != -1) {
+          final refundedOrder = _orders[index];
+          final custId = refundedOrder.customerId.trim();
+          if (custId.isNotEmpty) {
+            final cleanOrder = orderId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
+            final refSuffix =
+                (referenceNote != null && referenceNote.trim().isNotEmpty)
+                    ? ' (Ref: ${referenceNote.trim()})'
+                    : '';
+            try {
+              await client.from('notifications').upsert(
+                {
+                  'id': 'notif_refund_confirmed_$cleanOrder',
+                  'user_id': custId,
+                  'target_role': 'customer',
+                  'title': 'GCash Refund Confirmed — $orderId',
+                  'message':
+                      'Your ₱${refundedOrder.totalAmount.toStringAsFixed(2)} refund for order $orderId$refSuffix has been confirmed. Please check your GCash balance to confirm that the refund has been credited to your account.',
+                  'type': 'refund_confirmed',
+                  'order_id': orderId,
+                  'is_read': false,
+                },
+                onConflict: 'id',
+                ignoreDuplicates: true,
+              );
+            } catch (notifErr) {
+              debugPrint('Supabase refund notification insert skipped: $notifErr');
+            }
+          }
+        }
         await fetchSupabaseOrders(silent: false);
       } catch (e) {
         debugPrint('Supabase mark order refunded error: $e');

@@ -45,6 +45,50 @@ function appendDeliveryNote(existing: string | null | undefined, entry: string):
   return base ? `${base} | ${addition}` : addition;
 }
 
+async function insertRefundNotification(
+  adminClient: ReturnType<typeof createClient>,
+  params: {
+    customerId: string;
+    orderId: string;
+    amount: number;
+    confirmed: boolean;
+    refundId?: string;
+  }
+) {
+  const uid = params.customerId.trim();
+  if (!uid) return;
+  const cleanOrder = params.orderId.replace(/[^a-zA-Z0-9_-]/g, "");
+  const notifId = params.confirmed
+    ? `notif_refund_confirmed_${cleanOrder}`
+    : `notif_refund_processing_${cleanOrder}`;
+  const amountStr = `₱${Number(params.amount || 0).toFixed(2)}`;
+  const refSuffix = params.refundId ? ` (Ref: ${params.refundId})` : "";
+  const title = params.confirmed
+    ? `GCash Refund Confirmed — ${params.orderId}`
+    : `GCash Refund Processing — ${params.orderId}`;
+  const message = params.confirmed
+    ? `Xendit has confirmed your ${amountStr} refund for order ${params.orderId}${refSuffix}. Please check your GCash balance to confirm that the refund has been credited to your account.`
+    : `Xendit is currently processing your ${amountStr} refund for order ${params.orderId}${refSuffix}. We will notify you again as soon as GCash confirms it.`;
+
+  try {
+    await adminClient.from("notifications").upsert(
+      {
+        id: notifId,
+        user_id: uid,
+        target_role: "customer",
+        title,
+        message,
+        type: params.confirmed ? "refund_confirmed" : "refund_processing",
+        order_id: params.orderId,
+        is_read: false,
+      },
+      { onConflict: "id", ignoreDuplicates: true }
+    );
+  } catch (err) {
+    console.error("insertRefundNotification error (non-fatal):", String(err));
+  }
+}
+
 async function saveOrderTxnIdServerSide(
   supabaseUrl: string,
   orderId: string,
@@ -500,6 +544,14 @@ serve(async (req: Request) => {
             .eq("id", orderId);
         }
 
+        await insertRefundNotification(adminClient, {
+          customerId: String(orderRow.customerId ?? ""),
+          orderId,
+          amount: exactAmount,
+          confirmed: isDone,
+          refundId: refundId || undefined,
+        });
+
         return jsonResponse({
           refunded: isDone,
           processing: !isDone,
@@ -661,7 +713,7 @@ serve(async (req: Request) => {
 
       const { data: orderRow, error: orderErr } = await adminClient
         .from("orders")
-        .select('id, "txnId", "paymentStatus", "deliveryNote"')
+        .select('id, "customerId", "totalAmount", "txnId", "paymentStatus", "deliveryNote"')
         .eq("id", orderId)
         .maybeSingle();
 
@@ -745,6 +797,15 @@ serve(async (req: Request) => {
             ),
           })
           .eq("id", orderId);
+
+        await insertRefundNotification(adminClient, {
+          customerId: String(orderRow.customerId ?? ""),
+          orderId,
+          amount: Number(orderRow.totalAmount ?? 0),
+          confirmed: true,
+          refundId: refundId || undefined,
+        });
+
         return jsonResponse({
           refunded: true,
           processing: false,
