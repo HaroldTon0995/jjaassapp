@@ -294,7 +294,7 @@ class AiSupportService {
                 'contents': contents,
               },
             )
-            .timeout(const Duration(seconds: 25));
+            .timeout(const Duration(seconds: 40));
         final data = fnRes.data;
         if (data is Map && data['reply'] != null) {
           final usedModel = (data['model_used'] ?? data['model'])?.toString();
@@ -375,7 +375,7 @@ class AiSupportService {
                 },
               }),
             )
-            .timeout(const Duration(seconds: 25));
+            .timeout(const Duration(seconds: 40));
 
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
@@ -8,6 +7,7 @@ import '../core/utils/helpers.dart';
 import '../models/order_model.dart';
 import '../providers/auth_provider.dart';
 import '../services/delivery_issue_service.dart';
+import '../services/image_webp_converter.dart';
 
 class ReportDeliveryIssueModal extends StatefulWidget {
   final OrderModel order;
@@ -99,20 +99,22 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
             options: const ImagePickerOptions(
               maxWidth: 800,
               maxHeight: 800,
-              imageQuality: 72,
             ),
           );
       if (picked != null) {
-        final bytes = await picked.readAsBytes();
-        final ext = picked.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
-        final dataUrl = 'data:image/$ext;base64,${base64Encode(bytes)}';
+        final rawBytes = await picked.readAsBytes();
+        final converted = await ImageWebpConverter.convertToWebp(
+          bytes: rawBytes,
+          originalName: picked.name,
+          quality: 78,
+          maxDimension: 800,
+          fallbackBaseName: 'defect_evidence',
+        );
         if (mounted) {
           setState(() {
-            _photoBytes = bytes;
-            _photoName = picked.name.isNotEmpty
-                ? picked.name
-                : 'defect_evidence.$ext';
-            _photoUrl = dataUrl;
+            _photoBytes = converted.bytes;
+            _photoName = converted.fileName;
+            _photoUrl = converted.dataUrl;
           });
         }
       }
@@ -432,7 +434,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '${_photoName ?? "defect_photo.jpg"} (${(_photoBytes!.lengthInBytes / 1024).toStringAsFixed(1)} KB)',
+                          '${_photoName ?? "defect_photo.webp"} (${(_photoBytes!.lengthInBytes / 1024).toStringAsFixed(1)} KB)',
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: Color(0xFF059669),

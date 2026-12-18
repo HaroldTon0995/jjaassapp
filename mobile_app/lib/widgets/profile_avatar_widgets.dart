@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/helpers.dart';
+import '../services/image_webp_converter.dart';
 import '../services/profile_avatar_service.dart';
 
 class ProfileAvatarView extends StatelessWidget {
@@ -81,13 +81,19 @@ class _ProfilePhotoDialogState extends State<ProfilePhotoDialog> {
             options: const ImagePickerOptions(
               maxWidth: 480,
               maxHeight: 480,
-              imageQuality: 72,
             ),
           );
       if (picked == null || !mounted) return;
-      final bytes = await picked.readAsBytes();
+      final rawBytes = await picked.readAsBytes();
+      final converted = await ImageWebpConverter.convertToWebp(
+        bytes: rawBytes,
+        originalName: picked.name,
+        quality: 78,
+        maxDimension: 480,
+        fallbackBaseName: 'avatar',
+      );
       if (!mounted) return;
-      if (bytes.length > 3 * 1024 * 1024) {
+      if (converted.bytes.length > 3 * 1024 * 1024) {
         Helpers.showSnackBar(
           context,
           'Please choose an image smaller than 3 MB.',
@@ -95,8 +101,7 @@ class _ProfilePhotoDialogState extends State<ProfilePhotoDialog> {
         );
         return;
       }
-      final b64 = base64Encode(bytes);
-      setState(() => _previewDataUrl = 'data:image/jpeg;base64,$b64');
+      setState(() => _previewDataUrl = converted.dataUrl);
     } catch (e) {
       if (!mounted) return;
       Helpers.showSnackBar(

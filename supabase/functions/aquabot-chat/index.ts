@@ -33,6 +33,30 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   });
 }
 
+function extractReplyText(data: Record<string, unknown>): string {
+  const candidates = data?.candidates as Array<Record<string, unknown>> | undefined;
+  const content = candidates?.[0]?.content as Record<string, unknown> | undefined;
+  const parts = content?.parts as Array<Record<string, unknown>> | undefined;
+  if (Array.isArray(parts) && parts.length > 0) {
+    const visibleText = parts
+      .filter((p) => !p?.thought && typeof p?.text === "string")
+      .map((p) => String(p.text))
+      .join("")
+      .trim();
+    if (visibleText) return visibleText;
+    // Fallback if all parts lack thought flag or have text
+    const anyText = parts
+      .filter((p) => typeof p?.text === "string")
+      .map((p) => String(p.text))
+      .join("")
+      .trim();
+    if (anyText) return anyText;
+  }
+  const fallback =
+    (candidates?.[0]?.content as Array<Record<string, unknown>> | undefined)?.[0]?.text ?? "";
+  return String(fallback).trim();
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -113,30 +137,50 @@ serve(async (req) => {
     for (const model of GEMINI_MODELS) {
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-        const bodyPayload: Record<string, unknown> = {
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: {
-            maxOutputTokens: 700,
-          },
+        const callGemini = (includeThinkingConfig: boolean) => {
+          const generationConfig: Record<string, unknown> = {
+            maxOutputTokens: 2048,
+          };
+          if (includeThinkingConfig) {
+            generationConfig.thinkingConfig = {
+              thinkingLevel: "LOW",
+              includeThoughts: false,
+            };
+          }
+          const bodyPayload: Record<string, unknown> = {
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig,
+          };
+          return fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiApiKey,
+            },
+            body: JSON.stringify(bodyPayload),
+            signal: AbortSignal.timeout(20000),
+          });
         };
-        const res = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": geminiApiKey,
-          },
-          body: JSON.stringify(bodyPayload),
-          signal: AbortSignal.timeout(10000),
-        });
+
+        let res = await callGemini(true);
+        if (res.status === 400) {
+          const probeErr = await res.clone().text();
+          if (probeErr.toLowerCase().includes("thinking")) {
+            console.warn(`aquabot-chat: ${model} rejected thinkingConfig, retrying without it.`);
+            res = await callGemini(false);
+          }
+        }
 
         if (res.ok) {
-          const data = await res.json();
-          const text =
-            data?.candidates?.[0]?.content?.parts?.[0]?.text ??
-            data?.candidates?.[0]?.content?.[0]?.text ??
-            "";
-          const reply = String(text).trim();
+          const data = (await res.json()) as Record<string, unknown>;
+          const finishReason = String(
+            ((data?.candidates as Array<Record<string, unknown>> | undefined)?.[0]?.finishReason) ?? "",
+          );
+          if (finishReason === "MAX_TOKENS") {
+            console.warn(`aquabot-chat: ${model} hit MAX_TOKENS.`);
+          }
+          const reply = extractReplyText(data);
           if (reply) {
             return jsonResponse({
               reply,

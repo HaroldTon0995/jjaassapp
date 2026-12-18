@@ -115,6 +115,7 @@ extension _AdminSupport on _AdminDashboardState {
                       size: 22,
                     ),
                     onPressed: () {
+                      AiSupportService.clearHistory();
                       setState(() {
                         _supportMessages.clear();
                         _supportMessages.add({
@@ -167,7 +168,7 @@ extension _AdminSupport on _AdminDashboardState {
                     ),
                   ),
                   subtitle: Text(
-                    'Tap to browse 5 administrator & cross-role topics for instant operational answers',
+                    'Tap to browse 6 administrator & cross-role topics for instant operational answers',
                     style: TextStyle(fontSize: 11.5, color: AppTheme.mutedOf(context)),
                   ),
                   children: [

@@ -409,7 +409,7 @@ extension _AdminClaims on _AdminDashboardState {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'Order #${claim.orderId}',
+                  'Order ${claim.orderId.startsWith('#') ? claim.orderId : '#${claim.orderId}'}',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -1111,7 +1111,7 @@ extension _AdminClaims on _AdminDashboardState {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Order ID: #${issue.orderId}',
+                          'Order ID: ${issue.orderId.startsWith('#') ? issue.orderId : '#${issue.orderId}'}',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
