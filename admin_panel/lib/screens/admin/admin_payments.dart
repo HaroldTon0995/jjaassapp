@@ -392,6 +392,8 @@ extension _AdminPayments on _AdminDashboardState {
                           pay.paymentStatus == 'Refund Pending' ||
                               (pay.orderStatus == OrderStatus.cancelled &&
                                   pay.paymentStatus == 'Paid');
+                      final isRefundProcessing =
+                          pay.paymentStatus == 'Refund Processing';
                       final isRefunded = pay.paymentStatus == 'Refunded';
                       final isRefundDeclined =
                           pay.paymentStatus == 'Refund Declined';
@@ -400,13 +402,15 @@ extension _AdminPayments on _AdminDashboardState {
                       );
                       final statusColor = isRefunded
                           ? const Color(0xFF7C3AED)
-                          : (isRefundDeclined
-                              ? Colors.red
-                              : (isRefundPending
-                                  ? Colors.deepOrange
-                                  : (isSuccess
-                                      ? Colors.green
-                                      : Colors.amber.shade700)));
+                          : (isRefundProcessing
+                              ? const Color(0xFF2563EB)
+                              : (isRefundDeclined
+                                  ? Colors.red
+                                  : (isRefundPending
+                                      ? Colors.deepOrange
+                                      : (isSuccess
+                                          ? Colors.green
+                                          : Colors.amber.shade700))));
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -617,6 +621,35 @@ extension _AdminPayments on _AdminDashboardState {
                                         ),
                                       ),
                                     ],
+                                    if (isRefundProcessing) ...[
+                                      const SizedBox(width: 6),
+                                      InkWell(
+                                        onTap: () => _handleCheckRefundStatus(
+                                          pay,
+                                          orderProvider,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF2563EB),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Check Xendit Status',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     if (isRefundPending) ...[
                                       const SizedBox(width: 6),
                                       InkWell(
@@ -697,6 +730,44 @@ extension _AdminPayments on _AdminDashboardState {
     );
   }
 
+  Future<void> _handleCheckRefundStatus(
+    OrderModel pay,
+    OrderProvider orderProvider,
+  ) async {
+    Helpers.showSnackBar(
+      context,
+      'Checking live Xendit refund status for ${pay.id}...',
+    );
+    final result = await PaymentService.checkXenditRefundStatus(pay.id);
+    if (!mounted) return;
+    await orderProvider.fetchSupabaseOrders(silent: false);
+    if (!mounted) return;
+
+    if (result.refunded) {
+      Helpers.showSnackBar(
+        context,
+        result.message.isNotEmpty
+            ? result.message
+            : 'Xendit confirmed refund for ${pay.id}.',
+      );
+    } else if (result.fallbackRequired) {
+      Helpers.showSnackBar(
+        context,
+        result.message.isNotEmpty
+            ? result.message
+            : 'Xendit refund failed. Reverted to Refund Pending.',
+        isError: true,
+      );
+    } else {
+      Helpers.showSnackBar(
+        context,
+        result.message.isNotEmpty
+            ? result.message
+            : 'Refund is still processing on Xendit/GCash.',
+      );
+    }
+  }
+
   Future<void> _handleIssueRefund(
     OrderModel pay,
     OrderProvider orderProvider,
@@ -704,9 +775,9 @@ extension _AdminPayments on _AdminDashboardState {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Issue Refund for ${pay.id}'),
+        title: Text('Issue Full Xendit Refund for ${pay.id}'),
         content: Text(
-          'Attempt automatic Xendit refund for ₱${pay.totalAmount.toStringAsFixed(2)} (${pay.customerName})?\n\nIf Xendit E-Wallet auto-refund is unavailable, you can enter a manual GCash reference number.',
+          'Process full refund of ₱${pay.totalAmount.toStringAsFixed(2)} for ${pay.customerName} via Xendit?\n\nXendit will automatically attempt E-Wallet Refund, same-day Void (T+0), or Unified Invoice Refund. If unavailable, manual GCash fallback will appear.',
         ),
         actions: [
           TextButton(
@@ -719,7 +790,7 @@ extension _AdminPayments on _AdminDashboardState {
               backgroundColor: const Color(0xFF7C3AED),
               foregroundColor: Colors.white,
             ),
-            child: const Text('Proceed'),
+            child: const Text('Process via Xendit'),
           ),
         ],
       ),
@@ -742,7 +813,7 @@ extension _AdminPayments on _AdminDashboardState {
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 ),
                 SizedBox(width: 14),
-                Text('Connecting to Xendit...'),
+                Text('Processing refund via Xendit...'),
               ],
             ),
           ),
@@ -759,7 +830,21 @@ extension _AdminPayments on _AdminDashboardState {
       if (!mounted) return;
       Helpers.showSnackBar(
         context,
-        'Refunded ${pay.id} automatically via Xendit${result.refundId != null ? ' (${result.refundId})' : ''}.',
+        result.message.isNotEmpty
+            ? result.message
+            : 'Refunded ${pay.id} automatically via Xendit${result.refundId != null ? ' (${result.refundId})' : ''}.',
+      );
+      return;
+    }
+
+    if (result.processing) {
+      await orderProvider.fetchSupabaseOrders(silent: false);
+      if (!mounted) return;
+      Helpers.showSnackBar(
+        context,
+        result.message.isNotEmpty
+            ? result.message
+            : 'Xendit accepted refund for ${pay.id} (Processing). Use "Check Xendit Status" or wait for webhook confirmation.',
       );
       return;
     }

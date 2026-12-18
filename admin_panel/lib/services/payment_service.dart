@@ -141,9 +141,8 @@ class PaymentService {
     return 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${Uri.encodeComponent(redirectUrl)}';
   }
 
-  /// Calls the secure Supabase Edge Function to refund a Xendit E-Wallet charge.
-  /// Returns a [XenditRefundResult] indicating whether Xendit succeeded or
-  /// manual GCash fallback is required.
+  /// Calls the secure Supabase Edge Function to refund a full Xendit order
+  /// (handles E-Wallet Refund, same-day T+0 Void, and Unified Invoice Refunds).
   static Future<XenditRefundResult> issueXenditRefund(String orderId) async {
     if (!AppConstants.isSupabaseConfigured) {
       return const XenditRefundResult(
@@ -160,15 +159,20 @@ class PaymentService {
       final data = fnRes.data;
       if (data is Map) {
         final refunded = data['refunded'] == true;
+        final processing = data['processing'] == true;
         final fallback = data['fallbackRequired'] == true;
-        final reason =
-            (data['reason'] ?? data['error'] ?? '').toString().trim();
+        final msg = (data['message'] ?? data['reason'] ?? data['error'] ?? '')
+            .toString()
+            .trim();
         return XenditRefundResult(
           refunded: refunded,
+          processing: processing,
           fallbackRequired: fallback,
           refundId: data['refundId']?.toString(),
+          status: data['status']?.toString(),
+          method: data['method']?.toString(),
           xenditUrl: data['xenditDashboardUrl']?.toString(),
-          message: reason,
+          message: msg,
         );
       }
     } catch (e) {
@@ -181,19 +185,69 @@ class PaymentService {
       message: 'Could not reach Xendit refund API. Use manual GCash fallback.',
     );
   }
+
+  /// Polls Xendit for the latest status of an async PENDING refund.
+  static Future<XenditRefundResult> checkXenditRefundStatus(
+    String orderId,
+  ) async {
+    if (!AppConstants.isSupabaseConfigured) {
+      return const XenditRefundResult(
+        refunded: false,
+        fallbackRequired: false,
+        message: 'Supabase is not configured.',
+      );
+    }
+    try {
+      final fnRes = await Supabase.instance.client.functions.invoke(
+        'xendit-checkout',
+        body: {'action': 'check_refund_status', 'orderId': orderId},
+      );
+      final data = fnRes.data;
+      if (data is Map) {
+        final refunded = data['refunded'] == true;
+        final processing = data['processing'] == true;
+        final fallback = data['fallbackRequired'] == true;
+        final msg = (data['message'] ?? data['reason'] ?? data['error'] ?? '')
+            .toString()
+            .trim();
+        return XenditRefundResult(
+          refunded: refunded,
+          processing: processing,
+          fallbackRequired: fallback,
+          refundId: data['refundId']?.toString(),
+          status: data['status']?.toString(),
+          message: msg,
+        );
+      }
+    } catch (e) {
+      debugPrint('Xendit Edge Function check_refund_status failed: $e');
+    }
+    return const XenditRefundResult(
+      refunded: false,
+      processing: true,
+      fallbackRequired: false,
+      message: 'Could not check Xendit refund status right now.',
+    );
+  }
 }
 
 class XenditRefundResult {
   final bool refunded;
+  final bool processing;
   final bool fallbackRequired;
   final String? refundId;
+  final String? status;
+  final String? method;
   final String? xenditUrl;
   final String message;
 
   const XenditRefundResult({
     required this.refunded,
+    this.processing = false,
     required this.fallbackRequired,
     this.refundId,
+    this.status,
+    this.method,
     this.xenditUrl,
     this.message = '',
   });

@@ -5298,6 +5298,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ],
                 if (isCancelled &&
                     (order.paymentStatus == 'Refund Pending' ||
+                        order.paymentStatus == 'Refund Processing' ||
                         order.paymentStatus == 'Refunded' ||
                         order.paymentStatus == 'Refund Declined')) ...[
                   Container(
@@ -5308,16 +5309,20 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     decoration: BoxDecoration(
                       color: order.paymentStatus == 'Refunded'
                           ? const Color(0xFFECFDF5)
-                          : (order.paymentStatus == 'Refund Declined'
-                              ? const Color(0xFFFEF2F2)
-                              : const Color(0xFFFFFBEB)),
+                          : (order.paymentStatus == 'Refund Processing'
+                              ? const Color(0xFFEFF6FF)
+                              : (order.paymentStatus == 'Refund Declined'
+                                  ? const Color(0xFFFEF2F2)
+                                  : const Color(0xFFFFFBEB))),
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                       border: Border.all(
                         color: order.paymentStatus == 'Refunded'
                             ? const Color(0xFF6EE7B7)
-                            : (order.paymentStatus == 'Refund Declined'
-                                ? const Color(0xFFFCA5A5)
-                                : const Color(0xFFFCD34D)),
+                            : (order.paymentStatus == 'Refund Processing'
+                                ? const Color(0xFF93C5FD)
+                                : (order.paymentStatus == 'Refund Declined'
+                                    ? const Color(0xFFFCA5A5)
+                                    : const Color(0xFFFCD34D))),
                       ),
                     ),
                     child: Text(
@@ -5327,9 +5332,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         fontWeight: FontWeight.bold,
                         color: order.paymentStatus == 'Refunded'
                             ? const Color(0xFF059669)
-                            : (order.paymentStatus == 'Refund Declined'
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFFD97706)),
+                            : (order.paymentStatus == 'Refund Processing'
+                                ? const Color(0xFF2563EB)
+                                : (order.paymentStatus == 'Refund Declined'
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFFD97706))),
                       ),
                     ),
                   ),
@@ -5800,6 +5807,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         tx.orderStatus == OrderStatus.cancelled ||
         tx.paymentStatus == 'Cancelled' ||
         tx.paymentStatus == 'Refund Pending' ||
+        tx.paymentStatus == 'Refund Processing' ||
         tx.paymentStatus == 'Refunded' ||
         tx.paymentStatus == 'Refund Declined';
 
@@ -5876,6 +5884,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
   Widget _buildPaymentItemTile(OrderModel tx, bool isDark) {
     final isRefundStatus = tx.paymentStatus == 'Refund Pending' ||
+        tx.paymentStatus == 'Refund Processing' ||
         tx.paymentStatus == 'Refunded' ||
         tx.paymentStatus == 'Refund Declined';
     final isCancelled =
