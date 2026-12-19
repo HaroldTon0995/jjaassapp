@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
@@ -13,7 +10,6 @@ import '../../providers/auth_provider.dart';
 import '../../services/login_lockout_storage.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../widgets/recaptcha_widget.dart';
 import '../../widgets/water_widgets.dart';
 import '../../widgets/forgot_password_modal.dart';
 
@@ -28,24 +24,17 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _captchaController = TextEditingController();
   final _passwordFocusNode = FocusNode();
-  final _random = Random();
 
   Timer? _lockoutTimer;
   int _lockoutSeconds = 0;
   int _failedAttempts = 0;
-  int _captchaA = 3;
-  int _captchaB = 4;
-  String _recaptchaToken = '';
-  int _recaptchaResetCounter = 0;
 
   bool get _isLockedOut => _lockoutSeconds > 0;
 
   @override
   void initState() {
     super.initState();
-    _generateCaptcha();
     _restoreLockout();
   }
 
@@ -82,55 +71,8 @@ class _LoginScreenState extends State<LoginScreen> {
     _lockoutTimer?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
-    _captchaController.dispose();
     _passwordFocusNode.dispose();
     super.dispose();
-  }
-
-  void _generateCaptcha() {
-    _captchaA = _random.nextInt(9) + 1;
-    _captchaB = _random.nextInt(9) + 1;
-    _captchaController.clear();
-    _recaptchaToken = '';
-    _recaptchaResetCounter++;
-  }
-
-  Future<bool> _verifyRecaptchaToken() async {
-    if (!AppConstants.isRecaptchaConfigured) return true;
-    if (_recaptchaToken.isEmpty) {
-      Helpers.showSnackBar(
-        context,
-        'Please complete the reCAPTCHA human verification first.',
-        isError: true,
-      );
-      return false;
-    }
-    try {
-      final res = await Supabase.instance.client.functions.invoke(
-        'verify-recaptcha',
-        body: {'token': _recaptchaToken},
-      );
-      final data = res.data;
-      final ok = data is Map && data['success'] == true;
-      if (!ok && mounted) {
-        setState(() => _generateCaptcha());
-        Helpers.showSnackBar(
-          context,
-          'reCAPTCHA verification failed. Please try again.',
-          isError: true,
-        );
-      }
-      return ok;
-    } catch (_) {
-      if (mounted) {
-        Helpers.showSnackBar(
-          context,
-          'Unable to verify reCAPTCHA. Please try again.',
-          isError: true,
-        );
-      }
-      return false;
-    }
   }
 
   String _formatCountdown(int totalSeconds) {
@@ -163,7 +105,6 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() {
           _lockoutSeconds = 0;
           _failedAttempts = 0;
-          _generateCaptcha();
         });
       } else {
         setState(() {
@@ -302,11 +243,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_isLockedOut) return;
     if (!_formKey.currentState!.validate()) return;
 
-    if (AppConstants.isRecaptchaConfigured) {
-      final recaptchaOk = await _verifyRecaptchaToken();
-      if (!mounted || !recaptchaOk) return;
-    }
-
     final email = _emailController.text.trim();
     final lockStatus = await _checkLockoutStatus(email);
     if (!mounted) return;
@@ -347,9 +283,6 @@ class _LoginScreenState extends State<LoginScreen> {
       final errMsg = (authProvider.errorMessage ?? '').toLowerCase();
       if (errMsg.contains('verify your gmail') ||
           errMsg.contains('email not confirmed')) {
-        setState(() {
-          _generateCaptcha();
-        });
         Helpers.showSnackBar(
           context,
           authProvider.errorMessage!,
@@ -366,7 +299,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       setState(() {
         _failedAttempts = attempts;
-        _generateCaptcha();
       });
 
       if (remaining > 0) {
@@ -619,124 +551,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 }
                 return null;
               },
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppTheme.borderColor),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        size: 18,
-                        color: AppTheme.navyColor,
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Human Verification',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.navyColor,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'New challenge',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _isLockedOut
-                            ? null
-                            : () {
-                                setState(() {
-                                  _generateCaptcha();
-                                });
-                              },
-                        icon: const Icon(
-                          Icons.refresh_rounded,
-                          size: 20,
-                          color: AppTheme.primaryColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  if (AppConstants.isRecaptchaConfigured)
-                    RecaptchaWidget(
-                      siteKey: AppConstants.recaptchaSiteKey,
-                      resetTrigger: _recaptchaResetCounter,
-                      onTokenChanged: (token) {
-                        if (mounted) {
-                          setState(() => _recaptchaToken = token);
-                        }
-                      },
-                    )
-                  else
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                              color: AppTheme.secondaryColor.withValues(
-                                alpha: 0.4,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            'What is $_captchaA + $_captchaB?',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.navyColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _captchaController,
-                            enabled: !_isLockedOut,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: const InputDecoration(
-                              hintText: 'Answer',
-                              isDense: true,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 12,
-                              ),
-                            ),
-                            validator: (value) {
-                              final parsed = int.tryParse(value?.trim() ?? '');
-                              if (parsed == null) {
-                                return 'Enter answer';
-                              }
-                              if (parsed != _captchaA + _captchaB) {
-                                return 'Incorrect answer';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
             ),
             const SizedBox(height: 8),
             Align(
