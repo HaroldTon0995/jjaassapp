@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../core/theme/app_theme.dart';
 import '../models/order_model.dart';
 
 class NavigationLauncher {
@@ -86,40 +85,6 @@ class NavigationLauncher {
     return await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
   }
 
-  /// Launches Waze navigation directly to the customer's pinned location
-  /// (or searches their Bacacay, Albay address if no GPS pin exists).
-  static Future<bool> openWazeNavigation({
-    double? lat,
-    double? lng,
-    String? address,
-  }) async {
-    final resolved = resolvePinnedCoords(lat: lat, lng: lng, address: address);
-    if (resolved != null) {
-      final ll =
-          '${resolved.lat.toStringAsFixed(6)},${resolved.lng.toStringAsFixed(6)}';
-      final nativeUri = Uri.parse('waze://?ll=$ll&navigate=yes');
-      try {
-        if (await canLaunchUrl(nativeUri)) {
-          return await launchUrl(nativeUri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
-
-      final webUri = Uri.parse('https://waze.com/ul?ll=$ll&navigate=yes');
-      return await launchUrl(webUri, mode: LaunchMode.externalApplication);
-    }
-
-    final query = Uri.encodeComponent(_buildBacacayAddressQuery(address ?? ''));
-    final nativeSearch = Uri.parse('waze://?q=$query&navigate=yes');
-    try {
-      if (await canLaunchUrl(nativeSearch)) {
-        return await launchUrl(nativeSearch, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {}
-
-    final webSearch = Uri.parse('https://waze.com/ul?q=$query&navigate=yes');
-    return await launchUrl(webSearch, mode: LaunchMode.externalApplication);
-  }
-
   /// Calls the customer's phone number.
   static Future<bool> callPhone(String phone) async {
     final cleanPhone = phone.replaceAll(RegExp(r'[^0-9+]'), '');
@@ -130,10 +95,8 @@ class NavigationLauncher {
     return false;
   }
 
-  /// Presents a Grab/Foodpanda-style bottom sheet for drivers with quick-action buttons:
-  /// - Google Maps Turn-by-Turn
-  /// - Waze Navigation
-  /// - Call Customer
+  /// Launches Google Maps turn-by-turn navigation directly in one tap
+  /// (without showing Waze or Call Customer options).
   static void showNavigationSheet(
     BuildContext context, {
     double? lat,
@@ -142,232 +105,10 @@ class NavigationLauncher {
     required String address,
     String? phone,
   }) {
-    final resolved = resolvePinnedCoords(lat: lat, lng: lng, address: address);
-    final cleanAddress = OrderModel.formatFriendlyAddress(address);
-    final isDark = AppTheme.isDark(context);
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? AppTheme.darkSurface : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.navigation_rounded,
-                      color: AppTheme.primaryColor,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Driver Navigation',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.headingOf(ctx),
-                          ),
-                        ),
-                        Text(
-                          'Customer: $customerName',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.mutedOf(ctx),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.pin_drop_rounded,
-                          size: 16,
-                          color: Color(0xFFE11D48),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            cleanAddress.isNotEmpty
-                                ? cleanAddress
-                                : 'Bacacay, Albay, Philippines',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textOf(ctx),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      resolved != null
-                          ? 'Exact Pin Location'
-                          : 'Destination: ${_buildBacacayAddressQuery(address)}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF0284C7),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              // Option 1: Google Maps
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    openGoogleMapsNavigation(
-                      lat: resolved?.lat,
-                      lng: resolved?.lng,
-                      address: address,
-                    );
-                  },
-                  icon: const Icon(Icons.map_rounded, color: Colors.white, size: 20),
-                  label: const Text(
-                    'Navigate with Google Maps (Voice Directions)',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1D63B8),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Option 2: Waze
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    openWazeNavigation(
-                      lat: resolved?.lat,
-                      lng: resolved?.lng,
-                      address: address,
-                    );
-                  },
-                  icon: Icon(
-                    Icons.alt_route_rounded,
-                    color: AppTheme.headingOf(ctx),
-                    size: 20,
-                  ),
-                  label: Text(
-                    'Navigate with Waze',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.headingOf(ctx),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(
-                      color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
-                      width: 1.5,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              if (phone != null && phone.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      callPhone(phone);
-                    },
-                    icon: const Icon(
-                      Icons.phone_rounded,
-                      color: Color(0xFF10B981),
-                      size: 20,
-                    ),
-                    label: Text(
-                      'Call Customer ($phone)',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF10B981),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(
-                        color: Color(0xFF10B981),
-                        width: 1.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
+    openGoogleMapsNavigation(
+      lat: lat,
+      lng: lng,
+      address: address,
     );
   }
 }
