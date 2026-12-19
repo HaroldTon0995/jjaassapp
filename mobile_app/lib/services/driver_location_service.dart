@@ -185,37 +185,20 @@ class DriverLocationService {
       _broadcastDriverName = driverName;
       _activeOrderId = activeOrderId;
 
-      // 1. Immediately seed with last known GPS if available (instant pin on Admin map)
-      try {
-        final lastKnown = await Geolocator.getLastKnownPosition();
-        if (lastKnown != null) {
-          _lastPosition = lastKnown;
-          await _upsertPosition(lastKnown, isOnline: true, force: true);
-        }
-      } catch (_) {}
-
-      // 2. Fetch fresh high-accuracy GPS (fallback to medium accuracy on timeout)
+      // Require a fresh, accurate GPS fix (ignore stale getLastKnownPosition and
+      // coarse cell-tower fixes > 120m that often resolve to distant hubs).
       try {
         final initial = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 8),
+            timeLimit: Duration(seconds: 10),
           ),
         );
-        _lastPosition = initial;
-        await _upsertPosition(initial, isOnline: true, force: true);
-      } catch (_) {
-        try {
-          final fallback = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 6),
-            ),
-          );
-          _lastPosition = fallback;
-          await _upsertPosition(fallback, isOnline: true, force: true);
-        } catch (_) {}
-      }
+        if (_isAccurateFix(initial)) {
+          _lastPosition = initial;
+          await _upsertPosition(initial, isOnline: true, force: true);
+        }
+      } catch (_) {}
 
       _positionSub =
           Geolocator.getPositionStream(
@@ -224,6 +207,7 @@ class DriverLocationService {
               distanceFilter: 5,
             ),
           ).listen((pos) {
+            if (!_isAccurateFix(pos)) return;
             _lastPosition = pos;
             _upsertPosition(pos, isOnline: true);
           }, onError: (e) => debugPrint('Driver GPS stream error: $e'));
@@ -231,15 +215,7 @@ class DriverLocationService {
       _heartbeatTimer?.cancel();
       _heartbeatTimer = Timer.periodic(const Duration(seconds: 8), (_) async {
         if (_broadcastDriverId == null) return;
-        if (_lastPosition == null) {
-          try {
-            final lastKnown = await Geolocator.getLastKnownPosition();
-            if (lastKnown != null) {
-              _lastPosition = lastKnown;
-            }
-          } catch (_) {}
-        }
-        if (_lastPosition != null) {
+        if (_lastPosition != null && _isAccurateFix(_lastPosition!)) {
           await _upsertPosition(_lastPosition!, isOnline: true, force: true);
         }
       });
@@ -248,7 +224,11 @@ class DriverLocationService {
     }
   }
 
+  static bool _isAccurateFix(Position pos) =>
+      pos.accuracy <= 0 || pos.accuracy <= 120.0;
+
   void reportPosition(Position pos, {String? activeOrderId}) {
+    if (!_isAccurateFix(pos)) return;
     _lastPosition = pos;
     if (activeOrderId != null && activeOrderId.isNotEmpty) {
       _activeOrderId = activeOrderId;
@@ -390,6 +370,71 @@ class DriverLocationService {
     } catch (_) {
       return null;
     }
+  }
+
+  Stream<List<DriverLocationRecord>> watchAllDriverLocations() {
+    if (!AppConstants.isSupabaseConfigured) {
+      return Stream<List<DriverLocationRecord>>.value(const []);
+    }
+    return Supabase.instance.client
+        .from('driver_locations')
+        .stream(primaryKey: ['driver_id'])
+        .map((rows) => rows.map(DriverLocationRecord.fromJson).toList());
+  }
+
+  Future<List<DriverLocationRecord>> fetchAllDriverLocations() async {
+    if (!AppConstants.isSupabaseConfigured) return const [];
+    try {
+      final rows = await Supabase.instance.client
+          .from('driver_locations')
+          .select();
+      return (rows as List<dynamic>)
+          .map((e) => DriverLocationRecord.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static DriverLocationRecord? findForOrder(
+    Iterable<DriverLocationRecord> rows, {
+    String? driverId,
+    String? driverName,
+    String? orderId,
+  }) {
+    final list = rows.toList();
+    if (list.isEmpty) return null;
+
+    final cleanId = (driverId ?? '').trim();
+    if (cleanId.isNotEmpty) {
+      for (final r in list) {
+        if (r.driverId == cleanId) return r;
+      }
+    }
+
+    final cleanOrderId = (orderId ?? '').trim();
+    if (cleanOrderId.isNotEmpty) {
+      for (final r in list) {
+        if (r.primaryOrderId == cleanOrderId ||
+            r.syncedRouteOrderIds.contains(cleanOrderId)) {
+          return r;
+        }
+      }
+    }
+
+    final cleanName = (driverName ?? '').trim().toLowerCase();
+    if (cleanName.isNotEmpty) {
+      for (final r in list) {
+        final rName = r.driverName.trim().toLowerCase();
+        if (rName == cleanName ||
+            (rName.isNotEmpty &&
+                (rName.contains(cleanName) || cleanName.contains(rName)))) {
+          return r;
+        }
+      }
+    }
+
+    return null;
   }
 
   static double haversineMeters(

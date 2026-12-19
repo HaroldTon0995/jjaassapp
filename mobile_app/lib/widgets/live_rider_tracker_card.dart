@@ -24,7 +24,7 @@ class LiveRiderTrackerCard extends StatefulWidget {
 class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   DriverLocationRecord? _driverLoc;
   RouteEtaEstimate? _eta;
-  StreamSubscription<DriverLocationRecord?>? _sub;
+  StreamSubscription<List<DriverLocationRecord>>? _sub;
   Timer? _pollTimer;
 
   ({double lat, double lng})? get _parsedAddressCoords =>
@@ -131,12 +131,13 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   }
 
   void _initTracking() {
-    final driverId = widget.order.driverId ?? '';
-    if (driverId.isEmpty) return;
+    final hasDriver = (widget.order.driverId ?? '').isNotEmpty ||
+        (widget.order.driverName ?? '').trim().isNotEmpty;
+    if (!hasDriver) return;
 
     _sub = DriverLocationService.instance
-        .watchDriverLocation(driverId)
-        .listen(_onDriverLoc);
+        .watchAllDriverLocations()
+        .listen(_onDriverRows);
     _pollOnce();
     _pollTimer = Timer.periodic(
       const Duration(seconds: 10),
@@ -145,11 +146,20 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   }
 
   Future<void> _pollOnce() async {
-    final driverId = widget.order.driverId ?? '';
-    if (driverId.isEmpty) return;
-    final rec = await DriverLocationService.instance.fetchDriverLocation(driverId);
-    if (rec != null) {
-      _onDriverLoc(rec);
+    final rows = await DriverLocationService.instance
+        .fetchAllDriverLocations();
+    _onDriverRows(rows);
+  }
+
+  void _onDriverRows(List<DriverLocationRecord> rows) {
+    final match = DriverLocationService.findForOrder(
+      rows,
+      driverId: widget.order.driverId,
+      driverName: widget.order.driverName,
+      orderId: widget.order.id,
+    );
+    if (match != null && match.lat != 0 && match.lng != 0) {
+      _onDriverLoc(match);
     }
   }
 
@@ -267,12 +277,13 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
 
   @override
   Widget build(BuildContext context) {
-    final hasDriver = (widget.order.driverId ?? '').isNotEmpty;
+    final hasDriver = (widget.order.driverId ?? '').isNotEmpty ||
+        (widget.order.driverName ?? '').trim().isNotEmpty;
     if (!hasDriver) return const SizedBox.shrink();
 
     final isDark = AppTheme.isDark(context);
-    final driverLat = _driverLoc?.lat ?? AppConstants.stationLat;
-    final driverLng = _driverLoc?.lng ?? AppConstants.stationLng;
+    final driverLat = _driverLoc?.lat ?? _destLat;
+    final driverLng = _driverLoc?.lng ?? _destLng;
 
     return Container(
       margin: const EdgeInsets.only(top: 14),
@@ -307,7 +318,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
                     Text(
                       _eta != null
                           ? '${_eta!.formattedEta} • ${_eta!.formattedDistance}'
-                          : 'Connecting to Rider GPS...',
+                          : "Waiting for Driver's Live GPS...",
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
@@ -452,7 +463,8 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
   void didUpdateWidget(covariant _MiniMapboxView oldWidget) {
     super.didUpdateWidget(oldWidget);
     final driverMoved = oldWidget.driverLat != widget.driverLat ||
-        oldWidget.driverLng != widget.driverLng;
+        oldWidget.driverLng != widget.driverLng ||
+        oldWidget.hasLiveGps != widget.hasLiveGps;
     final destMoved = oldWidget.destLat != widget.destLat ||
         oldWidget.destLng != widget.destLng;
     if (_followRider && driverMoved) {
@@ -470,9 +482,18 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
   }
 
   void _fitBoth({bool notify = true}) {
-    final nextLat = (widget.driverLat + widget.destLat) / 2.0;
-    final nextLng = (widget.driverLng + widget.destLng) / 2.0;
-    final nextZoom = _computeFitZoom();
+    final double nextLat;
+    final double nextLng;
+    final int nextZoom;
+    if (!widget.hasLiveGps) {
+      nextLat = widget.destLat;
+      nextLng = widget.destLng;
+      nextZoom = 15;
+    } else {
+      nextLat = (widget.driverLat + widget.destLat) / 2.0;
+      nextLng = (widget.driverLng + widget.destLng) / 2.0;
+      nextZoom = _computeFitZoom();
+    }
     if (notify) {
       setState(() {
         _centerLat = nextLat;
@@ -490,11 +511,11 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
 
   void _centerOnRider() {
     setState(() {
-      _centerLat = widget.driverLat;
-      _centerLng = widget.driverLng;
+      _centerLat = widget.hasLiveGps ? widget.driverLat : widget.destLat;
+      _centerLng = widget.hasLiveGps ? widget.driverLng : widget.destLng;
       if (_zoom < 14) _zoom = 15;
       _userMoved = true;
-      _followRider = true;
+      _followRider = widget.hasLiveGps;
     });
   }
 
@@ -650,13 +671,14 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
             clipBehavior: Clip.hardEdge,
             children: [
               ...tiles,
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _RouteLinePainter(routeOffsets),
+              if (widget.hasLiveGps)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _RouteLinePainter(routeOffsets),
+                    ),
                   ),
                 ),
-              ),
               // Customer Pin
               Positioned(
                 left: destPt.dx - 24,
@@ -693,42 +715,40 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
                   ),
                 ),
               ),
-              // Live Rider Pin with pulsing GPS ring
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 450),
-                curve: Curves.easeOutCubic,
-                left: riderPt.dx - 28,
-                top: riderPt.dy - 40,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.navyColor,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        widget.hasLiveGps
-                            ? widget.driverName.split(' ').first
-                            : 'Station',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+              // Live Rider Pin with pulsing GPS ring (only once real GPS arrives)
+              if (widget.hasLiveGps)
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                  left: riderPt.dx - 28,
+                  top: riderPt.dy - 40,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.navyColor,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          widget.driverName.split(' ').first,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          if (widget.hasLiveGps)
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
                             AnimatedBuilder(
                               animation: _pulseController,
                               builder: (_, _) {
@@ -745,27 +765,66 @@ class _MiniMapboxViewState extends State<_MiniMapboxView>
                                 );
                               },
                             ),
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: widget.hasLiveGps
-                                  ? const Color(0xFF10B981)
-                                  : AppTheme.primaryColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                            Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.two_wheeler_rounded,
+                                color: Colors.white,
+                                size: 16,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.two_wheeler_rounded,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                    ],
+                  ),
+                )
+              else
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ],
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceOf(context).withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.borderOf(context)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 10,
+                          height: 10,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          "Waiting for Driver's Live GPS...",
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textOf(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
               // Interactive Map Controls (+, -, Fit Both, Center on Rider)
               Positioned(
                 top: 8,
