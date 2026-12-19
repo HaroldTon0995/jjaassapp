@@ -8205,17 +8205,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     int currentStep = 0;
     switch (activeDelivery.orderStatus) {
       case OrderStatus.pending:
-      case OrderStatus.confirmed:
         currentStep = 0;
         break;
-      case OrderStatus.assigned:
+      case OrderStatus.confirmed:
         currentStep = 1;
         break;
-      case OrderStatus.onDelivery:
+      case OrderStatus.assigned:
         currentStep = 2;
         break;
-      case OrderStatus.completed:
+      case OrderStatus.onDelivery:
         currentStep = 3;
+        break;
+      case OrderStatus.completed:
+        currentStep = 4;
         break;
       case OrderStatus.cancelled:
         currentStep = -1;
@@ -8223,9 +8225,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     }
 
     final steps = [
-      {'title': 'Confirmed', 'icon': Icons.receipt_long_rounded},
+      {'title': 'Pending', 'icon': Icons.schedule_rounded},
+      {'title': 'Preparing', 'icon': Icons.local_drink_rounded},
       {'title': 'Assigned', 'icon': Icons.inventory_2_rounded},
-      {'title': 'On the Way', 'icon': Icons.two_wheeler_rounded},
+      {'title': 'On Delivery', 'icon': Icons.two_wheeler_rounded},
       {'title': 'Delivered', 'icon': Icons.check_circle_rounded},
     ];
 
@@ -8281,34 +8284,77 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: activeDelivery.orderStatus.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Text(
-                  activeDelivery.orderStatus.displayName,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: activeDelivery.orderStatus.color,
-                  ),
-                ),
+              Builder(
+                builder: (_) {
+                  final Color pillBg;
+                  final Color pillText;
+                  switch (activeDelivery.orderStatus) {
+                    case OrderStatus.pending:
+                      pillBg = AppTheme.warningBgOf(context);
+                      pillText = AppTheme.warningTextOf(context);
+                      break;
+                    case OrderStatus.confirmed:
+                      pillBg = AppTheme.purpleBgOf(context);
+                      pillText = AppTheme.purpleTextOf(context);
+                      break;
+                    case OrderStatus.assigned:
+                    case OrderStatus.onDelivery:
+                      pillBg = AppTheme.infoBgOf(context);
+                      pillText = AppTheme.infoTextOf(context);
+                      break;
+                    case OrderStatus.completed:
+                      pillBg = AppTheme.successBgOf(context);
+                      pillText = AppTheme.successTextOf(context);
+                      break;
+                    case OrderStatus.cancelled:
+                      pillBg = AppTheme.dangerBgOf(context);
+                      pillText = AppTheme.dangerTextOf(context);
+                      break;
+                  }
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pillBg,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(
+                        color: pillText.withValues(alpha: 0.30),
+                      ),
+                    ),
+                    child: Text(
+                      activeDelivery.orderStatus == OrderStatus.confirmed
+                          ? 'Preparing'
+                          : activeDelivery.orderStatus.displayName,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: pillText,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
           const SizedBox(height: 14),
 
-          // Grab-style 4-step progress tracker
+          // 5-stage progress tracker: Pending -> Preparing -> Assigned -> On Delivery -> Delivered
           Row(
             children: List.generate(steps.length, (idx) {
               final step = steps[idx];
               final isDone = currentStep > idx;
               final isCurrent = currentStep == idx;
-              final color = isDone
+              final doneColor = isDark
                   ? const Color(0xFF10B981)
-                  : (isCurrent ? const Color(0xFF1D63B8) : const Color(0xFF94A3B8));
+                  : const Color(0xFF059669);
+              final currentColor = isDark
+                  ? const Color(0xFF3B82F6)
+                  : const Color(0xFF1D63B8);
+              final color = isDone
+                  ? doneColor
+                  : (isCurrent ? currentColor : AppTheme.mutedOf(context));
 
               return Expanded(
                 child: Column(
@@ -8320,29 +8366,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             child: Container(
                               height: 3,
                               color: isDone || isCurrent
-                                  ? const Color(0xFF10B981)
-                                  : const Color(0xFFE2E8F0),
+                                  ? doneColor
+                                  : AppTheme.borderSubtleOf(context),
                             ),
                           ),
                         Container(
-                          width: 28,
-                          height: 28,
+                          width: 26,
+                          height: 26,
                           decoration: BoxDecoration(
                             color: isDone || isCurrent
                                 ? color
-                                : const Color(0xFFF1F5F9),
+                                : AppTheme.subtleBgOf(context),
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isDone || isCurrent
                                   ? color
-                                  : const Color(0xFFCBD5E1),
+                                  : AppTheme.borderOf(context),
                               width: 1.5,
                             ),
                           ),
                           child: Icon(
                             isDone ? Icons.check_rounded : (step['icon'] as IconData),
-                            color: isDone || isCurrent ? Colors.white : const Color(0xFF94A3B8),
-                            size: 14,
+                            color: isDone || isCurrent
+                                ? Colors.white
+                                : AppTheme.textOf(context),
+                            size: 13,
                           ),
                         ),
                         if (idx < steps.length - 1)
@@ -8350,8 +8398,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             child: Container(
                               height: 3,
                               color: isDone
-                                  ? const Color(0xFF10B981)
-                                  : const Color(0xFFE2E8F0),
+                                  ? doneColor
+                                  : AppTheme.borderSubtleOf(context),
                             ),
                           ),
                       ],
@@ -8360,12 +8408,18 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     Text(
                       step['title'] as String,
                       textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
+                        fontSize: 10.5,
+                        fontWeight: isCurrent || isDone
+                            ? FontWeight.w800
+                            : FontWeight.w600,
                         color: isCurrent
-                            ? const Color(0xFF1D63B8)
-                            : (isDone ? const Color(0xFF10B981) : const Color(0xFF475569)),
+                            ? AppTheme.infoTextOf(context)
+                            : (isDone
+                                  ? AppTheme.successTextOf(context)
+                                  : AppTheme.textOf(context)),
                       ),
                     ),
                   ],
@@ -8397,9 +8451,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 customerPhone: activeDelivery.customerPhone,
                 driverName: activeDelivery.driverName,
                 itemsSummary: activeDelivery.itemsSummary,
-                statusTitle: activeDelivery.orderStatus == OrderStatus.assigned
-                    ? 'Rider assigned'
-                    : 'On the way',
+                statusTitle: activeDelivery.orderStatus == OrderStatus.pending
+                    ? 'Order pending'
+                    : (activeDelivery.orderStatus == OrderStatus.confirmed
+                        ? 'Preparing your order'
+                        : (activeDelivery.orderStatus == OrderStatus.assigned
+                            ? 'Rider assigned'
+                            : 'On the way')),
                 isDriverView: false,
                 orderId: activeDelivery.id,
                 onChatTap: () {

@@ -744,7 +744,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
         });
     _pollLiveDrivers();
     _liveDriversTimer = Timer.periodic(
-      const Duration(seconds: 10),
+      const Duration(seconds: 5),
       (_) => _pollLiveDrivers(),
     );
     _ageRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -2223,10 +2223,13 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                                             vertical: 2,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: (idle.isOnline
-                                                    ? const Color(0xFF10B981)
-                                                    : const Color(0xFF64748B))
-                                                .withValues(alpha: 0.14),
+                                            color: idle.isOnline
+                                                ? (isDark
+                                                    ? const Color(0xFF064E3B)
+                                                    : const Color(0xFFECFDF5))
+                                                : (isDark
+                                                    ? const Color(0xFF1E293B)
+                                                    : const Color(0xFFF1F5F9)),
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
@@ -2237,8 +2240,12 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
                                               color: idle.isOnline
-                                                  ? const Color(0xFF059669)
-                                                  : const Color(0xFF64748B),
+                                                  ? (isDark
+                                                      ? const Color(0xFF6EE7B7)
+                                                      : const Color(0xFF065F46))
+                                                  : (isDark
+                                                      ? const Color(0xFFCBD5E1)
+                                                      : const Color(0xFF475569)),
                                             ),
                                           ),
                                         ),
@@ -2252,7 +2259,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         color: isDark
-                                            ? Colors.white70
+                                            ? const Color(0xFFCBD5E1)
                                             : const Color(0xFF475569),
                                       ),
                                     ),
@@ -2269,6 +2276,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                                   ),
                                   label: const Text('Chat'),
                                   style: OutlinedButton.styleFrom(
+                                    foregroundColor: isDark
+                                        ? const Color(0xFF93C5FD)
+                                        : const Color(0xFF1D63B8),
+                                    side: BorderSide(
+                                      color: isDark
+                                          ? Colors.white24
+                                          : const Color(0xFFCBD5E1),
+                                    ),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 6,

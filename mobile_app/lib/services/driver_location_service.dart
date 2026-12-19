@@ -204,7 +204,7 @@ class DriverLocationService {
           Geolocator.getPositionStream(
             locationSettings: const LocationSettings(
               accuracy: LocationAccuracy.high,
-              distanceFilter: 5,
+              distanceFilter: 3,
             ),
           ).listen((pos) {
             if (!_isAccurateFix(pos)) return;
@@ -213,7 +213,7 @@ class DriverLocationService {
           }, onError: (e) => debugPrint('Driver GPS stream error: $e'));
 
       _heartbeatTimer?.cancel();
-      _heartbeatTimer = Timer.periodic(const Duration(seconds: 8), (_) async {
+      _heartbeatTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
         if (_broadcastDriverId == null) return;
         if (_lastPosition != null && _isAccurateFix(_lastPosition!)) {
           await _upsertPosition(_lastPosition!, isOnline: true, force: true);
@@ -313,7 +313,7 @@ class DriverLocationService {
     final now = DateTime.now();
     if (!force &&
         _lastUpsertAt != null &&
-        now.difference(_lastUpsertAt!).inSeconds < 3) {
+        now.difference(_lastUpsertAt!).inSeconds < 2) {
       return;
     }
     _lastUpsertAt = now;
