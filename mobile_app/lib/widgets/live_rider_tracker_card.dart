@@ -197,11 +197,15 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
           appBar: AppBar(
             backgroundColor: AppTheme.surfaceOf(ctx),
             foregroundColor: AppTheme.headingOf(ctx),
+            iconTheme: IconThemeData(color: AppTheme.headingOf(ctx)),
             elevation: 0.5,
             titleSpacing: 0,
             leading: IconButton(
               onPressed: () => Navigator.pop(ctx),
-              icon: const Icon(Icons.close_rounded),
+              icon: Icon(
+                Icons.close_rounded,
+                color: AppTheme.headingOf(ctx),
+              ),
               tooltip: 'Close Map',
             ),
             title: Column(

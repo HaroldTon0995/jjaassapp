@@ -239,18 +239,18 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                 label: Text(type),
                 selected: isSel,
                 showCheckmark: false,
-                selectedColor: const Color(0xFF0F172A),
-                backgroundColor: const Color(0xFFF1F5F9),
+                selectedColor: AppTheme.navyColor,
+                backgroundColor: AppTheme.subtleBgOf(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                   side: BorderSide(
                     color: isSel
                         ? Colors.transparent
-                        : const Color(0xFFE2E8F0),
+                        : AppTheme.borderSubtleOf(context),
                   ),
                 ),
                 labelStyle: TextStyle(
-                  color: isSel ? Colors.white : const Color(0xFF334155),
+                  color: isSel ? Colors.white : AppTheme.textOf(context),
                   fontWeight: isSel ? FontWeight.w600 : FontWeight.normal,
                   fontSize: 12,
                 ),
@@ -703,7 +703,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              Divider(height: 1, color: AppTheme.borderSubtleOf(context)),
               Flexible(child: content),
             ],
           ),
@@ -753,7 +753,7 @@ class _ReportDeliveryIssueModalState extends State<ReportDeliveryIssueModal> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            Divider(height: 1, color: AppTheme.borderSubtleOf(context)),
             Flexible(child: content),
           ],
         ),

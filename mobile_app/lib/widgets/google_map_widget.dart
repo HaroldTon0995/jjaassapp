@@ -815,12 +815,12 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                             decoration: BoxDecoration(
                               color: isCurrentFocus
                                   ? AppTheme.navyColor
-                                  : Colors.white.withValues(alpha: 0.94),
+                                  : AppTheme.surfaceOf(context).withValues(alpha: 0.95),
                               borderRadius: BorderRadius.circular(7),
                               border: Border.all(
                                 color: isCurrentFocus
                                     ? AppTheme.secondaryColor
-                                    : const Color(0xFFCBD5E1),
+                                    : AppTheme.borderOf(context),
                               ),
                               boxShadow: [
                                 BoxShadow(
@@ -887,9 +887,9 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.95),
+                        color: AppTheme.surfaceOf(context).withValues(alpha: 0.95),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: AppTheme.borderOf(context)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.12),
@@ -1007,9 +1007,9 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.95),
+                    color: AppTheme.surfaceOf(context).withValues(alpha: 0.95),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppTheme.borderOf(context)),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.08),
@@ -1088,7 +1088,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                     ],
                     if (!widget.isExpandedView)
                       Material(
-                        color: Colors.white,
+                        color: AppTheme.surfaceOf(context).withValues(alpha: 0.95),
                         elevation: 2,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                         child: InkWell(
@@ -1113,7 +1113,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(AppRadius.lg),
                               border: Border.all(
-                                color: const Color(0xFF94A3B8),
+                                color: AppTheme.borderOf(context),
                               ),
                             ),
                             child: Text(
@@ -1318,7 +1318,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                 ],
                               ),
                             ),
-                            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                            Divider(height: 1, color: AppTheme.borderSubtleOf(context)),
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
@@ -1333,10 +1333,10 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.chat_bubble_outline_rounded,
                                         size: 16,
-                                        color: Color(0xFF334155),
+                                        color: AppTheme.textOf(context),
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
@@ -1351,10 +1351,10 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
                                           ),
                                         ),
                                       ),
-                                      const Icon(
+                                      Icon(
                                         Icons.chevron_right_rounded,
                                         size: 18,
-                                        color: Color(0xFF475569),
+                                        color: AppTheme.mutedOf(context),
                                       ),
                                     ],
                                   ),
@@ -1382,7 +1382,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
     bool active = false,
   }) {
     final btn = Material(
-      color: active ? AppTheme.primaryColor : Colors.white,
+      color: active ? AppTheme.primaryColor : AppTheme.surfaceOf(context),
       elevation: 3,
       shape: isRound
           ? const CircleBorder()
@@ -1398,7 +1398,7 @@ class _GoogleMapWidgetState extends State<GoogleMapWidget> {
           child: Icon(
             icon,
             size: 17,
-            color: active ? Colors.white : const Color(0xFF0F172A),
+            color: active ? Colors.white : AppTheme.headingOf(context),
           ),
         ),
       ),

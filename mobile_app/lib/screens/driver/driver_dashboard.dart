@@ -1498,21 +1498,17 @@ class _DriverDashboardState extends State<DriverDashboard>
                               ),
                               decoration: BoxDecoration(
                                 color: job.isCollectionJob
-                                    ? const Color(
-                                        0xFF10B981,
-                                      ).withValues(alpha: 0.12)
+                                    ? AppTheme.successBgOf(context)
                                     : (job.paymentMethod == 'GCash'
-                                          ? const Color(0xFFEFF6FF)
-                                          : const Color(0xFFFEF3C7)),
+                                          ? AppTheme.infoBgOf(context)
+                                          : AppTheme.warningBgOf(context)),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: job.isCollectionJob
-                                      ? const Color(
-                                          0xFF10B981,
-                                        ).withValues(alpha: 0.3)
+                                      ? AppTheme.success.withValues(alpha: 0.4)
                                       : (job.paymentMethod == 'GCash'
-                                            ? const Color(0xFF93C5FD)
-                                            : const Color(0xFFFCD34D)),
+                                            ? AppTheme.infoTextOf(context).withValues(alpha: 0.4)
+                                            : AppTheme.warningTextOf(context).withValues(alpha: 0.4)),
                                 ),
                               ),
                               child: Text(
@@ -1525,10 +1521,10 @@ class _DriverDashboardState extends State<DriverDashboard>
                                   fontWeight: FontWeight.bold,
                                   fontSize: 11.5,
                                   color: job.isCollectionJob
-                                      ? const Color(0xFF047857)
+                                      ? AppTheme.successTextOf(context)
                                       : (job.paymentMethod == 'GCash'
-                                            ? const Color(0xFF1D4ED8)
-                                            : const Color(0xFFB45309)),
+                                            ? AppTheme.infoTextOf(context)
+                                            : AppTheme.warningTextOf(context)),
                                 ),
                               ),
                             ),
@@ -1557,10 +1553,10 @@ class _DriverDashboardState extends State<DriverDashboard>
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: AppTheme.warningBgOf(context),
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               border: Border.all(
-                                color: const Color(0xFFF59E0B),
+                                color: AppTheme.warningTextOf(context).withValues(alpha: 0.45),
                               ),
                             ),
                             child: const Row(
@@ -2139,19 +2135,19 @@ class _DriverDashboardState extends State<DriverDashboard>
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: const [
-                Icon(Icons.map_rounded, size: 48, color: Colors.grey),
-                SizedBox(height: 12),
+              children: [
+                Icon(Icons.map_rounded, size: 48, color: AppTheme.mutedOf(context)),
+                const SizedBox(height: 12),
                 Text(
                   'No active delivery jobs.',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.grey,
+                    color: AppTheme.mutedOf(context),
                   ),
                 ),
                 Text(
                   'Accept jobs on the Dashboard to view routes.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
                 ),
               ],
             ),
@@ -2763,13 +2759,13 @@ class _DriverDashboardState extends State<DriverDashboard>
                               ),
                               decoration: BoxDecoration(
                                 color: job.paymentMethod == 'GCash'
-                                    ? const Color(0xFFEFF6FF)
-                                    : const Color(0xFFFEF3C7),
+                                    ? AppTheme.infoBgOf(context)
+                                    : AppTheme.warningBgOf(context),
                                 borderRadius: BorderRadius.circular(AppRadius.sm),
                                 border: Border.all(
                                   color: job.paymentMethod == 'GCash'
-                                      ? const Color(0xFF93C5FD)
-                                      : const Color(0xFFFCD34D),
+                                      ? AppTheme.infoTextOf(context).withValues(alpha: 0.4)
+                                      : AppTheme.warningTextOf(context).withValues(alpha: 0.4),
                                 ),
                               ),
                                 child: Text(
@@ -2782,10 +2778,10 @@ class _DriverDashboardState extends State<DriverDashboard>
                                 style: TextStyle(
                                   color: (_isSwapReplacementOrder(job) &&
                                           job.totalAmount <= 0)
-                                      ? const Color(0xFF7E22CE)
+                                      ? AppTheme.purpleTextOf(context)
                                       : (job.paymentMethod == 'GCash'
-                                          ? const Color(0xFF1D4ED8)
-                                          : const Color(0xFFB45309)),
+                                            ? AppTheme.infoTextOf(context)
+                                            : AppTheme.warningTextOf(context)),
                                   fontWeight: FontWeight.bold,
                                   fontSize: 11.5,
                                 ),
@@ -3116,16 +3112,18 @@ class _DriverDashboardState extends State<DriverDashboard>
               appBar: AppBar(
                 backgroundColor: AppTheme.surfaceOf(ctx),
                 foregroundColor: AppTheme.headingOf(ctx),
+                iconTheme: IconThemeData(color: AppTheme.headingOf(ctx)),
                 elevation: 0.5,
                 titleSpacing: 0,
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Expanded Delivery Map',
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
+                        color: AppTheme.headingOf(ctx),
                       ),
                     ),
                     Text(
@@ -3140,7 +3138,10 @@ class _DriverDashboardState extends State<DriverDashboard>
                   ],
                 ),
                 leading: IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: AppTheme.headingOf(ctx),
+                  ),
                   tooltip: 'Close Map',
                   onPressed: () => Navigator.of(ctx).pop(),
                 ),

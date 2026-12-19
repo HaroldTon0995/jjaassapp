@@ -28,12 +28,12 @@ class AppTheme {
   static const Color info = primaryColor;
   static const Color infoLight = Color(0xFFEFF6FF);
 
-  // Dark mode palette (high-contrast slate surfaces & crisp light typography)
-  static const Color darkBg = Color(0xFF0B1120);
-  static const Color darkSurface = Color(0xFF111827);
+  // Eye-comfort Dark Mode palette (soft Slate surfaces & gentle off-white typography — zero harsh glare)
+  static const Color darkBg = Color(0xFF0F172A);
+  static const Color darkSurface = Color(0xFF172033);
   static const Color darkSurfaceElevated = Color(0xFF1E293B);
-  static const Color darkText = Color(0xFFF8FAFC);
-  static const Color darkBodyText = Color(0xFFE2E8F0);
+  static const Color darkText = Color(0xFFE6EDF5);
+  static const Color darkBodyText = Color(0xFFCBD5E1);
   static const Color darkMutedText = Color(0xFF94A3B8);
   static const Color darkBorder = Color(0xFF334155);
 
@@ -59,6 +59,8 @@ class AppTheme {
       isDark(context) ? darkSurfaceElevated : const Color(0xFFF8FAFC);
   static Color infoBgOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF1E3A5F) : infoLight;
+  static Color infoTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
   static Color successBgOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF064E3B) : successLight;
   static Color successTextOf(BuildContext context) =>

@@ -4241,10 +4241,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     ),
                                     const Spacer(),
                                     if (isOut)
-                                      const Center(
+                                      Center(
                                         child: Text(
                                           'Unavailable',
-                                          style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold),
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: AppTheme.mutedOf(context),
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       )
                                     else
@@ -4270,13 +4274,20 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                                   width: 26,
                                                   height: 26,
                                                   decoration: BoxDecoration(
-                                                    color: qty > 0 ? const Color(0xFFE2E8F0) : const Color(0xFFF1F5F9),
+                                                    color: qty > 0
+                                                        ? AppTheme.subtleBgOf(context)
+                                                        : AppTheme.bgOf(context),
                                                     borderRadius: BorderRadius.circular(AppRadius.sm),
+                                                    border: Border.all(
+                                                      color: AppTheme.borderSubtleOf(context),
+                                                    ),
                                                   ),
                                                   child: Icon(
                                                     Icons.remove_rounded,
                                                     size: 14,
-                                                    color: qty > 0 ? AppTheme.navyColor : Colors.grey,
+                                                    color: qty > 0
+                                                        ? AppTheme.headingOf(context)
+                                                        : AppTheme.mutedOf(context),
                                                   ),
                                                 ),
                                               ),
@@ -4327,13 +4338,17 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                                   width: 26,
                                                   height: 26,
                                                   decoration: BoxDecoration(
-                                                    color: qty < maxAddon ? AppTheme.navyColor : Colors.grey.shade300,
+                                                    color: qty < maxAddon
+                                                        ? AppTheme.primaryColor
+                                                        : AppTheme.borderSubtleOf(context),
                                                   borderRadius: BorderRadius.circular(AppRadius.sm),
                                                 ),
                                                 child: Icon(
                                                   Icons.add_rounded,
                                                   size: 14,
-                                                  color: qty < maxAddon ? Colors.white : Colors.grey.shade500,
+                                                  color: qty < maxAddon
+                                                      ? Colors.white
+                                                      : AppTheme.mutedOf(context),
                                                 ),
                                               ),
                                             ),
@@ -5464,10 +5479,14 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
             decoration: BoxDecoration(
-              color: isSelected ? Colors.white : const Color(0xFFF1F5F9),
+              color: isSelected
+                  ? AppTheme.surfaceOf(context)
+                  : AppTheme.subtleBgOf(context),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: isSelected ? AppTheme.navyColor : const Color(0xFFCBD5E1),
+                color: isSelected
+                    ? AppTheme.primaryColor
+                    : AppTheme.borderOf(context),
                 width: 1.0,
               ),
             ),
@@ -5482,7 +5501,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     child: Icon(
                       Icons.remove_circle_outline,
                       size: 20,
-                      color: quantity > 0 ? AppTheme.navyColor : Colors.grey.shade400,
+                      color: quantity > 0
+                          ? AppTheme.headingOf(context)
+                          : AppTheme.mutedOf(context),
                     ),
                   ),
                 ),
@@ -5504,7 +5525,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
-                          color: isSelected ? AppTheme.navyColor : const Color(0xFF475569),
+                          color: isSelected
+                              ? AppTheme.headingOf(context)
+                              : AppTheme.mutedOf(context),
                           decoration: TextDecoration.underline,
                           decorationStyle: TextDecorationStyle.dotted,
                         ),
@@ -5520,7 +5543,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     child: Icon(
                       Icons.add_circle_outline,
                       size: 20,
-                      color: quantity < maxLimit ? AppTheme.navyColor : Colors.grey.shade400,
+                      color: quantity < maxLimit
+                          ? AppTheme.headingOf(context)
+                          : AppTheme.mutedOf(context),
                     ),
                   ),
                 ),
