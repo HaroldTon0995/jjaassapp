@@ -709,6 +709,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
   int _zoom = 14;
   bool _followRider = false;
   bool _hasAutoFramed = false;
+  String? _selectedIdleDriverId;
   final Map<String, List<LatLng>> _mapboxRouteCache = {};
   final Map<String, LatLng> _mapboxOriginCache = {};
   final Map<String, int> _mapboxEtaCache = {};
@@ -751,6 +752,22 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
     });
   }
 
+  DriverLocationRecord? _resolveIdleLiveRider() {
+    final valid = _liveDrivers.values
+        .where((d) => d.lat != 0 && d.lng != 0)
+        .toList();
+    if (valid.isEmpty) return null;
+    if (_selectedIdleDriverId != null) {
+      for (final d in valid) {
+        if (d.driverId == _selectedIdleDriverId) return d;
+      }
+    }
+    for (final d in valid) {
+      if (d.isOnline) return d;
+    }
+    return valid.first;
+  }
+
   void _syncFollowCamera() {
     if (!_followRider) return;
     final activeDispatches = widget.orders
@@ -761,7 +778,14 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
         .toList();
     final tracked = widget.selectedOrder ??
         (activeDispatches.isNotEmpty ? activeDispatches.first : null);
-    if (tracked == null) return;
+    if (tracked == null) {
+      final idle = _resolveIdleLiveRider();
+      if (idle != null) {
+        _mapCenter = LatLng(idle.lat, idle.lng);
+        if (_zoom < 14) _zoom = 15;
+      }
+      return;
+    }
     final live = DriverLocationService.findForOrder(
       _liveDrivers,
       driverId: tracked.driverId,
@@ -1559,10 +1583,16 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                   ((o.driverId != null && o.driverId!.isNotEmpty)
                       ? o.driverId!
                       : 'name:${o.driverName!.trim().toLowerCase()}');
-              if (renderedDriverIds.contains(driverKey)) {
+              final nameKey = 'name:${o.driverName!.trim().toLowerCase()}';
+              if (renderedDriverIds.contains(driverKey) ||
+                  renderedDriverIds.contains(nameKey)) {
                 continue;
               }
               renderedDriverIds.add(driverKey);
+              renderedDriverIds.add(nameKey);
+              if (matchedLive != null) {
+                renderedDriverIds.add(matchedLive.driverId);
+              }
               final drvPt = toScreen(driverCoord);
               final ageText = matchedLive != null
                   ? DriverLocationService.formatAge(matchedLive.updatedAt)
@@ -1673,6 +1703,136 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                 ),
               );
             }
+          }
+
+          // 2c. Also render any live / on-duty riders from `driver_locations`
+          // even after all their deliveries are completed (0 active orders).
+          for (final d in _liveDrivers.values) {
+            if (d.lat == 0 && d.lng == 0) continue;
+            final nameKey = 'name:${d.driverName.trim().toLowerCase()}';
+            if (renderedDriverIds.contains(d.driverId) ||
+                renderedDriverIds.contains(nameKey)) {
+              continue;
+            }
+            renderedDriverIds.add(d.driverId);
+            renderedDriverIds.add(nameKey);
+
+            final drvPt = toScreen(LatLng(d.lat, d.lng));
+            final ageText = DriverLocationService.formatAge(d.updatedAt);
+            final displayName = d.driverName.trim().isNotEmpty
+                ? d.driverName.trim()
+                : 'Rider';
+            final statusTag = d.isOnline ? 'On Duty' : 'Last Seen';
+
+            pinWidgets.add(
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOutCubic,
+                left: drvPt.dx - 46,
+                top: drvPt.dy - 24,
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedIdleDriverId = d.driverId;
+                      _mapCenter = LatLng(d.lat, d.lng);
+                      if (_zoom < 14) _zoom = 15;
+                    });
+                  },
+                  child: Tooltip(
+                    message: '🛵 $displayName • $statusTag • Live GPS ($ageText)',
+                    child: SizedBox(
+                      width: 92,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                if (d.isOnline)
+                                  AnimatedBuilder(
+                                    animation: _pulseController,
+                                    builder: (_, _) {
+                                      final v = _pulseController.value;
+                                      return Container(
+                                        width: 34 + (v * 14),
+                                        height: 34 + (v * 14),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: const Color(0xFF0EA5E9)
+                                              .withValues(alpha: (1.0 - v) * 0.45),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: d.isOnline
+                                          ? const [Color(0xFF0284C7), Color(0xFF0EA5E9)]
+                                          : const [Color(0xFF475569), Color(0xFF64748B)],
+                                    ),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2.5,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: (d.isOnline
+                                                ? const Color(0xFF0EA5E9)
+                                                : const Color(0xFF475569))
+                                            .withValues(alpha: 0.42),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.two_wheeler_rounded,
+                                    color: Colors.white,
+                                    size: 17,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: d.isOnline
+                                    ? const Color(0xFF0EA5E9)
+                                    : Colors.white24,
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              '${displayName.split(' ').first} • $ageText',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
           }
 
           // 3. Plot any other online drivers broadcasting live GPS (even between deliveries)
@@ -1980,8 +2140,150 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
                   ),
                 ),
 
-                // Foodpanda-Style 2-Card Live Tracker Overlay
-                if (trackedOrder != null)
+                // Foodpanda-Style 2-Card Live Tracker Overlay (or Idle Rider Card when 0 active orders)
+                if (trackedOrder == null && _resolveIdleLiveRider() != null)
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    bottom: 12,
+                    child: Builder(
+                      builder: (_) {
+                        final idle = _resolveIdleLiveRider()!;
+                        final ageText = DriverLocationService.formatAge(idle.updatedAt);
+                        final name = idle.driverName.trim().isNotEmpty
+                            ? idle.driverName.trim()
+                            : 'Rider';
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF0F172A).withValues(alpha: 0.96)
+                                : Colors.white.withValues(alpha: 0.98),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: (idle.isOnline
+                                          ? const Color(0xFF0EA5E9)
+                                          : const Color(0xFF64748B))
+                                      .withValues(alpha: 0.14),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.two_wheeler_rounded,
+                                  color: idle.isOnline
+                                      ? const Color(0xFF0284C7)
+                                      : const Color(0xFF64748B),
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w800,
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: (idle.isOnline
+                                                    ? const Color(0xFF10B981)
+                                                    : const Color(0xFF64748B))
+                                                .withValues(alpha: 0.14),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            idle.isOnline
+                                                ? 'On Duty • $ageText'
+                                                : 'Last Seen • $ageText',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: idle.isOnline
+                                                  ? const Color(0xFF059669)
+                                                  : const Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'All deliveries completed — tracking live movement',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF475569),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (widget.onChatTap != null) ...[
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  onPressed: widget.onChatTap,
+                                  icon: const Icon(
+                                    Icons.chat_bubble_outline_rounded,
+                                    size: 14,
+                                  ),
+                                  label: const Text('Chat'),
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  )
+                else if (trackedOrder != null)
                   Positioned(
                     left: 14,
                     right: 14,

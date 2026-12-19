@@ -128,6 +128,7 @@ class _DriverDashboardState extends State<DriverDashboard>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ChatService.instance.ensureConnectedAndRefresh();
+      _syncDriverGpsBroadcast();
     }
   }
 
