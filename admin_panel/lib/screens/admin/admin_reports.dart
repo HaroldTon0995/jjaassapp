@@ -524,6 +524,43 @@ extension _AdminReports on _AdminDashboardState {
             ),
             const SizedBox(height: 24),
 
+            // Decision-Support Analytics (SOP #3):
+            // 1. 7-Day Simple Moving-Average Demand Forecast
+            _buildDemandForecastCard(allOrders, isDark),
+            const SizedBox(height: 24),
+
+            // 2. Barangay Demand Breakdown + 3. Driver Performance KPIs
+            if (MediaQuery.of(context).size.width < 820) ...[
+              _buildBarangayDemandCard(reportOrders, reportFormattedDate, isDark),
+              const SizedBox(height: 20),
+              _buildDriverKpiCard(
+                allOrders,
+                reportFormattedDate,
+                isDark,
+              ),
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildBarangayDemandCard(
+                      reportOrders,
+                      reportFormattedDate,
+                      isDark,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildDriverKpiCard(
+                      allOrders,
+                      reportFormattedDate,
+                      isDark,
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 24),
+
             // Transactions Breakdown List
             Card(
               color: AppTheme.surfaceOf(context),
@@ -841,6 +878,571 @@ extension _AdminReports on _AdminDashboardState {
             child: Icon(icon, color: color, size: 15),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Extracts a clean, groupable Barangay / Area label from an order address.
+  String _extractReportBarangay(OrderModel o) {
+    if (o.isWalkIn) return 'Walk-In / Station';
+    final friendly = OrderModel.formatFriendlyAddress(o.deliveryAddress);
+    final brgyMatch = RegExp(
+      r'Brgy\.?\s+[A-Za-z0-9\s\-]+',
+      caseSensitive: false,
+    ).firstMatch(friendly);
+    if (brgyMatch != null) {
+      return brgyMatch.group(0)!.trim().replaceAll(RegExp(r'\s+'), ' ');
+    }
+    final cleaned = friendly
+        .replaceFirst(RegExp(r'^Pin Delivery\s*•?\s*', caseSensitive: false), '')
+        .trim();
+    return cleaned.isEmpty ? 'Pinned Location' : cleaned;
+  }
+
+  bool _matchesSelectedReportPeriod(DateTime date) {
+    switch (_reportInterval) {
+      case 'Daily':
+        return date.year == _selectedReportDate.year &&
+            date.month == _selectedReportDate.month &&
+            date.day == _selectedReportDate.day;
+      case 'Weekly':
+        final startOfWeek = DateTime(
+          _selectedReportDate.year,
+          _selectedReportDate.month,
+          _selectedReportDate.day,
+        ).subtract(Duration(days: _selectedReportDate.weekday % 7));
+        final endOfWeek = startOfWeek.add(const Duration(days: 7));
+        return date.isAfter(
+              startOfWeek.subtract(const Duration(seconds: 1)),
+            ) &&
+            date.isBefore(endOfWeek);
+      case 'Monthly':
+        return date.year == _selectedReportDate.year &&
+            date.month == _selectedReportDate.month;
+      case 'Annually':
+        return date.year == _selectedReportDate.year;
+      default:
+        return false;
+    }
+  }
+
+  /// 7-Day Simple Moving-Average (SMA) Demand Forecasting Card.
+  Widget _buildDemandForecastCard(List<OrderModel> allOrders, bool isDark) {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final last7Start = todayStart.subtract(const Duration(days: 6));
+    final prev7Start = todayStart.subtract(const Duration(days: 13));
+
+    int last7Jugs = 0;
+    int prev7Jugs = 0;
+    final slotCounts = <String, int>{
+      '12AM–6AM': 0,
+      '6AM–12PM': 0,
+      '12PM–6PM': 0,
+      '6PM–12AM': 0,
+    };
+
+    for (final o in allOrders) {
+      if (o.isCollectionJob || o.orderStatus == OrderStatus.cancelled) continue;
+      final d = o.createdAt;
+      if (!d.isBefore(last7Start)) {
+        last7Jugs += o.quantity;
+      } else if (!d.isBefore(prev7Start) && d.isBefore(last7Start)) {
+        prev7Jugs += o.quantity;
+      }
+
+      final h = d.hour;
+      if (h < 6) {
+        slotCounts['12AM–6AM'] = (slotCounts['12AM–6AM'] ?? 0) + o.quantity;
+      } else if (h < 12) {
+        slotCounts['6AM–12PM'] = (slotCounts['6AM–12PM'] ?? 0) + o.quantity;
+      } else if (h < 18) {
+        slotCounts['12PM–6PM'] = (slotCounts['12PM–6PM'] ?? 0) + o.quantity;
+      } else {
+        slotCounts['6PM–12AM'] = (slotCounts['6PM–12AM'] ?? 0) + o.quantity;
+      }
+    }
+
+    final smaDaily = last7Jugs / 7.0;
+    final projectedTomorrow = smaDaily > 0 ? smaDaily.ceil() : 0;
+    final projectedWeekly = (smaDaily * 7).round();
+    final prepTarget = projectedTomorrow > 0 ? (projectedTomorrow * 1.1).ceil() : 0;
+
+    final double? wowPct = prev7Jugs > 0
+        ? ((last7Jugs - prev7Jugs) / prev7Jugs) * 100.0
+        : null;
+    final infoAccent = isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
+    final String trendLabel;
+    final Color trendColor;
+    if (wowPct == null) {
+      trendLabel = last7Jugs > 0 ? 'Baseline Week' : 'Awaiting Data';
+      trendColor = infoAccent;
+    } else if (wowPct >= 5.0) {
+      trendLabel = '+${wowPct.toStringAsFixed(0)}% Rising';
+      trendColor = AppTheme.successTextOf(context);
+    } else if (wowPct <= -5.0) {
+      trendLabel = '${wowPct.toStringAsFixed(0)}% Softening';
+      trendColor = AppTheme.warningTextOf(context);
+    } else {
+      trendLabel = '${wowPct >= 0 ? "+" : ""}${wowPct.toStringAsFixed(0)}% Stable';
+      trendColor = infoAccent;
+    }
+
+    String peakSlot = '6AM–12PM';
+    int peakQty = -1;
+    for (final entry in slotCounts.entries) {
+      if (entry.value > peakQty) {
+        peakQty = entry.value;
+        peakSlot = entry.key;
+      }
+    }
+
+    return Card(
+      color: AppTheme.surfaceOf(context),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.borderSubtleOf(context)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.auto_graph_rounded,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '7-Day Moving-Average Demand Forecast',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(context),
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: trendColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    trendLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: trendColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _buildForecastStatChip(
+                  label: 'Tomorrow Forecast (SMA)',
+                  value: '$projectedTomorrow jugs',
+                  icon: Icons.today_rounded,
+                  color: const Color(0xFF0284C7),
+                ),
+                _buildForecastStatChip(
+                  label: 'Next 7 Days Projected',
+                  value: '$projectedWeekly jugs',
+                  icon: Icons.date_range_rounded,
+                  color: const Color(0xFF7C3AED),
+                ),
+                _buildForecastStatChip(
+                  label: 'Peak Order Window',
+                  value: peakQty > 0 ? peakSlot : 'N/A',
+                  icon: Icons.schedule_rounded,
+                  color: const Color(0xFFD97706),
+                ),
+                _buildForecastStatChip(
+                  label: 'Recommended Prep (+10%)',
+                  value: '$prepTarget seals & jugs',
+                  icon: Icons.inventory_2_rounded,
+                  color: const Color(0xFF059669),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppTheme.infoBgOf(context),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: infoAccent.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Text(
+                projectedTomorrow > 0
+                    ? 'Decision Insight: Based on a 7-day average of ${smaDaily.toStringAsFixed(1)} jugs/day ($last7Jugs jugs this week), prepare ~$prepTarget plastic seals & filled jugs before $peakSlot.'
+                    : 'Decision Insight: Place or complete orders over the next few days to unlock 7-day moving-average restock & dispatch forecasts.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: infoAccent,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForecastStatChip({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 170),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.subtleBgOf(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderSubtleOf(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 15, color: color),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.mutedOf(context),
+                ),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.headingOf(context),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Barangay Demand Breakdown Card for dispatch & area planning.
+  Widget _buildBarangayDemandCard(
+    List<OrderModel> reportOrders,
+    String periodLabel,
+    bool isDark,
+  ) {
+    final Map<String, ({int orders, int jugs, double revenue})> byArea = {};
+    for (final o in reportOrders) {
+      final area = _extractReportBarangay(o);
+      final prev = byArea[area] ?? (orders: 0, jugs: 0, revenue: 0.0);
+      byArea[area] = (
+        orders: prev.orders + 1,
+        jugs: prev.jugs + o.quantity,
+        revenue: prev.revenue + o.totalAmount,
+      );
+    }
+
+    final ranked = byArea.entries.toList()
+      ..sort((a, b) => b.value.jugs.compareTo(a.value.jugs));
+    final top = ranked.take(6).toList();
+    final maxJugs = top.isNotEmpty ? max(1, top.first.value.jugs) : 1;
+
+    return Card(
+      color: AppTheme.surfaceOf(context),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.borderSubtleOf(context)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.location_city_rounded,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Barangay Demand Breakdown ($periodLabel)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (top.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No completed deliveries in this period yet.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(context),
+                  ),
+                ),
+              )
+            else
+              ...top.map((entry) {
+                final stats = entry.value;
+                final ratio = stats.jugs / maxJugs;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              entry.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textOf(context),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${stats.jugs} jugs (${stats.orders}x) • ₱${stats.revenue.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.mutedOf(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: ratio,
+                          minHeight: 8,
+                          backgroundColor: isDark
+                              ? Colors.white10
+                              : const Color(0xFFF1F5F9),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFF0284C7),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Driver Performance KPIs Card (deliveries, jugs, avg fulfillment time, collections).
+  Widget _buildDriverKpiCard(
+    List<OrderModel> allOrders,
+    String periodLabel,
+    bool isDark,
+  ) {
+    final Map<
+      String,
+      ({int deliveries, int collections, int jugs, double revenue, int totalMins, int timedCount})
+    >
+    byDriver = {};
+
+    for (final o in allOrders) {
+      if (!_matchesSelectedReportPeriod(o.createdAt)) continue;
+      final dName = (o.driverName ?? '').trim();
+      if (dName.isEmpty) continue;
+
+      final isCompletedCollection =
+          o.isCollectionJob && o.orderStatus == OrderStatus.completed;
+      final isPaidDelivery = OrderProvider.isOrderRevenueCollected(o);
+      if (!isCompletedCollection && !isPaidDelivery) continue;
+
+      final prev = byDriver[dName] ??
+          (
+            deliveries: 0,
+            collections: 0,
+            jugs: 0,
+            revenue: 0.0,
+            totalMins: 0,
+            timedCount: 0,
+          );
+      int addMins = 0;
+      int addTimed = 0;
+      if (o.completedAt != null && o.completedAt!.isAfter(o.createdAt)) {
+        addMins = max(1, o.completedAt!.difference(o.createdAt).inMinutes);
+        addTimed = 1;
+      }
+
+      byDriver[dName] = (
+        deliveries: prev.deliveries + (isPaidDelivery ? 1 : 0),
+        collections: prev.collections + (isCompletedCollection ? 1 : 0),
+        jugs: prev.jugs + (isPaidDelivery ? o.quantity : 0),
+        revenue: prev.revenue + (isPaidDelivery ? o.totalAmount : 0.0),
+        totalMins: prev.totalMins + addMins,
+        timedCount: prev.timedCount + addTimed,
+      );
+    }
+
+    final ranked = byDriver.entries.toList()
+      ..sort(
+        (a, b) => (b.value.deliveries + b.value.collections)
+            .compareTo(a.value.deliveries + a.value.collections),
+      );
+
+    return Card(
+      color: AppTheme.surfaceOf(context),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.borderSubtleOf(context)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.two_wheeler_rounded,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Driver Performance KPIs ($periodLabel)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (ranked.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No rider-completed deliveries recorded in this period yet.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(context),
+                  ),
+                ),
+              )
+            else
+              ...ranked.map((entry) {
+                final s = entry.value;
+                final avgMin = s.timedCount > 0
+                    ? (s.totalMins / s.timedCount).round()
+                    : null;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.subtleBgOf(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.borderSubtleOf(context)),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.14),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          size: 16,
+                          color: AppTheme.primaryColor,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.headingOf(context),
+                              ),
+                            ),
+                            Text(
+                              '${s.deliveries} deliveries (${s.jugs} jugs)'
+                              '${s.collections > 0 ? " • ${s.collections} collections" : ""}'
+                              '${avgMin != null ? " • Avg ${avgMin}m" : ""}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.mutedOf(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '₱${s.revenue.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.successTextOf(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
       ),
     );
   }
