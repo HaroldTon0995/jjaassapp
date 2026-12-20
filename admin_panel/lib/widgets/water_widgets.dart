@@ -744,7 +744,7 @@ class _LiveFleetGpsMapWidgetState extends State<LiveFleetGpsMapWidget>
         });
     _pollLiveDrivers();
     _liveDriversTimer = Timer.periodic(
-      const Duration(seconds: 5),
+      const Duration(seconds: 25),
       (_) => _pollLiveDrivers(),
     );
     _ageRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {

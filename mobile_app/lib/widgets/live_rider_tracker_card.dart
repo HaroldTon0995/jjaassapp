@@ -140,7 +140,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
         .listen(_onDriverRows);
     _pollOnce();
     _pollTimer = Timer.periodic(
-      const Duration(seconds: 5),
+      const Duration(seconds: 25),
       (_) => _pollOnce(),
     );
   }

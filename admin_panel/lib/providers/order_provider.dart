@@ -1836,8 +1836,8 @@ class OrderProvider extends ChangeNotifier {
       // 2. Realtime Stream
       _listenToSupabaseOrders();
       _listenToSupabaseInventory();
-      // 3. Fallback sync polling every 15 seconds (Realtime handles instant updates)
-      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      // 3. Fallback sync polling every 60 seconds (Realtime handles instant updates)
+      _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
         fetchSupabaseOrders(silent: true);
         fetchSupabaseInventory(silent: true);
         fetchCustomerBorrows();

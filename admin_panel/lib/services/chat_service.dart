@@ -49,9 +49,10 @@ class ChatService extends ChangeNotifier {
   void _restartPollingTimer() {
     _pollingTimer?.cancel();
     if (!isSupabaseConfigured || !_initialized) return;
+    // Broadcast + Realtime deliver instant messages; polling is a low-egress safety net.
     final interval = _activeChatHolders > 0
-        ? const Duration(seconds: 2)
-        : const Duration(seconds: 10);
+        ? const Duration(seconds: 20)
+        : const Duration(seconds: 60);
     _pollingTimer = Timer.periodic(interval, (_) {
       _fetchDirectMessages(silent: true);
     });

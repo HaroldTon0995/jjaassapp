@@ -35,7 +35,7 @@ class DeliveryIssueService extends ChangeNotifier {
       _initBroadcast();
       _listenToRealtimeStream();
       _fetchDirectIssues();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
         _fetchDirectIssues(silent: true);
       });
     } else {
@@ -128,6 +128,21 @@ class DeliveryIssueService extends ChangeNotifier {
   }
 
   String? lastError;
+
+  /// Lazy-loads the proof photo for a single issue (keeps list queries light).
+  Future<String?> fetchIssuePhoto(String issueId) async {
+    if (!isSupabaseConfigured || issueId.isEmpty) return null;
+    try {
+      final row = await Supabase.instance.client
+          .from('delivery_issues')
+          .select('photo_base64')
+          .eq('id', issueId)
+          .maybeSingle();
+      return row?['photo_base64']?.toString();
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> refresh({bool silent = true}) =>
       _fetchDirectIssues(silent: silent);

@@ -28,7 +28,7 @@ class DeliveryIssueService extends ChangeNotifier {
       _initBroadcast();
       _listenToRealtimeStream();
       _fetchDirectIssues();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
         _fetchDirectIssues(silent: true);
       });
     } else {
@@ -100,7 +100,9 @@ class DeliveryIssueService extends ChangeNotifier {
       final client = Supabase.instance.client;
       final List<dynamic> res = await client
           .from('delivery_issues')
-          .select()
+          .select(
+            'id, order_id, customer_id, customer_name, customer_phone, issue_type, affected_gallons_count, description, status, admin_feedback, created_at, resolved_at, is_transaction_done',
+          )
           .order('created_at', ascending: false)
           .limit(100);
       final fetched = res

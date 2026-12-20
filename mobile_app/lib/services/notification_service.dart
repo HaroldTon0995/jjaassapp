@@ -52,7 +52,8 @@ class NotificationService extends ChangeNotifier {
 
     _subscribeRealtime(cleanId);
     _fetchNotifications(cleanId);
-    _pollingTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+    // Relaxed fallback poll (Realtime handles instant notifications)
+    _pollingTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (_activeUserId != null) {
         _fetchNotifications(_activeUserId!);
       }
