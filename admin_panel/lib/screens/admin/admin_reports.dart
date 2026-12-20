@@ -723,20 +723,32 @@ extension _AdminReports on _AdminDashboardState {
                     onPressed: _isActionLoading
                         ? null
                         : () async {
-                            if (reportOrders.isEmpty) {
-                              Helpers.showSnackBar(
-                                context,
-                                'No orders available to export.',
-                                isError: true,
-                              );
-                              return;
-                            }
                             setState(() => _isActionLoading = true);
                             try {
+                              await orderProvider.fetchSupabaseOrders(silent: true);
+                              final freshAll = orderProvider.orders;
+                              final freshPeriodAll = freshAll
+                                  .where((o) => _matchesSelectedReportPeriod(o.createdAt))
+                                  .toList();
+                              final freshReportOrders = freshPeriodAll
+                                  .where(OrderProvider.isOrderRevenueCollected)
+                                  .toList();
+                              if (freshReportOrders.isEmpty) {
+                                if (mounted) {
+                                  Helpers.showSnackBar(
+                                    context,
+                                    'No orders available to export.',
+                                    isError: true,
+                                  );
+                                }
+                                return;
+                              }
                               await ReportService.exportCSV(
-                                orders: reportOrders,
+                                orders: freshReportOrders,
                                 interval: _reportInterval,
                                 formattedDate: reportFormattedDate,
+                                allOrders: freshAll,
+                                periodAllOrders: freshPeriodAll,
                               );
                               if (mounted) {
                                 Helpers.showSnackBar(
@@ -771,20 +783,32 @@ extension _AdminReports on _AdminDashboardState {
                     onPressed: _isActionLoading
                         ? null
                         : () async {
-                            if (reportOrders.isEmpty) {
-                              Helpers.showSnackBar(
-                                context,
-                                'No orders available to download.',
-                                isError: true,
-                              );
-                              return;
-                            }
                             setState(() => _isActionLoading = true);
                             try {
+                              await orderProvider.fetchSupabaseOrders(silent: true);
+                              final freshAll = orderProvider.orders;
+                              final freshPeriodAll = freshAll
+                                  .where((o) => _matchesSelectedReportPeriod(o.createdAt))
+                                  .toList();
+                              final freshReportOrders = freshPeriodAll
+                                  .where(OrderProvider.isOrderRevenueCollected)
+                                  .toList();
+                              if (freshReportOrders.isEmpty) {
+                                if (mounted) {
+                                  Helpers.showSnackBar(
+                                    context,
+                                    'No orders available to download.',
+                                    isError: true,
+                                  );
+                                }
+                                return;
+                              }
                               await ReportService.downloadPDF(
-                                orders: reportOrders,
+                                orders: freshReportOrders,
                                 interval: _reportInterval,
                                 formattedDate: reportFormattedDate,
+                                allOrders: freshAll,
+                                periodAllOrders: freshPeriodAll,
                               );
                               if (mounted) {
                                 Helpers.showSnackBar(

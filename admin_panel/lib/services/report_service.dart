@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
@@ -8,20 +9,239 @@ import '../providers/order_provider.dart';
 import '../core/utils/download_helper.dart' as dh;
 
 class ReportService {
+  static String extractBarangayLabel(OrderModel o) {
+    if (o.isWalkIn) return 'Walk-In / Station';
+    final friendly = OrderModel.formatFriendlyAddress(o.deliveryAddress);
+    final brgyMatch = RegExp(
+      r'Brgy\.?\s+[A-Za-z0-9\s\-]+',
+      caseSensitive: false,
+    ).firstMatch(friendly);
+    if (brgyMatch != null) {
+      return brgyMatch.group(0)!.trim().replaceAll(RegExp(r'\s+'), ' ');
+    }
+    final cleaned = friendly
+        .replaceFirst(RegExp(r'^Pin Delivery\s*•?\s*', caseSensitive: false), '')
+        .trim();
+    return cleaned.isEmpty ? 'Pinned Location' : cleaned;
+  }
+
+  static ({
+    int last7Jugs,
+    int prev7Jugs,
+    double smaDaily,
+    int projectedTomorrow,
+    int projectedWeekly,
+    int prepTarget,
+    String trendLabel,
+    String peakSlot,
+  }) _computeSmaForecast(List<OrderModel> allOrders) {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final last7Start = todayStart.subtract(const Duration(days: 6));
+    final prev7Start = todayStart.subtract(const Duration(days: 13));
+
+    int last7Jugs = 0;
+    int prev7Jugs = 0;
+    final slotCounts = <String, int>{
+      '12AM-6AM': 0,
+      '6AM-12PM': 0,
+      '12PM-6PM': 0,
+      '6PM-12AM': 0,
+    };
+
+    for (final o in allOrders) {
+      if (o.isCollectionJob || o.orderStatus == OrderStatus.cancelled) continue;
+      final d = o.createdAt;
+      if (!d.isBefore(last7Start)) {
+        last7Jugs += o.quantity;
+      } else if (!d.isBefore(prev7Start) && d.isBefore(last7Start)) {
+        prev7Jugs += o.quantity;
+      }
+      final h = d.hour;
+      if (h < 6) {
+        slotCounts['12AM-6AM'] = (slotCounts['12AM-6AM'] ?? 0) + o.quantity;
+      } else if (h < 12) {
+        slotCounts['6AM-12PM'] = (slotCounts['6AM-12PM'] ?? 0) + o.quantity;
+      } else if (h < 18) {
+        slotCounts['12PM-6PM'] = (slotCounts['12PM-6PM'] ?? 0) + o.quantity;
+      } else {
+        slotCounts['6PM-12AM'] = (slotCounts['6PM-12AM'] ?? 0) + o.quantity;
+      }
+    }
+
+    final smaDaily = last7Jugs / 7.0;
+    final projectedTomorrow = smaDaily > 0 ? smaDaily.ceil() : 0;
+    final projectedWeekly = (smaDaily * 7).round();
+    final prepTarget =
+        projectedTomorrow > 0 ? (projectedTomorrow * 1.1).ceil() : 0;
+    final double? wowPct = prev7Jugs > 0
+        ? ((last7Jugs - prev7Jugs) / prev7Jugs) * 100.0
+        : null;
+    final String trendLabel;
+    if (wowPct == null) {
+      trendLabel = last7Jugs > 0 ? 'Baseline Week' : 'Awaiting Data';
+    } else if (wowPct >= 5.0) {
+      trendLabel = '+${wowPct.toStringAsFixed(0)}% Rising';
+    } else if (wowPct <= -5.0) {
+      trendLabel = '${wowPct.toStringAsFixed(0)}% Softening';
+    } else {
+      trendLabel = '${wowPct >= 0 ? "+" : ""}${wowPct.toStringAsFixed(0)}% Stable';
+    }
+
+    String peakSlot = '6AM-12PM';
+    int peakQty = -1;
+    for (final entry in slotCounts.entries) {
+      if (entry.value > peakQty) {
+        peakQty = entry.value;
+        peakSlot = entry.key;
+      }
+    }
+
+    return (
+      last7Jugs: last7Jugs,
+      prev7Jugs: prev7Jugs,
+      smaDaily: smaDaily,
+      projectedTomorrow: projectedTomorrow,
+      projectedWeekly: projectedWeekly,
+      prepTarget: prepTarget,
+      trendLabel: trendLabel,
+      peakSlot: peakQty > 0 ? peakSlot : 'N/A',
+    );
+  }
+
+  static List<MapEntry<String, ({int orders, int jugs, double revenue})>>
+      _computeBarangayBreakdown(List<OrderModel> filteredOrders) {
+    final Map<String, ({int orders, int jugs, double revenue})> byArea = {};
+    for (final o in filteredOrders) {
+      final area = extractBarangayLabel(o);
+      final prev = byArea[area] ?? (orders: 0, jugs: 0, revenue: 0.0);
+      byArea[area] = (
+        orders: prev.orders + 1,
+        jugs: prev.jugs + o.quantity,
+        revenue: prev.revenue + o.totalAmount,
+      );
+    }
+    final ranked = byArea.entries.toList()
+      ..sort((a, b) => b.value.jugs.compareTo(a.value.jugs));
+    return ranked;
+  }
+
+  static List<
+      MapEntry<
+        String,
+        ({
+          int deliveries,
+          int collections,
+          int jugs,
+          double revenue,
+          int totalMins,
+          int timedCount,
+        })
+      >> _computeDriverKpis(List<OrderModel> periodOrders) {
+    final Map<
+      String,
+      ({
+        int deliveries,
+        int collections,
+        int jugs,
+        double revenue,
+        int totalMins,
+        int timedCount,
+      })
+    > byDriver = {};
+
+    for (final o in periodOrders) {
+      final dName = (o.driverName ?? '').trim();
+      if (dName.isEmpty) continue;
+      final isCompletedCollection =
+          o.isCollectionJob && o.orderStatus == OrderStatus.completed;
+      final isPaidDelivery = OrderProvider.isOrderRevenueCollected(o);
+      if (!isCompletedCollection && !isPaidDelivery) continue;
+
+      final prev = byDriver[dName] ??
+          (
+            deliveries: 0,
+            collections: 0,
+            jugs: 0,
+            revenue: 0.0,
+            totalMins: 0,
+            timedCount: 0,
+          );
+      int addMins = 0;
+      int addTimed = 0;
+      if (o.completedAt != null && o.completedAt!.isAfter(o.createdAt)) {
+        addMins = max(1, o.completedAt!.difference(o.createdAt).inMinutes);
+        addTimed = 1;
+      }
+
+      byDriver[dName] = (
+        deliveries: prev.deliveries + (isPaidDelivery ? 1 : 0),
+        collections: prev.collections + (isCompletedCollection ? 1 : 0),
+        jugs: prev.jugs + (isPaidDelivery ? o.quantity : 0),
+        revenue: prev.revenue + (isPaidDelivery ? o.totalAmount : 0.0),
+        totalMins: prev.totalMins + addMins,
+        timedCount: prev.timedCount + addTimed,
+      );
+    }
+
+    final ranked = byDriver.entries.toList()
+      ..sort(
+        (a, b) => (b.value.deliveries + b.value.collections)
+            .compareTo(a.value.deliveries + a.value.collections),
+      );
+    return ranked;
+  }
+
   /// Generates a CSV report from the given orders list and triggers a download.
   static Future<void> exportCSV({
     required List<OrderModel> orders,
     required String interval,
     required String formattedDate,
+    List<OrderModel>? allOrders,
+    List<OrderModel>? periodAllOrders,
   }) async {
     final buffer = StringBuffer();
-    
+    final filteredOrders =
+        orders.where(OrderProvider.isOrderRevenueCollected).toList();
+    final sma = _computeSmaForecast(allOrders ?? orders);
+    final barangays = _computeBarangayBreakdown(filteredOrders);
+    final drivers = _computeDriverKpis(periodAllOrders ?? filteredOrders);
+
+    buffer.writeln('JJAASS Water Market - Sales & Decision Analytics ($interval: $formattedDate)');
+    buffer.writeln('7-Day SMA Tomorrow Forecast,${sma.projectedTomorrow} jugs');
+    buffer.writeln('Next 7 Days Projected,${sma.projectedWeekly} jugs');
+    buffer.writeln('Trend,${sma.trendLabel}');
+    buffer.writeln('Peak Order Window,${sma.peakSlot}');
+    buffer.writeln('Recommended Prep (+10%),${sma.prepTarget} seals & jugs');
+    buffer.writeln('');
+
+    if (barangays.isNotEmpty) {
+      buffer.writeln('Barangay Demand Breakdown,Orders,Jugs,Revenue (PHP)');
+      for (final b in barangays) {
+        buffer.writeln(
+          '"${b.key.replaceAll('"', '""')}",${b.value.orders},${b.value.jugs},${b.value.revenue.toStringAsFixed(2)}',
+        );
+      }
+      buffer.writeln('');
+    }
+
+    if (drivers.isNotEmpty) {
+      buffer.writeln('Driver Performance KPIs,Deliveries,Collections,Jugs,Avg Mins,Revenue (PHP)');
+      for (final d in drivers) {
+        final avgMin = d.value.timedCount > 0
+            ? '${(d.value.totalMins / d.value.timedCount).round()}'
+            : 'N/A';
+        buffer.writeln(
+          '"${d.key.replaceAll('"', '""')}",${d.value.deliveries},${d.value.collections},${d.value.jugs},$avgMin,${d.value.revenue.toStringAsFixed(2)}',
+        );
+      }
+      buffer.writeln('');
+    }
+
     // Write CSV headers
     buffer.writeln('Order ID,Customer Name,Customer Phone,Delivery Address,Water Type,Quantity,Price per Unit,Total Amount,Payment Method,Payment Status,Order Status,Completed At,Created At');
     
     // Write CSV data rows (excluding Gallon Collection jobs)
-    final filteredOrders =
-        orders.where(OrderProvider.isOrderRevenueCollected).toList();
     for (final order in filteredOrders) {
       final sanitizedCustomerName = order.customerName.replaceAll('"', '""');
       final sanitizedAddress = order.deliveryAddress.replaceAll('"', '""');
@@ -60,11 +280,16 @@ class ReportService {
     required List<OrderModel> orders,
     required String interval,
     required String formattedDate,
+    List<OrderModel>? allOrders,
+    List<OrderModel>? periodAllOrders,
   }) async {
     final pdf = pw.Document();
 
     final filteredOrders =
         orders.where(OrderProvider.isOrderRevenueCollected).toList();
+    final sma = _computeSmaForecast(allOrders ?? orders);
+    final barangays = _computeBarangayBreakdown(filteredOrders);
+    final drivers = _computeDriverKpis(periodAllOrders ?? filteredOrders);
 
     // Calculations
     double totalRevenue = 0;
@@ -164,7 +389,86 @@ class ReportService {
               },
             ),
 
-            pw.SizedBox(height: 30),
+            pw.SizedBox(height: 18),
+
+            // 1. 7-Day Simple Moving-Average (SMA) Demand Forecast
+            pw.Text(
+              '7-Day Moving-Average Demand Forecast',
+              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+            ),
+            pw.SizedBox(height: 6),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                _buildPDFStatCard('Tomorrow (SMA)', '${sma.projectedTomorrow} jugs', PdfColors.blue800),
+                _buildPDFStatCard('Next 7 Days', '${sma.projectedWeekly} jugs', PdfColors.purple800),
+                _buildPDFStatCard('Trend / Peak', '${sma.trendLabel} (${sma.peakSlot})', PdfColors.orange800),
+                _buildPDFStatCard('Prep (+10%)', '${sma.prepTarget} seals/jugs', PdfColors.green800),
+              ],
+            ),
+            pw.SizedBox(height: 14),
+
+            // 2. Barangay Demand Breakdown
+            if (barangays.isNotEmpty) ...[
+              pw.Text(
+                'Barangay Demand Breakdown',
+                style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+              ),
+              pw.SizedBox(height: 6),
+              pw.TableHelper.fromTextArray(
+                border: const pw.TableBorder(
+                  horizontalInside: pw.BorderSide(color: PdfColors.grey200, width: 0.5),
+                  bottom: pw.BorderSide(color: PdfColors.grey300, width: 1),
+                ),
+                headers: ['Barangay / Area', 'Orders', 'Jugs Sold', 'Revenue'],
+                data: barangays.take(10).map((b) {
+                  return [
+                    b.key,
+                    b.value.orders.toString(),
+                    b.value.jugs.toString(),
+                    'PHP ${b.value.revenue.toStringAsFixed(2)}',
+                  ];
+                }).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
+                cellStyle: const pw.TextStyle(fontSize: 8.5),
+              ),
+              pw.SizedBox(height: 14),
+            ],
+
+            // 3. Driver Performance KPIs
+            if (drivers.isNotEmpty) ...[
+              pw.Text(
+                'Driver Performance KPIs',
+                style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+              ),
+              pw.SizedBox(height: 6),
+              pw.TableHelper.fromTextArray(
+                border: const pw.TableBorder(
+                  horizontalInside: pw.BorderSide(color: PdfColors.grey200, width: 0.5),
+                  bottom: pw.BorderSide(color: PdfColors.grey300, width: 1),
+                ),
+                headers: ['Rider Name', 'Deliveries', 'Collections', 'Jugs', 'Avg Time', 'Revenue'],
+                data: drivers.map((d) {
+                  final avgMin = d.value.timedCount > 0
+                      ? '${(d.value.totalMins / d.value.timedCount).round()} mins'
+                      : 'N/A';
+                  return [
+                    d.key,
+                    d.value.deliveries.toString(),
+                    d.value.collections.toString(),
+                    d.value.jugs.toString(),
+                    avgMin,
+                    'PHP ${d.value.revenue.toStringAsFixed(2)}',
+                  ];
+                }).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.teal800),
+                cellStyle: const pw.TextStyle(fontSize: 8.5),
+              ),
+            ],
+
+            pw.SizedBox(height: 26),
             
             // Signature section
             pw.Align(
@@ -202,11 +506,15 @@ class ReportService {
     required List<OrderModel> orders,
     required String interval,
     required String formattedDate,
+    List<OrderModel>? allOrders,
+    List<OrderModel>? periodAllOrders,
   }) async {
     final pdfBytes = await _generatePDFBytes(
       orders: orders,
       interval: interval,
       formattedDate: formattedDate,
+      allOrders: allOrders,
+      periodAllOrders: periodAllOrders,
     );
 
     final sanitizedDate = formattedDate.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
@@ -223,11 +531,15 @@ class ReportService {
     required List<OrderModel> orders,
     required String interval,
     required String formattedDate,
+    List<OrderModel>? allOrders,
+    List<OrderModel>? periodAllOrders,
   }) async {
     final pdfBytes = await _generatePDFBytes(
       orders: orders,
       interval: interval,
       formattedDate: formattedDate,
+      allOrders: allOrders,
+      periodAllOrders: periodAllOrders,
     );
 
     final sanitizedDate = formattedDate.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
