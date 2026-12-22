@@ -2222,6 +2222,55 @@ class OrderProvider extends ChangeNotifier {
     return true;
   }
 
+  /// Marks an active delivery job as unsuccessful (stored safely as `cancelled`
+  /// with a structured `[UNSUCCESSFUL: Reason | Note]` tag in `deliveryNote`).
+  Future<bool> markJobUnsuccessful({
+    required String orderId,
+    required String driverId,
+    required String reason,
+    String? note,
+  }) async {
+    final index = _orders.indexWhere(
+      (o) => o.id == orderId && o.driverId == driverId,
+    );
+    if (index == -1) return false;
+
+    final cleanReason = reason.trim().isEmpty ? 'Delivery Failed' : reason.trim();
+    final cleanNote = (note ?? '').trim().replaceAll(']', ')').replaceAll('|', '/');
+    final tag = cleanNote.isNotEmpty
+        ? '[UNSUCCESSFUL: $cleanReason | $cleanNote]'
+        : '[UNSUCCESSFUL: $cleanReason]';
+
+    final existing = (_orders[index].deliveryNote ?? '')
+        .replaceAll(RegExp(r'\s*\[UNSUCCESSFUL:[^\]]*\]'), '')
+        .trim();
+    final updatedNote = existing.isEmpty ? tag : '$existing $tag';
+
+    _orders[index].orderStatus = OrderStatus.cancelled;
+    _orders[index].deliveryNote = updatedNote;
+    _orders[index].completedAt = DateTime.now();
+
+    if (_isSupabaseConfigured) {
+      try {
+        final client = Supabase.instance.client;
+        await client
+            .from('orders')
+            .update({
+              'orderStatus': OrderStatus.cancelled.name,
+              'deliveryNote': updatedNote,
+              'completedAt': DateTime.now().toIso8601String(),
+            })
+            .eq('id', orderId);
+        await fetchSupabaseOrders(silent: true);
+      } catch (e) {
+        debugPrint('Supabase unsuccessful order update error: $e');
+      }
+    }
+
+    notifyListeners();
+    return true;
+  }
+
   void cashOutDriverEarnings(String driverId) {
     final currentEarnings = getDriverEarnings(driverId);
     if (currentEarnings <= 0) return;
@@ -2493,6 +2542,23 @@ class OrderProvider extends ChangeNotifier {
               o.orderStatus == OrderStatus.completed && _driverMatches(o, driverId, driverName, driverEmail),
         )
         .toList();
+  }
+
+  /// Returns all previous deliveries for a driver (Completed, Unsuccessful,
+  /// and Cancelled), sorted most recent first.
+  List<OrderModel> getDriverPreviousJobs(String driverId, {String? driverName, String? driverEmail}) {
+    final list = _orders
+        .where(
+          (o) =>
+              (o.orderStatus == OrderStatus.completed ||
+                  o.orderStatus == OrderStatus.cancelled) &&
+              _driverMatches(o, driverId, driverName, driverEmail),
+        )
+        .toList();
+    list.sort(
+      (a, b) => (b.completedAt ?? b.createdAt).compareTo(a.completedAt ?? a.createdAt),
+    );
+    return list;
   }
 
   double getDriverEarnings(String driverId) {

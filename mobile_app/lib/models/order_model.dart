@@ -64,7 +64,7 @@ class OrderModel {
   final String distance;
   final double? latitude;
   final double? longitude;
-  final String? deliveryNote; // Customer's delivery preference / note
+  String? deliveryNote; // Customer's delivery preference / note
   bool isBorrowingContainers;
   int? borrowedSlimCount;
   int? borrowedRoundCount;
@@ -143,6 +143,34 @@ class OrderModel {
       deliveryAddress.toLowerCase().contains('pickup');
 
   bool get requiresDriver => !isWalkIn;
+
+  /// True when a driver marked this delivery as unsuccessful/failed.
+  bool get isUnsuccessful =>
+      (deliveryNote ?? '').contains('[UNSUCCESSFUL:');
+
+  /// Extracts the preset reason recorded for an unsuccessful delivery.
+  String? get unsuccessfulReason {
+    final match = RegExp(
+      r'\[UNSUCCESSFUL:\s*([^|\]]+?)(?:\s*\|\s*([^\]]*))?\]',
+    ).firstMatch(deliveryNote ?? '');
+    if (match == null) return null;
+    final reason = match.group(1)?.trim();
+    return (reason != null && reason.isNotEmpty) ? reason : 'Delivery Failed';
+  }
+
+  /// Extracts the optional driver note recorded for an unsuccessful delivery.
+  String? get unsuccessfulNote {
+    final match = RegExp(
+      r'\[UNSUCCESSFUL:\s*([^|\]]+?)(?:\s*\|\s*([^\]]*))?\]',
+    ).firstMatch(deliveryNote ?? '');
+    if (match == null) return null;
+    final note = match.group(2)?.trim();
+    return (note != null && note.isNotEmpty) ? note : null;
+  }
+
+  /// User-facing status badge label (`Unsuccessful` instead of generic `Cancelled`).
+  String get statusDisplayLabel =>
+      isUnsuccessful ? 'Unsuccessful' : orderStatus.displayName;
 
   Map<String, dynamic> toJson() {
     return {

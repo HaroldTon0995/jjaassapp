@@ -66,6 +66,7 @@ class _DriverDashboardState extends State<DriverDashboard>
   String _selectedVehicleType = 'Motorcycle with Rack';
   String? _selectedActiveOrderId;
   bool _useOptimizedRoute = true;
+  String _historyFilter = 'All';
 
   // Gallon Collection search controller
   final TextEditingController _gallonSearchController = TextEditingController();
@@ -435,6 +436,170 @@ class _DriverDashboardState extends State<DriverDashboard>
       Helpers.showSnackBar(
         context,
         'Delivery #${activeOrder.id} marked as Delivered! (${remainingActive.length} remaining)',
+      );
+    }
+  }
+
+  Future<void> _showUnsuccessfulDeliveryDialog(
+    BuildContext context,
+    OrderModel activeOrder,
+  ) async {
+    const reasons = [
+      'Customer Not Home',
+      'Wrong Address',
+      'Unreachable',
+      'Refused Order',
+    ];
+    String selectedReason = reasons.first;
+    final noteController = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.surfaceOf(ctx),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.cancel_rounded,
+                color: Color(0xFFDC2626),
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Mark Unsuccessful',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.headingOf(ctx),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Order ${activeOrder.id} • ${activeOrder.customerName}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.mutedOf(ctx),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Select Reason',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textOf(ctx),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: reasons.map((reason) {
+                    final isSel = selectedReason == reason;
+                    return ChoiceChip(
+                      label: Text(reason),
+                      selected: isSel,
+                      showCheckmark: false,
+                      selectedColor: const Color(0xFFDC2626),
+                      backgroundColor: AppTheme.subtleBgOf(ctx),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: BorderSide(
+                          color: isSel
+                              ? Colors.transparent
+                              : AppTheme.borderSubtleOf(ctx),
+                        ),
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                        color: isSel ? Colors.white : AppTheme.textOf(ctx),
+                      ),
+                      onSelected: (val) {
+                        if (val) setDialogState(() => selectedReason = reason);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Optional Note (e.g. Gate locked, called 3x)',
+                    isDense: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Confirm Unsuccessful'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      noteController.dispose();
+      return;
+    }
+
+    final noteText = noteController.text.trim();
+    noteController.dispose();
+
+    final auth = Provider.of<AuthProvider>(this.context, listen: false);
+    final orderProvider = Provider.of<OrderProvider>(
+      this.context,
+      listen: false,
+    );
+    final driverId = auth.currentUser?.id ?? '';
+
+    final ok = await orderProvider.markJobUnsuccessful(
+      orderId: activeOrder.id,
+      driverId: driverId,
+      reason: selectedReason,
+      note: noteText,
+    );
+
+    if (ok && mounted) {
+      final remainingActive = orderProvider.getActiveDriverJobs(driverId);
+      setState(() {
+        if (remainingActive.isEmpty) {
+          _selectedActiveOrderId = null;
+          _selectedTab = 0;
+          _activeSidebarMenu = 0;
+        } else {
+          _selectedActiveOrderId = remainingActive.first.id;
+        }
+      });
+      Helpers.showSnackBar(
+        this.context,
+        'Order ${activeOrder.id} recorded as Unsuccessful ($selectedReason).',
       );
     }
   }
@@ -3046,7 +3211,31 @@ class _DriverDashboardState extends State<DriverDashboard>
                                 visualDensity: VisualDensity.compact,
                               ),
                             )
-                          else
+                          else ...[
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  _showUnsuccessfulDeliveryDialog(context, job),
+                              icon: const Icon(
+                                Icons.cancel_outlined,
+                                size: 14,
+                              ),
+                              label: const Text('Failed'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFDC2626),
+                                side: const BorderSide(
+                                  color: Color(0xFFDC2626),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 6,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
                             ElevatedButton.icon(
                               onPressed: () => _completeActiveJob(job),
                               icon: const Icon(
@@ -3068,6 +3257,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                                 visualDensity: VisualDensity.compact,
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ],
@@ -4364,29 +4554,49 @@ class _DriverDashboardState extends State<DriverDashboard>
     );
   }
 
-  // TAB 3: TRIP DUTY HISTORY
+  // TAB 3: TRIP DUTY HISTORY (All previous deliveries: Completed, Unsuccessful, Collections)
   Widget _buildDutyHistoryTab(bool isDark) {
     final auth = Provider.of<AuthProvider>(context);
     final orderProvider = Provider.of<OrderProvider>(context);
     final user = auth.currentUser;
     final driverId = user?.id ?? '';
-    final completedJobs = orderProvider.getDriverCompletedJobs(driverId);
-    final deliveredJobs = completedJobs
+    final driverName = user?.name ?? '';
+    final driverEmail = user?.email ?? '';
+    final allPreviousJobs = orderProvider.getDriverPreviousJobs(
+      driverId,
+      driverName: driverName,
+      driverEmail: driverEmail,
+    );
+    final deliveredJobs = allPreviousJobs
         .where(
           (j) =>
+              j.orderStatus == OrderStatus.completed &&
               !j.isCollectionJob &&
               !j.id.toUpperCase().startsWith('#COL') &&
               !j.waterType.toLowerCase().contains('collection'),
         )
         .toList();
-    final collectionJobs = completedJobs
+    final collectionJobs = allPreviousJobs
         .where(
           (j) =>
-              j.isCollectionJob ||
-              j.id.toUpperCase().startsWith('#COL') ||
-              j.waterType.toLowerCase().contains('collection'),
+              j.orderStatus == OrderStatus.completed &&
+              (j.isCollectionJob ||
+                  j.id.toUpperCase().startsWith('#COL') ||
+                  j.waterType.toLowerCase().contains('collection')),
         )
         .toList();
+    final unsuccessfulJobs = allPreviousJobs
+        .where((j) => j.orderStatus == OrderStatus.cancelled)
+        .toList();
+
+    final showDelivered = _historyFilter == 'All' || _historyFilter == 'Completed';
+    final showCollections = _historyFilter == 'All' || _historyFilter == 'Completed';
+    final showUnsuccessful = _historyFilter == 'All' || _historyFilter == 'Unsuccessful';
+
+    final visibleCount = (showDelivered ? deliveredJobs.length : 0) +
+        (showCollections ? collectionJobs.length : 0) +
+        (showUnsuccessful ? unsuccessfulJobs.length : 0);
+
     final isSmall = MediaQuery.of(context).size.width < 600;
 
     return Padding(
@@ -4394,17 +4604,77 @@ class _DriverDashboardState extends State<DriverDashboard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Trip Duty Log Sheet',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.headingOf(context),
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              ('All', allPreviousJobs.length),
+              ('Completed', deliveredJobs.length + collectionJobs.length),
+              ('Unsuccessful', unsuccessfulJobs.length),
+            ].map((item) {
+              final label = item.$1;
+              final count = item.$2;
+              final isSel = _historyFilter == label;
+              return ChoiceChip(
+                label: Text('$label ($count)'),
+                selected: isSel,
+                showCheckmark: false,
+                selectedColor: label == 'Unsuccessful'
+                    ? const Color(0xFFDC2626)
+                    : AppTheme.primaryColor,
+                backgroundColor: AppTheme.subtleBgOf(context),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: isSel
+                        ? Colors.transparent
+                        : AppTheme.borderSubtleOf(context),
+                  ),
+                ),
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isSel ? Colors.white : AppTheme.textOf(context),
+                ),
+                onSelected: (_) => setState(() => _historyFilter = label),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
           Expanded(
-            child: completedJobs.isEmpty
-                ? const Center(child: Text('No trips completed yet.'))
+            child: visibleCount == 0
+                ? Center(
+                    child: Text(
+                      _historyFilter == 'Unsuccessful'
+                          ? 'No unsuccessful deliveries recorded.'
+                          : 'No previous deliveries found.',
+                      style: TextStyle(color: AppTheme.mutedOf(context)),
+                    ),
+                  )
                 : ListView(
                     children: [
-                      if (deliveredJobs.isNotEmpty) ...[
+                      if (showUnsuccessful && unsuccessfulJobs.isNotEmpty) ...[
+                        _buildDutyDivisionHeader(
+                          'Unsuccessful / Cancelled',
+                          Icons.cancel_rounded,
+                          const Color(0xFFDC2626),
+                          unsuccessfulJobs.length,
+                        ),
+                        ...unsuccessfulJobs.map(
+                          (job) => _buildDutyHistoryItemTile(job, isDark),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      if (showDelivered && deliveredJobs.isNotEmpty) ...[
                         _buildDutyDivisionHeader(
                           'Delivered Orders',
                           Icons.local_shipping_rounded,
@@ -4416,7 +4686,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                         ),
                         const SizedBox(height: 14),
                       ],
-                      if (collectionJobs.isNotEmpty) ...[
+                      if (showCollections && collectionJobs.isNotEmpty) ...[
                         _buildDutyDivisionHeader(
                           'Gallon Collections',
                           Icons.recycling_rounded,
@@ -4484,14 +4754,19 @@ class _DriverDashboardState extends State<DriverDashboard>
   }
 
   Widget _buildDutyHistoryItemTile(OrderModel job, bool isDark) {
+    final isFailed = job.orderStatus == OrderStatus.cancelled;
     final isCollection =
         job.isCollectionJob ||
         job.id.toUpperCase().startsWith('#COL') ||
         job.waterType.toLowerCase().contains('collection');
-    final color = isCollection
-        ? const Color(0xFF0284C7)
-        : const Color(0xFF10B981);
-    final statusLabel = isCollection ? 'Collected' : 'Delivered';
+    final color = isFailed
+        ? const Color(0xFFDC2626)
+        : (isCollection
+              ? const Color(0xFF0284C7)
+              : const Color(0xFF10B981));
+    final statusLabel = isFailed
+        ? job.statusDisplayLabel
+        : (isCollection ? 'Collected' : 'Delivered');
     final completedStr = (job.completedAt ?? job.createdAt).toString().split(
       '.',
     )[0];
@@ -4507,6 +4782,14 @@ class _DriverDashboardState extends State<DriverDashboard>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Status: $statusLabel'),
+                if (job.isUnsuccessful) ...[
+                  const SizedBox(height: 6),
+                  Text('Reason: ${job.unsuccessfulReason}'),
+                  if (job.unsuccessfulNote != null)
+                    Text('Note: ${job.unsuccessfulNote}'),
+                ],
+                const SizedBox(height: 6),
                 Text(
                   'Type: ${isCollection ? "Gallon Collection" : "Delivery"}',
                 ),
@@ -4519,7 +4802,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                   'Destination: ${cleanAddress.isEmpty ? "Pinned GPS Location" : cleanAddress}',
                 ),
                 const SizedBox(height: 6),
-                Text('Completed: $completedStr'),
+                Text('${isFailed ? "Updated" : "Completed"}: $completedStr'),
               ],
             ),
             actions: [
@@ -4537,7 +4820,12 @@ class _DriverDashboardState extends State<DriverDashboard>
         decoration: BoxDecoration(
           color: AppTheme.surfaceOf(context),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+          border: Border.all(
+            color: isFailed
+                ? const Color(0xFFDC2626).withValues(alpha: 0.45)
+                : AppTheme.borderOf(context),
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
@@ -4556,13 +4844,15 @@ class _DriverDashboardState extends State<DriverDashboard>
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.08),
+                      color: color.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      isCollection
-                          ? Icons.recycling_rounded
-                          : Icons.check_circle_rounded,
+                      isFailed
+                          ? Icons.cancel_rounded
+                          : (isCollection
+                                ? Icons.recycling_rounded
+                                : Icons.check_circle_rounded),
                       color: color,
                       size: 20,
                     ),

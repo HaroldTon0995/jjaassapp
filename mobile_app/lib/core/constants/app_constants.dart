@@ -111,11 +111,16 @@ class AppConstants {
     return 12742 * asin(sqrt(a));
   }
 
-  static String calculateDistanceLabelFromStation(
+  // Distance-based Delivery Fee Configuration (Station HQ → Customer Pin)
+  static double deliveryBaseFee = 10.0;
+  static double deliveryPerKmRate = 5.0;
+  static double deliveryMaxFee = 150.0;
+
+  static double calculateDistanceKmFromStation({
     double? destLat,
     double? destLng,
-    String deliveryAddress,
-  ) {
+    required String deliveryAddress,
+  }) {
     double targetLat = destLat ?? stationLat;
     double targetLng = destLng ?? stationLng;
     if (destLat == null || destLng == null) {
@@ -125,11 +130,47 @@ class AppConstants {
         targetLng = 123.7917;
       }
     }
-    final km = calculateDistanceKm(
-      stationLat,
-      stationLng,
-      targetLat,
-      targetLng,
+    return max(
+      0.0,
+      calculateDistanceKm(stationLat, stationLng, targetLat, targetLng),
+    );
+  }
+
+  static double calculateDeliveryFee({
+    double? destLat,
+    double? destLng,
+    required String deliveryAddress,
+    bool isWalkIn = false,
+    bool isFreeSwap = false,
+  }) {
+    if (isWalkIn || isFreeSwap) return 0.0;
+    final km = calculateDistanceKmFromStation(
+      destLat: destLat,
+      destLng: destLng,
+      deliveryAddress: deliveryAddress,
+    );
+    final raw = deliveryBaseFee + (km * deliveryPerKmRate).round();
+    return raw.clamp(deliveryBaseFee, deliveryMaxFee).toDouble();
+  }
+
+  static double extractDeliveryFeeFromNote(String? note) {
+    if (note == null || note.isEmpty) return 0.0;
+    final match = RegExp(
+      r'\[DELIVERY_FEE:(\d+(?:\.\d+)?)\]',
+    ).firstMatch(note);
+    if (match == null) return 0.0;
+    return double.tryParse(match.group(1) ?? '') ?? 0.0;
+  }
+
+  static String calculateDistanceLabelFromStation(
+    double? destLat,
+    double? destLng,
+    String deliveryAddress,
+  ) {
+    final km = calculateDistanceKmFromStation(
+      destLat: destLat,
+      destLng: destLng,
+      deliveryAddress: deliveryAddress,
     );
     return '${max(0.2, km).toStringAsFixed(1)} km';
   }

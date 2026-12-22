@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
+import 'reverse_geocoder_service.dart';
 import 'customer_location_storage_stub.dart'
     if (dart.library.js_interop) 'customer_location_storage_web.dart'
     if (dart.library.html) 'customer_location_storage_web.dart'
@@ -108,7 +109,18 @@ class CustomerLocationStorage {
       try {
         final client = Supabase.instance.client;
         final coordSuffix = '(${locationData.formattedCoordinates})';
-        final rawLabel = (addressLabel ?? '').trim();
+        var rawLabel = (addressLabel ?? '').trim();
+        if (rawLabel.isEmpty ||
+            rawLabel.toLowerCase() == 'pinned gps delivery' ||
+            rawLabel.toLowerCase() == 'pinned location') {
+          final resolved = await ReverseGeocoderService.resolvePlaceName(
+            latitude,
+            longitude,
+          );
+          if (resolved != null && resolved.trim().isNotEmpty) {
+            rawLabel = resolved.trim();
+          }
+        }
         final profileAddress = rawLabel.isEmpty
             ? 'Pinned GPS Delivery $coordSuffix'
             : rawLabel.contains(coordSuffix)

@@ -309,7 +309,7 @@ extension _AdminOrders on _AdminDashboardState {
                                               ),
                                             ),
                                             child: Text(
-                                              order.orderStatus.displayName,
+                                              order.statusDisplayLabel,
                                               style: TextStyle(
                                                 color: order.orderStatus.color,
                                                 fontWeight: FontWeight.bold,
@@ -319,6 +319,28 @@ extension _AdminOrders on _AdminDashboardState {
                                           ),
                                         ],
                                       ),
+                                      if (order.isUnsuccessful) ...[
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.dangerBgOf(context),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            'Unsuccessful: ${order.unsuccessfulReason}'
+                                            '${order.unsuccessfulNote != null ? " — ${order.unsuccessfulNote}" : ""}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.dangerTextOf(context),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                       const SizedBox(height: 12),
                                       Text(
                                         'Customer: ${_resolveCustomerDisplayName(order)} (${order.customerPhone})',

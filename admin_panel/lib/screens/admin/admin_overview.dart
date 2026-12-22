@@ -1693,12 +1693,12 @@ extension _AdminOverview on _AdminDashboardState {
                         decoration: InputDecoration(
                           labelText: isRegistered
                               ? 'Contact Phone Number'
-                              : 'Contact Phone Number (Optional)',
+                              : 'Contact Phone Number *',
                           hintText: isRegistered
                               ? (phoneController.text.isEmpty
                                     ? 'No phone saved on account'
                                     : null)
-                              : 'Optional — e.g. +63 912 345 6789',
+                              : 'Required — e.g. 09123456789',
                           prefixIcon: const Icon(Icons.phone),
                           filled: isRegistered,
                           fillColor: isRegistered
@@ -2361,6 +2361,23 @@ extension _AdminOverview on _AdminDashboardState {
                             isError: true,
                           );
                           return;
+                        }
+                        if (!isRegistered) {
+                          final cleanDigits = phone.replaceAll(
+                            RegExp(r'[\s\-\(\)]'),
+                            '',
+                          );
+                          final isValidPhPhone = RegExp(
+                            r'^(?:\+?63|0)9\d{9}$',
+                          ).hasMatch(cleanDigits);
+                          if (phone.isEmpty || !isValidPhPhone) {
+                            Helpers.showSnackBar(
+                              context,
+                              'Please enter a valid Contact # (e.g. 09123456789 or +639123456789).',
+                              isError: true,
+                            );
+                            return;
+                          }
                         }
                         final hasLockedAddress = isRegistered &&
                             (selectedCustomer?.address.trim().isNotEmpty ??

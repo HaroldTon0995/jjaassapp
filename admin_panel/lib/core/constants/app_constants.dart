@@ -105,4 +105,55 @@ class AppConstants {
         cos(lat1 * p) * cos(lat2 * p) * (1 - cos((lng2 - lng1) * p)) / 2;
     return 12742 * asin(sqrt(a));
   }
+
+  // Distance-based Delivery Fee Configuration (Station HQ → Customer Pin)
+  static double deliveryBaseFee = 10.0;
+  static double deliveryPerKmRate = 5.0;
+  static double deliveryMaxFee = 150.0;
+
+  static double calculateDistanceKmFromStation({
+    double? destLat,
+    double? destLng,
+    required String deliveryAddress,
+  }) {
+    double targetLat = destLat ?? stationLat;
+    double targetLng = destLng ?? stationLng;
+    if (destLat == null || destLng == null) {
+      final addr = deliveryAddress.toLowerCase();
+      if (addr.contains('bacacay')) {
+        targetLat = 13.2925;
+        targetLng = 123.7917;
+      }
+    }
+    return max(
+      0.0,
+      calculateDistanceKm(stationLat, stationLng, targetLat, targetLng),
+    );
+  }
+
+  static double calculateDeliveryFee({
+    double? destLat,
+    double? destLng,
+    required String deliveryAddress,
+    bool isWalkIn = false,
+    bool isFreeSwap = false,
+  }) {
+    if (isWalkIn || isFreeSwap) return 0.0;
+    final km = calculateDistanceKmFromStation(
+      destLat: destLat,
+      destLng: destLng,
+      deliveryAddress: deliveryAddress,
+    );
+    final raw = deliveryBaseFee + (km * deliveryPerKmRate).round();
+    return raw.clamp(deliveryBaseFee, deliveryMaxFee).toDouble();
+  }
+
+  static double extractDeliveryFeeFromNote(String? note) {
+    if (note == null || note.isEmpty) return 0.0;
+    final match = RegExp(
+      r'\[DELIVERY_FEE:(\d+(?:\.\d+)?)\]',
+    ).firstMatch(note);
+    if (match == null) return 0.0;
+    return double.tryParse(match.group(1) ?? '') ?? 0.0;
+  }
 }

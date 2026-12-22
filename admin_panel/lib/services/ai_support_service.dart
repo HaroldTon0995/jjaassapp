@@ -506,9 +506,6 @@ class AiSupportService {
     } else {
       buffer.writeln("Current User: Customer '$userName' (ID: $userId)");
       buffer.writeln(
-        "Customer Loyalty Points: ${orderProvider.getCustomerRewardPoints(userId)}",
-      );
-      buffer.writeln(
         "Customer Approved Free Swap Credits: ${issueService.getCustomerApprovedSwapGallons(userId, userName)} gallon(s)",
       );
       final customerOrders = orderProvider.getCustomerOrders(userId);

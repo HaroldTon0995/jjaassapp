@@ -13,6 +13,13 @@ extension _AdminInventory on _AdminDashboardState {
     final priceController = TextEditingController(
       text: isEditing ? (itemToEdit['price'] as num).toString() : '',
     );
+    final costPriceController = TextEditingController(
+      text: isEditing
+          ? (((itemToEdit['costPrice'] as num?)?.toDouble() ?? 0.0) > 0
+                ? ((itemToEdit['costPrice'] as num).toDouble()).toStringAsFixed(0)
+                : '')
+          : '',
+    );
     final stockController = TextEditingController(
       text: isEditing ? (itemToEdit['stock'] as num).toString() : '',
     );
@@ -496,8 +503,9 @@ extension _AdminInventory on _AdminDashboardState {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
+                              onChanged: (_) => setDialogState(() {}),
                               decoration: const InputDecoration(
-                                labelText: 'Price per Unit (₱)',
+                                labelText: 'Selling Price (₱)',
                                 prefixIcon: Icon(Icons.payments_outlined),
                               ),
                             ),
@@ -596,6 +604,104 @@ extension _AdminInventory on _AdminDashboardState {
                       const SizedBox(height: 12),
 
                       // Stock & Capacity Row (shown for Bottled Products, Standalone Water, Containers, and Seals)
+                      if (selectedCategory == 'container' ||
+                          selectedCategory == 'bottled' ||
+                          (isEditing &&
+                              (itemToEdit['id'] == 'prod_set_a' ||
+                                  itemToEdit['id'] == 'brand_new_slim' ||
+                                  itemToEdit['id'] == 'brand_new_round'))) ...[
+                        const SizedBox(height: 12),
+                        Builder(
+                          builder: (_) {
+                            final sell =
+                                double.tryParse(priceController.text.trim()) ??
+                                0.0;
+                            final cost =
+                                double.tryParse(
+                                  costPriceController.text.trim(),
+                                ) ??
+                                0.0;
+                            final profit = sell - cost;
+                            final margin =
+                                sell > 0 ? (profit / sell) * 100.0 : 0.0;
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: costPriceController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    onChanged: (_) => setDialogState(() {}),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Purchase Price / Cost (₱)',
+                                      prefixIcon: Icon(
+                                        Icons.shopping_bag_outlined,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: profit >= 0
+                                          ? AppTheme.successBgOf(context)
+                                          : AppTheme.dangerBgOf(context),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: (profit >= 0
+                                                ? AppTheme.successTextOf(
+                                                    context,
+                                                  )
+                                                : AppTheme.dangerTextOf(
+                                                    context,
+                                                  ))
+                                            .withValues(alpha: 0.30),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Unit Profit / Margin',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.mutedOf(context),
+                                          ),
+                                        ),
+                                        Text(
+                                          cost > 0
+                                              ? '₱${profit.toStringAsFixed(0)} (${margin.toStringAsFixed(0)}%)'
+                                              : 'Enter cost price',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: profit >= 0
+                                                ? AppTheme.successTextOf(
+                                                    context,
+                                                  )
+                                                : AppTheme.dangerTextOf(
+                                                    context,
+                                                  ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
                       if (selectedCategory != 'water' || !isRefill) ...[
                         Row(
                           children: [
@@ -794,6 +900,8 @@ extension _AdminInventory on _AdminDashboardState {
                   onPressed: () {
                     final name = nameController.text.trim();
                     final price = double.tryParse(priceController.text) ?? 0.0;
+                    final costPrice =
+                        double.tryParse(costPriceController.text.trim()) ?? 0.0;
                     final bool effectiveIsRefill =
                         selectedCategory == 'water' && isRefill;
                     final bool showStockFields =
@@ -835,6 +943,7 @@ extension _AdminInventory on _AdminDashboardState {
                         category: selectedCategory,
                         unit: selectedUnit,
                         price: price,
+                        costPrice: costPrice,
                         stock: stock,
                         capacity: capacity,
                         color: selectedColor,
@@ -854,6 +963,7 @@ extension _AdminInventory on _AdminDashboardState {
                         category: selectedCategory,
                         unit: selectedUnit,
                         price: price,
+                        costPrice: costPrice,
                         stock: stock,
                         capacity: capacity,
                         color: selectedColor,

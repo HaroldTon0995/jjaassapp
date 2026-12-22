@@ -561,6 +561,38 @@ extension _AdminReports on _AdminDashboardState {
               ),
             const SizedBox(height: 24),
 
+            // 3. Product & Jug-Type Mix (Slim vs Round) + 4. Per-Customer Analytics
+            if (MediaQuery.of(context).size.width < 820) ...[
+              _buildProductMixCard(reportOrders, reportFormattedDate, isDark),
+              const SizedBox(height: 20),
+              _buildCustomerAnalyticsCard(
+                reportOrders,
+                reportFormattedDate,
+                isDark,
+              ),
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildProductMixCard(
+                      reportOrders,
+                      reportFormattedDate,
+                      isDark,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildCustomerAnalyticsCard(
+                      reportOrders,
+                      reportFormattedDate,
+                      isDark,
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 24),
+
             // Transactions Breakdown List
             Card(
               color: AppTheme.surfaceOf(context),
@@ -906,7 +938,8 @@ extension _AdminReports on _AdminDashboardState {
     );
   }
 
-  /// Extracts a clean, groupable Barangay / Area label from an order address.
+  /// Extracts a clean, groupable Barangay / Area label from an order address,
+  /// using cached Mapbox reverse-geocoding for pinned GPS orders without text.
   String _extractReportBarangay(OrderModel o) {
     if (o.isWalkIn) return 'Walk-In / Station';
     final friendly = OrderModel.formatFriendlyAddress(o.deliveryAddress);
@@ -920,7 +953,22 @@ extension _AdminReports on _AdminDashboardState {
     final cleaned = friendly
         .replaceFirst(RegExp(r'^Pin Delivery\s*•?\s*', caseSensitive: false), '')
         .trim();
-    return cleaned.isEmpty ? 'Pinned Location' : cleaned;
+    if (cleaned.isNotEmpty) return cleaned;
+
+    final parsed = OrderModel.parseCoordsFromAddress(o.deliveryAddress);
+    final lat = o.latitude ?? parsed?.lat;
+    final lng = o.longitude ?? parsed?.lng;
+    if (lat != null && lng != null) {
+      final cached = ReverseGeocoderService.getCached(lat, lng);
+      if (cached != null && cached.isNotEmpty) return cached;
+      // Kick off background reverse-geocoding and refresh once resolved
+      ReverseGeocoderService.resolvePlaceName(lat, lng).then((resolved) {
+        if (resolved != null && resolved.isNotEmpty && mounted) {
+          setState(() {});
+        }
+      });
+    }
+    return 'Resolving Area...';
   }
 
   bool _matchesSelectedReportPeriod(DateTime date) {
@@ -1201,6 +1249,12 @@ extension _AdminReports on _AdminDashboardState {
       ..sort((a, b) => b.value.jugs.compareTo(a.value.jugs));
     final top = ranked.take(6).toList();
     final maxJugs = top.isNotEmpty ? max(1, top.first.value.jugs) : 1;
+    final totalAreaJugs = byArea.values.fold<int>(0, (s, e) => s + e.jugs);
+    final areaInterpretation = top.isNotEmpty && totalAreaJugs > 0
+        ? '${top.first.key} leads demand with ${top.first.value.jugs} of $totalAreaJugs jugs '
+            '(${((top.first.value.jugs / totalAreaJugs) * 100).toStringAsFixed(0)}%). '
+            'Prioritize rider dispatch and filled-jug stock for this area.'
+        : null;
 
     return Card(
       color: AppTheme.surfaceOf(context),
@@ -1297,6 +1351,10 @@ extension _AdminReports on _AdminDashboardState {
                   ),
                 );
               }),
+            if (areaInterpretation != null) ...[
+              const SizedBox(height: 10),
+              _buildDataInterpretationBox(areaInterpretation, isDark),
+            ],
           ],
         ),
       ),
@@ -1356,6 +1414,15 @@ extension _AdminReports on _AdminDashboardState {
         (a, b) => (b.value.deliveries + b.value.collections)
             .compareTo(a.value.deliveries + a.value.collections),
       );
+    final driverInterpretation = ranked.isNotEmpty
+        ? () {
+            final topD = ranked.first;
+            final avg = topD.value.timedCount > 0
+                ? ' with an avg fulfillment time of ${(topD.value.totalMins / topD.value.timedCount).round()} min(s)'
+                : '';
+            return '${topD.key} handled the most tasks (${topD.value.deliveries} deliveries, ${topD.value.jugs} jugs)$avg.';
+          }()
+        : null;
 
     return Card(
       color: AppTheme.surfaceOf(context),
@@ -1465,8 +1532,417 @@ extension _AdminReports on _AdminDashboardState {
                   ),
                 );
               }),
+            if (driverInterpretation != null) ...[
+              const SizedBox(height: 6),
+              _buildDataInterpretationBox(driverInterpretation, isDark),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// Parses Slim and Round jug counts from an order's waterType/itemsSummary.
+  ({int slim, int round}) _parseOrderJugMix(OrderModel o) {
+    final text = '${o.waterType} ${o.itemsSummary}';
+    final slimMatch = RegExp(r'(\d+)\s*slim', caseSensitive: false).firstMatch(text);
+    final roundMatch = RegExp(r'(\d+)\s*round', caseSensitive: false).firstMatch(text);
+    int slim = slimMatch != null ? int.tryParse(slimMatch.group(1)!) ?? 0 : 0;
+    int round = roundMatch != null ? int.tryParse(roundMatch.group(1)!) ?? 0 : 0;
+    if (slim == 0 && round == 0) {
+      if (text.toLowerCase().contains('round')) {
+        round = o.quantity;
+      } else {
+        slim = o.quantity;
+      }
+    }
+    return (slim: slim, round: round);
+  }
+
+  /// Product & Jug-Type Mix Card (5-Gallon Slim vs Round + Refill vs Complete Set).
+  Widget _buildProductMixCard(
+    List<OrderModel> reportOrders,
+    String periodLabel,
+    bool isDark,
+  ) {
+    int slimJugs = 0;
+    int roundJugs = 0;
+    int refillJugs = 0;
+    int setJugs = 0;
+    int otherQty = 0;
+    double refillRev = 0;
+    double setRev = 0;
+    double otherRev = 0;
+
+    for (final o in reportOrders) {
+      final mix = _parseOrderJugMix(o);
+      slimJugs += mix.slim;
+      roundJugs += mix.round;
+      final lower = o.waterType.toLowerCase();
+      if (lower.contains('complete set') ||
+          lower.contains('set a') ||
+          lower.contains('brand new') ||
+          lower.contains('new container')) {
+        setJugs += o.quantity;
+        setRev += o.totalAmount;
+      } else if (lower.contains('purified') ||
+          lower.contains('alkaline') ||
+          lower.contains('alkhaline') ||
+          lower.contains('refill')) {
+        refillJugs += o.quantity;
+        refillRev += o.totalAmount;
+      } else {
+        otherQty += o.quantity;
+        otherRev += o.totalAmount;
+      }
+    }
+
+    final totalMixJugs = max(1, slimJugs + roundJugs);
+    final totalProductQty = max(1, refillJugs + setJugs + otherQty);
+
+    return Card(
+      color: AppTheme.surfaceOf(context),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.borderSubtleOf(context)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.pie_chart_rounded,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Product & Jug Type Mix ($periodLabel)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (reportOrders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No sales recorded in this period yet.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(context),
+                  ),
+                ),
+              )
+            else ...[
+              Text(
+                'Jug Type Breakdown (Slim vs Round)',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.mutedOf(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildMixBarRow(
+                label: '5-Gallon Slim',
+                detail:
+                    '$slimJugs jugs (${((slimJugs / totalMixJugs) * 100).toStringAsFixed(0)}%)',
+                ratio: slimJugs / totalMixJugs,
+                color: const Color(0xFF0284C7),
+                isDark: isDark,
+              ),
+              _buildMixBarRow(
+                label: '5-Gallon Round',
+                detail:
+                    '$roundJugs jugs (${((roundJugs / totalMixJugs) * 100).toStringAsFixed(0)}%)',
+                ratio: roundJugs / totalMixJugs,
+                color: const Color(0xFF7C3AED),
+                isDark: isDark,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Product Type Breakdown',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.mutedOf(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildMixBarRow(
+                label: 'Water Refills',
+                detail: '$refillJugs jugs • ₱${refillRev.toStringAsFixed(0)}',
+                ratio: refillJugs / totalProductQty,
+                color: const Color(0xFF059669),
+                isDark: isDark,
+              ),
+              _buildMixBarRow(
+                label: 'Complete Set / Brand New',
+                detail: '$setJugs sets • ₱${setRev.toStringAsFixed(0)}',
+                ratio: setJugs / totalProductQty,
+                color: const Color(0xFFD97706),
+                isDark: isDark,
+              ),
+              if (otherQty > 0)
+                _buildMixBarRow(
+                  label: 'Other Products',
+                  detail: '$otherQty pcs • ₱${otherRev.toStringAsFixed(0)}',
+                  ratio: otherQty / totalProductQty,
+                  color: const Color(0xFF64748B),
+                  isDark: isDark,
+                ),
+              const SizedBox(height: 10),
+              _buildDataInterpretationBox(
+                slimJugs >= roundJugs
+                    ? '5-Gallon Slim leads volume ($slimJugs vs $roundJugs Round) — prioritize Slim seals & Brand New Slim stock.'
+                    : '5-Gallon Round leads volume ($roundJugs vs $slimJugs Slim) — prioritize Round cap seals & Brand New Round stock.',
+                isDark,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMixBarRow({
+    required String label,
+    required String detail,
+    required double ratio,
+    required Color color,
+    required bool isDark,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textOf(context),
+                  ),
+                ),
+              ),
+              Text(
+                detail,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.mutedOf(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio.clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor:
+                  isDark ? Colors.white10 : const Color(0xFFF1F5F9),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Per-Customer Analytics Card (orders, jugs, Slim/Round mix, total spend).
+  Widget _buildCustomerAnalyticsCard(
+    List<OrderModel> reportOrders,
+    String periodLabel,
+    bool isDark,
+  ) {
+    final Map<
+      String,
+      ({int orders, int jugs, int slim, int round, double spend})
+    > byCustomer = {};
+
+    for (final o in reportOrders) {
+      final name = _resolveCustomerDisplayName(o);
+      final mix = _parseOrderJugMix(o);
+      final prev = byCustomer[name] ??
+          (orders: 0, jugs: 0, slim: 0, round: 0, spend: 0.0);
+      byCustomer[name] = (
+        orders: prev.orders + 1,
+        jugs: prev.jugs + o.quantity,
+        slim: prev.slim + mix.slim,
+        round: prev.round + mix.round,
+        spend: prev.spend + o.totalAmount,
+      );
+    }
+
+    final ranked = byCustomer.entries.toList()
+      ..sort((a, b) => b.value.spend.compareTo(a.value.spend));
+    final top = ranked.take(6).toList();
+    final totalSpend = byCustomer.values.fold<double>(0.0, (s, e) => s + e.spend);
+    final customerInterpretation = top.isNotEmpty && totalSpend > 0
+        ? '${top.first.key} is the top customer this period (₱${top.first.value.spend.toStringAsFixed(0)}, '
+            '${((top.first.value.spend / totalSpend) * 100).toStringAsFixed(0)}% of revenue across ${top.first.value.orders} order${top.first.value.orders == 1 ? "" : "s"}).'
+        : null;
+
+    return Card(
+      color: AppTheme.surfaceOf(context),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.borderSubtleOf(context)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.groups_rounded,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Per-Customer Analytics ($periodLabel)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.headingOf(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (top.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'No customer purchases recorded in this period yet.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.mutedOf(context),
+                  ),
+                ),
+              )
+            else
+              ...top.map((entry) {
+                final c = entry.value;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.subtleBgOf(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.borderSubtleOf(context)),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor:
+                            const Color(0xFF0284C7).withValues(alpha: 0.14),
+                        child: const Icon(
+                          Icons.person_outline_rounded,
+                          size: 16,
+                          color: Color(0xFF0284C7),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.headingOf(context),
+                              ),
+                            ),
+                            Text(
+                              '${c.orders} order${c.orders == 1 ? "" : "s"} • ${c.jugs} jugs (${c.slim} Slim / ${c.round} Round)',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.mutedOf(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '₱${c.spend.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.successTextOf(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            if (customerInterpretation != null) ...[
+              const SizedBox(height: 6),
+              _buildDataInterpretationBox(customerInterpretation, isDark),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataInterpretationBox(String message, bool isDark) {
+    final accent = isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.infoBgOf(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lightbulb_outline_rounded, size: 15, color: accent),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              'Interpret Data: $message',
+              style: TextStyle(
+                fontSize: 11.2,
+                fontWeight: FontWeight.w600,
+                color: accent,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -7,8 +7,57 @@ import 'package:printing/printing.dart';
 import '../models/order_model.dart';
 import '../providers/order_provider.dart';
 import '../core/utils/download_helper.dart' as dh;
+import 'reverse_geocoder_service.dart';
 
 class ReportService {
+  static ({int slim, int round}) _parseJugMix(OrderModel o) {
+    final text = '${o.waterType} ${o.itemsSummary}';
+    final slimMatch =
+        RegExp(r'(\d+)\s*slim', caseSensitive: false).firstMatch(text);
+    final roundMatch =
+        RegExp(r'(\d+)\s*round', caseSensitive: false).firstMatch(text);
+    int slim = slimMatch != null ? int.tryParse(slimMatch.group(1)!) ?? 0 : 0;
+    int round =
+        roundMatch != null ? int.tryParse(roundMatch.group(1)!) ?? 0 : 0;
+    if (slim == 0 && round == 0) {
+      if (text.toLowerCase().contains('round')) {
+        round = o.quantity;
+      } else {
+        slim = o.quantity;
+      }
+    }
+    return (slim: slim, round: round);
+  }
+
+  static List<
+      MapEntry<
+        String,
+        ({int orders, int jugs, int slim, int round, double spend})
+      >> _computeCustomerBreakdown(List<OrderModel> filteredOrders) {
+    final Map<
+      String,
+      ({int orders, int jugs, int slim, int round, double spend})
+    > byCust = {};
+    for (final o in filteredOrders) {
+      final name = o.customerName.trim().isNotEmpty
+          ? o.customerName.trim()
+          : 'Customer';
+      final mix = _parseJugMix(o);
+      final prev = byCust[name] ??
+          (orders: 0, jugs: 0, slim: 0, round: 0, spend: 0.0);
+      byCust[name] = (
+        orders: prev.orders + 1,
+        jugs: prev.jugs + o.quantity,
+        slim: prev.slim + mix.slim,
+        round: prev.round + mix.round,
+        spend: prev.spend + o.totalAmount,
+      );
+    }
+    final ranked = byCust.entries.toList()
+      ..sort((a, b) => b.value.spend.compareTo(a.value.spend));
+    return ranked;
+  }
+
   static String extractBarangayLabel(OrderModel o) {
     if (o.isWalkIn) return 'Walk-In / Station';
     final friendly = OrderModel.formatFriendlyAddress(o.deliveryAddress);
@@ -22,7 +71,15 @@ class ReportService {
     final cleaned = friendly
         .replaceFirst(RegExp(r'^Pin Delivery\s*•?\s*', caseSensitive: false), '')
         .trim();
-    return cleaned.isEmpty ? 'Pinned Location' : cleaned;
+    if (cleaned.isNotEmpty) return cleaned;
+    final parsed = OrderModel.parseCoordsFromAddress(o.deliveryAddress);
+    final lat = o.latitude ?? parsed?.lat;
+    final lng = o.longitude ?? parsed?.lng;
+    if (lat != null && lng != null) {
+      final cached = ReverseGeocoderService.getCached(lat, lng);
+      if (cached != null && cached.isNotEmpty) return cached;
+    }
+    return 'Pinned Location';
   }
 
   static ({
@@ -290,6 +347,14 @@ class ReportService {
     final sma = _computeSmaForecast(allOrders ?? orders);
     final barangays = _computeBarangayBreakdown(filteredOrders);
     final drivers = _computeDriverKpis(periodAllOrders ?? filteredOrders);
+    final customers = _computeCustomerBreakdown(filteredOrders);
+    int slimTotal = 0;
+    int roundTotal = 0;
+    for (final o in filteredOrders) {
+      final mix = _parseJugMix(o);
+      slimTotal += mix.slim;
+      roundTotal += mix.round;
+    }
 
     // Calculations
     double totalRevenue = 0;
@@ -466,9 +531,105 @@ class ReportService {
                 headerDecoration: const pw.BoxDecoration(color: PdfColors.teal800),
                 cellStyle: const pw.TextStyle(fontSize: 8.5),
               ),
+              pw.SizedBox(height: 14),
             ],
 
-            pw.SizedBox(height: 26),
+            // 4. Product & Jug Type Mix (Slim vs Round)
+            pw.Text(
+              'Product & Jug Type Mix (Slim vs Round)',
+              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+            ),
+            pw.SizedBox(height: 6),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                _buildPDFStatCard('5-Gallon Slim', '$slimTotal jugs', PdfColors.blue800),
+                _buildPDFStatCard('5-Gallon Round', '$roundTotal jugs', PdfColors.purple800),
+                _buildPDFStatCard('Refills', '$purifiedJugQty jugs', PdfColors.green800),
+                _buildPDFStatCard('Complete Set', '$setProductQty sets', PdfColors.orange800),
+              ],
+            ),
+            pw.SizedBox(height: 14),
+
+            // 5. Per-Customer Analytics
+            if (customers.isNotEmpty) ...[
+              pw.Text(
+                'Per-Customer Analytics',
+                style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
+              ),
+              pw.SizedBox(height: 6),
+              pw.TableHelper.fromTextArray(
+                border: const pw.TableBorder(
+                  horizontalInside: pw.BorderSide(color: PdfColors.grey200, width: 0.5),
+                  bottom: pw.BorderSide(color: PdfColors.grey300, width: 1),
+                ),
+                headers: ['Customer', 'Orders', 'Total Jugs', 'Slim / Round', 'Total Spend'],
+                data: customers.take(15).map((c) {
+                  return [
+                    c.key,
+                    c.value.orders.toString(),
+                    c.value.jugs.toString(),
+                    '${c.value.slim} / ${c.value.round}',
+                    'PHP ${c.value.spend.toStringAsFixed(2)}',
+                  ];
+                }).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white),
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+                cellStyle: const pw.TextStyle(fontSize: 8.5),
+              ),
+            ],
+
+            pw.SizedBox(height: 16),
+
+            // 6. Data Interpretation & Management Recommendations
+            pw.Container(
+              width: double.infinity,
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: PdfColors.blue50,
+                borderRadius: pw.BorderRadius.circular(6),
+                border: pw.Border.all(color: PdfColors.blue200, width: 1),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'DATA INTERPRETATION & RECOMMENDATIONS',
+                    style: pw.TextStyle(
+                      fontSize: 9,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.blue900,
+                    ),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    '- Forecast: Prepare ~${sma.prepTarget} plastic seals & filled jugs before ${sma.peakSlot} (7-day avg: ${sma.smaDaily.toStringAsFixed(1)} jugs/day, trend: ${sma.trendLabel}).',
+                    style: const pw.TextStyle(fontSize: 8.2, color: PdfColors.blueGrey900),
+                  ),
+                  if (barangays.isNotEmpty)
+                    pw.Text(
+                      '- Top Area: ${barangays.first.key} led with ${barangays.first.value.jugs} jugs (PHP ${barangays.first.value.revenue.toStringAsFixed(2)}). Prioritize dispatch coverage here.',
+                      style: const pw.TextStyle(fontSize: 8.2, color: PdfColors.blueGrey900),
+                    ),
+                  pw.Text(
+                    '- Jug Mix: ${slimTotal >= roundTotal ? "5-Gallon Slim" : "5-Gallon Round"} leads demand ($slimTotal Slim vs $roundTotal Round). Keep seals and brand new stock aligned.',
+                    style: const pw.TextStyle(fontSize: 8.2, color: PdfColors.blueGrey900),
+                  ),
+                  if (drivers.isNotEmpty)
+                    pw.Text(
+                      '- Top Rider: ${drivers.first.key} completed ${drivers.first.value.deliveries} deliveries (${drivers.first.value.jugs} jugs).',
+                      style: const pw.TextStyle(fontSize: 8.2, color: PdfColors.blueGrey900),
+                    ),
+                  if (customers.isNotEmpty)
+                    pw.Text(
+                      '- Top Customer: ${customers.first.key} spent PHP ${customers.first.value.spend.toStringAsFixed(2)} across ${customers.first.value.orders} order(s).',
+                      style: const pw.TextStyle(fontSize: 8.2, color: PdfColors.blueGrey900),
+                    ),
+                ],
+              ),
+            ),
+
+            pw.SizedBox(height: 22),
             
             // Signature section
             pw.Align(

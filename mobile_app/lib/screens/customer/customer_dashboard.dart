@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
@@ -1132,10 +1133,28 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     }
 
     final addonsTotal = _calculateAddonsTotal(orderProvider);
-    final double grandTotal = (_totalOrderQuantity * pricePerJug) + addonsTotal;
+    final double subtotal = (_totalOrderQuantity * pricePerJug) + addonsTotal;
+    final bool isFreeSwapOnly =
+        _totalOrderQuantity == 0 &&
+        totalStationItemsCount == 0 &&
+        (_applySwapCredit && availableSwap > 0);
+    final String composedAddress = _composeAddress();
+    final double deliveryFee = AppConstants.calculateDeliveryFee(
+      destLat: _pinnedLocation?.latitude,
+      destLng: _pinnedLocation?.longitude,
+      deliveryAddress: composedAddress,
+      isFreeSwap: isFreeSwapOnly,
+    );
+    final double grandTotal = subtotal + deliveryFee;
 
     int redeemedSwapCount = 0;
     String finalDeliveryNote = _deliveryNoteController.text.trim();
+    if (deliveryFee > 0) {
+      final feeTag = '[DELIVERY_FEE:${deliveryFee.toStringAsFixed(0)}]';
+      finalDeliveryNote = finalDeliveryNote.isNotEmpty
+          ? '$finalDeliveryNote • $feeTag'
+          : feeTag;
+    }
     if (_applySwapCredit && availableSwap > 0) {
       redeemedSwapCount = availableSwap;
       final redeemedIds = DeliveryIssueService.instance.redeemSwap(
@@ -4859,12 +4878,33 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             auth.currentUser?.name ?? '',
                           )
                         : 0;
-                    final grandTotal = (waterTotal + addonsTotal)
-                        .clamp(0.0, double.infinity);
                     final totalStationItemsCount = _selectedAddonQuantities.values.fold<int>(0, (sum, count) => sum + count);
                     final hasValidOrder = _totalOrderQuantity > 0 ||
                         totalStationItemsCount > 0 ||
                         claimedSwapCount > 0;
+                    final isFreeSwapOnly = _totalOrderQuantity == 0 &&
+                        totalStationItemsCount == 0 &&
+                        claimedSwapCount > 0;
+                    final subtotal = (waterTotal + addonsTotal)
+                        .clamp(0.0, double.infinity);
+                    final composedAddress = _composeAddress();
+                    final distanceKm = AppConstants.calculateDistanceKmFromStation(
+                      destLat: _pinnedLocation?.latitude,
+                      destLng: _pinnedLocation?.longitude,
+                      deliveryAddress: composedAddress,
+                    );
+                    final distanceLabel = distanceKm > 0
+                        ? '${distanceKm.toStringAsFixed(1)} km'
+                        : 'Base rate';
+                    final deliveryFee = hasValidOrder
+                        ? AppConstants.calculateDeliveryFee(
+                            destLat: _pinnedLocation?.latitude,
+                            destLng: _pinnedLocation?.longitude,
+                            deliveryAddress: composedAddress,
+                            isFreeSwap: isFreeSwapOnly,
+                          )
+                        : 0.0;
+                    final grandTotal = subtotal + deliveryFee;
 
                     String breakdownText;
                     if (_totalOrderQuantity > 0 && totalStationItemsCount > 0) {
@@ -4901,50 +4941,113 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               width: 1.4,
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              if (hasValidOrder) ...[
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'GRAND TOTAL',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.6,
-                                        color: hasValidOrder
-                                            ? (AppTheme.isDark(context)
-                                                ? const Color(0xFF7DD3FC)
-                                                : const Color(0xFF0369A1))
-                                            : AppTheme.dangerTextOf(context),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      breakdownText,
+                                      'Subtotal',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: hasValidOrder
-                                            ? AppTheme.textOf(context)
-                                            : AppTheme.dangerTextOf(context),
+                                        color: AppTheme.mutedOf(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      '₱${subtotal.toStringAsFixed(2)}',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textOf(context),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                '₱${grandTotal.toStringAsFixed(2)}',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  color: hasValidOrder
-                                      ? AppTheme.headingOf(context)
-                                      : AppTheme.dangerTextOf(context),
+                                const SizedBox(height: 5),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      isFreeSwapOnly
+                                          ? 'Delivery Fee (Free Swap)'
+                                          : 'Delivery Fee ($distanceLabel)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.mutedOf(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      deliveryFee > 0
+                                          ? '₱${deliveryFee.toStringAsFixed(2)}'
+                                          : 'FREE',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: deliveryFee > 0
+                                            ? AppTheme.textOf(context)
+                                            : AppTheme.success,
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  child: Divider(
+                                    height: 1,
+                                    color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                                  ),
+                                ),
+                              ],
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'GRAND TOTAL',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.6,
+                                            color: hasValidOrder
+                                                ? (AppTheme.isDark(context)
+                                                    ? const Color(0xFF7DD3FC)
+                                                    : const Color(0xFF0369A1))
+                                                : AppTheme.dangerTextOf(context),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          breakdownText,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: hasValidOrder
+                                                ? AppTheme.textOf(context)
+                                                : AppTheme.dangerTextOf(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    '₱${grandTotal.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: hasValidOrder
+                                          ? AppTheme.headingOf(context)
+                                          : AppTheme.dangerTextOf(context),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -5697,7 +5800,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               border: Border.all(color: statusBadgeBorder),
                             ),
                             child: Text(
-                              order.orderStatus.displayName,
+                              order.statusDisplayLabel,
                               style: TextStyle(
                                 color: order.orderStatus.color,
                                 fontWeight: FontWeight.w800,
@@ -5707,6 +5810,33 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                           ),
                         ],
                       ),
+                      if (order.isUnsuccessful) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.dangerBgOf(context),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppTheme.dangerTextOf(context)
+                                  .withValues(alpha: 0.30),
+                            ),
+                          ),
+                          child: Text(
+                            'Delivery Unsuccessful: ${order.unsuccessfulReason}'
+                            '${order.unsuccessfulNote != null ? " (${order.unsuccessfulNote})" : ""}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.dangerTextOf(context),
+                            ),
+                          ),
+                        ),
+                      ],
                       if (isSwapOrder) ...[
                         const SizedBox(height: 6),
                         Container(

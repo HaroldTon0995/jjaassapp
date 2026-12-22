@@ -82,6 +82,38 @@ class OrderProvider extends ChangeNotifier {
       'is_active': true,
     },
     {
+      'id': 'brand_new_slim',
+      'name': 'Brand New 5-Gallon Slim',
+      'category': 'container',
+      'unit': 'Units',
+      'price': 230.0,
+      'costPrice': 130.0,
+      'stock': 0.0,
+      'capacity': 50.0,
+      'color': Colors.blue,
+      'icon': Icons.local_drink_rounded,
+      'image': 'assets/images/slim_container.jpg',
+      'description': 'Separate stock of brand new slim gallons for Complete Set sales',
+      'is_refill': false,
+      'is_active': true,
+    },
+    {
+      'id': 'brand_new_round',
+      'name': 'Brand New 5-Gallon Round',
+      'category': 'container',
+      'unit': 'Units',
+      'price': 230.0,
+      'costPrice': 130.0,
+      'stock': 0.0,
+      'capacity': 50.0,
+      'color': Colors.indigo,
+      'icon': Icons.crop_portrait_rounded,
+      'image': 'assets/images/round_container.jpg',
+      'description': 'Separate stock of brand new round gallons for Complete Set sales',
+      'is_refill': false,
+      'is_active': true,
+    },
+    {
       'id': 'item_slim_gallon',
       'name': '5-Gallon Slim Container',
       'category': 'container',
@@ -295,6 +327,7 @@ class OrderProvider extends ChangeNotifier {
     required String category,
     required String unit,
     required double price,
+    double costPrice = 0.0,
     required double stock,
     required double capacity,
     required Color color,
@@ -315,6 +348,7 @@ class OrderProvider extends ChangeNotifier {
       'category': category,
       'unit': unit,
       'price': price,
+      'costPrice': costPrice,
       'stock': stock,
       'capacity': capacity,
       'color': color,
@@ -364,6 +398,7 @@ class OrderProvider extends ChangeNotifier {
     required String category,
     required String unit,
     required double price,
+    double? costPrice,
     required double stock,
     required double capacity,
     required Color color,
@@ -387,6 +422,8 @@ class OrderProvider extends ChangeNotifier {
         'category': category,
         'unit': unit,
         'price': price,
+        'costPrice': costPrice ??
+            ((_inventoryItems[idx]['costPrice'] as num?)?.toDouble() ?? 0.0),
         'stock': stock,
         'capacity': capacity,
         'color': color,
@@ -1196,24 +1233,74 @@ class OrderProvider extends ChangeNotifier {
     }
 
     if (slimQty > 0) {
-      final slimIdx = _inventoryItems.indexWhere(
-        (p) => p['id'] == 'item_slim_gallon' || p['name'].toString().toLowerCase().contains('slim'),
-      );
+      final targetSlimId = isNewContainerSale ? 'brand_new_slim' : 'item_slim_gallon';
+      var slimIdx = _inventoryItems.indexWhere((p) => p['id'] == targetSlimId);
+      if (slimIdx == -1) {
+        slimIdx = _inventoryItems.indexWhere(
+          (p) =>
+              p['id'] == 'item_slim_gallon' ||
+              p['name'].toString().toLowerCase().contains('slim'),
+        );
+      }
       if (slimIdx != -1) {
-        final currentStock = (_inventoryItems[slimIdx]['stock'] as num).toDouble();
-        _inventoryItems[slimIdx]['stock'] = max(0.0, currentStock - slimQty);
-        _syncInventoryToSupabase(_inventoryItems[slimIdx], action: 'update');
+        final item = _inventoryItems[slimIdx];
+        final currentStock = (item['stock'] as num).toDouble();
+        final newStock = max(0.0, currentStock - slimQty);
+        item['stock'] = newStock;
+        _syncInventoryToSupabase(item, action: 'update');
+        if (isNewContainerSale) {
+          final logEntry = {
+            'id': 'sale_${DateTime.now().millisecondsSinceEpoch}_${item['id']}',
+            'itemId': item['id'],
+            'itemName': item['name'],
+            'amount': -slimQty.toDouble(),
+            'previousStock': currentStock,
+            'newStock': newStock,
+            'unit': item['unit'] ?? 'Units',
+            'timestamp': DateTime.now(),
+            'restockedBy': 'System (Order Sale)',
+            'notes': 'Deducted for Brand New / Complete Set order',
+          };
+          _restockLogs.insert(0, logEntry);
+          InventoryStorage.saveRestockLogs(_restockLogs);
+          _syncRestockLogToSupabase(logEntry);
+        }
       }
     }
 
     if (roundQty > 0) {
-      final roundIdx = _inventoryItems.indexWhere(
-        (p) => p['id'] == 'item_round_gallon' || p['name'].toString().toLowerCase().contains('round'),
-      );
+      final targetRoundId = isNewContainerSale ? 'brand_new_round' : 'item_round_gallon';
+      var roundIdx = _inventoryItems.indexWhere((p) => p['id'] == targetRoundId);
+      if (roundIdx == -1) {
+        roundIdx = _inventoryItems.indexWhere(
+          (p) =>
+              p['id'] == 'item_round_gallon' ||
+              p['name'].toString().toLowerCase().contains('round'),
+        );
+      }
       if (roundIdx != -1) {
-        final currentStock = (_inventoryItems[roundIdx]['stock'] as num).toDouble();
-        _inventoryItems[roundIdx]['stock'] = max(0.0, currentStock - roundQty);
-        _syncInventoryToSupabase(_inventoryItems[roundIdx], action: 'update');
+        final item = _inventoryItems[roundIdx];
+        final currentStock = (item['stock'] as num).toDouble();
+        final newStock = max(0.0, currentStock - roundQty);
+        item['stock'] = newStock;
+        _syncInventoryToSupabase(item, action: 'update');
+        if (isNewContainerSale) {
+          final logEntry = {
+            'id': 'sale_${DateTime.now().millisecondsSinceEpoch}_${item['id']}',
+            'itemId': item['id'],
+            'itemName': item['name'],
+            'amount': -roundQty.toDouble(),
+            'previousStock': currentStock,
+            'newStock': newStock,
+            'unit': item['unit'] ?? 'Units',
+            'timestamp': DateTime.now(),
+            'restockedBy': 'System (Order Sale)',
+            'notes': 'Deducted for Brand New / Complete Set order',
+          };
+          _restockLogs.insert(0, logEntry);
+          InventoryStorage.saveRestockLogs(_restockLogs);
+          _syncRestockLogToSupabase(logEntry);
+        }
       }
     }
 
