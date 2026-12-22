@@ -1234,14 +1234,14 @@ class OrderProvider extends ChangeNotifier {
 
     if (slimQty > 0) {
       final targetSlimId = isNewContainerSale ? 'brand_new_slim' : 'item_slim_gallon';
-      var slimIdx = _inventoryItems.indexWhere((p) => p['id'] == targetSlimId);
-      if (slimIdx == -1) {
-        slimIdx = _inventoryItems.indexWhere(
-          (p) =>
-              p['id'] == 'item_slim_gallon' ||
-              p['name'].toString().toLowerCase().contains('slim'),
-        );
-      }
+      final slimIdx = _inventoryItems.indexWhere(
+        (p) =>
+            p['id'] == targetSlimId ||
+            (!isNewContainerSale &&
+                p['id'] != 'brand_new_slim' &&
+                p['name'].toString().toLowerCase().contains('slim') &&
+                p['category'] == 'container'),
+      );
       if (slimIdx != -1) {
         final item = _inventoryItems[slimIdx];
         final currentStock = (item['stock'] as num).toDouble();
@@ -1270,14 +1270,14 @@ class OrderProvider extends ChangeNotifier {
 
     if (roundQty > 0) {
       final targetRoundId = isNewContainerSale ? 'brand_new_round' : 'item_round_gallon';
-      var roundIdx = _inventoryItems.indexWhere((p) => p['id'] == targetRoundId);
-      if (roundIdx == -1) {
-        roundIdx = _inventoryItems.indexWhere(
-          (p) =>
-              p['id'] == 'item_round_gallon' ||
-              p['name'].toString().toLowerCase().contains('round'),
-        );
-      }
+      final roundIdx = _inventoryItems.indexWhere(
+        (p) =>
+            p['id'] == targetRoundId ||
+            (!isNewContainerSale &&
+                p['id'] != 'brand_new_round' &&
+                p['name'].toString().toLowerCase().contains('round') &&
+                p['category'] == 'container'),
+      );
       if (roundIdx != -1) {
         final item = _inventoryItems[roundIdx];
         final currentStock = (item['stock'] as num).toDouble();
@@ -1379,30 +1379,78 @@ class OrderProvider extends ChangeNotifier {
     }
 
     if (slimQty > 0) {
+      final targetSlimId = isNewContainerSale ? 'brand_new_slim' : 'item_slim_gallon';
       final slimIdx = _inventoryItems.indexWhere(
-        (p) => p['id'] == 'item_slim_gallon' || p['name'].toString().toLowerCase().contains('slim'),
+        (p) =>
+            p['id'] == targetSlimId ||
+            (!isNewContainerSale &&
+                p['id'] != 'brand_new_slim' &&
+                p['name'].toString().toLowerCase().contains('slim') &&
+                p['category'] == 'container'),
       );
       if (slimIdx != -1) {
-        final capacity = (_inventoryItems[slimIdx]['capacity'] as num).toDouble();
-        final currentStock = (_inventoryItems[slimIdx]['stock'] as num).toDouble();
+        final item = _inventoryItems[slimIdx];
+        final capacity = (item['capacity'] as num).toDouble();
+        final currentStock = (item['stock'] as num).toDouble();
         final newStock = currentStock + slimQty;
-        _inventoryItems[slimIdx]['capacity'] = max(capacity, newStock);
-        _inventoryItems[slimIdx]['stock'] = newStock;
-        _syncInventoryToSupabase(_inventoryItems[slimIdx], action: 'update');
+        item['capacity'] = max(capacity, newStock);
+        item['stock'] = newStock;
+        _syncInventoryToSupabase(item, action: 'update');
+        if (isNewContainerSale) {
+          final logEntry = {
+            'id': 'refund_${DateTime.now().millisecondsSinceEpoch}_${item['id']}',
+            'itemId': item['id'],
+            'itemName': item['name'],
+            'amount': slimQty.toDouble(),
+            'previousStock': currentStock,
+            'newStock': newStock,
+            'unit': item['unit'] ?? 'Units',
+            'timestamp': DateTime.now(),
+            'restockedBy': 'System (Order Refund)',
+            'notes': 'Returned to Brand New stock from cancelled Complete Set order',
+          };
+          _restockLogs.insert(0, logEntry);
+          InventoryStorage.saveRestockLogs(_restockLogs);
+          _syncRestockLogToSupabase(logEntry);
+        }
       }
     }
 
     if (roundQty > 0) {
+      final targetRoundId = isNewContainerSale ? 'brand_new_round' : 'item_round_gallon';
       final roundIdx = _inventoryItems.indexWhere(
-        (p) => p['id'] == 'item_round_gallon' || p['name'].toString().toLowerCase().contains('round'),
+        (p) =>
+            p['id'] == targetRoundId ||
+            (!isNewContainerSale &&
+                p['id'] != 'brand_new_round' &&
+                p['name'].toString().toLowerCase().contains('round') &&
+                p['category'] == 'container'),
       );
       if (roundIdx != -1) {
-        final capacity = (_inventoryItems[roundIdx]['capacity'] as num).toDouble();
-        final currentStock = (_inventoryItems[roundIdx]['stock'] as num).toDouble();
+        final item = _inventoryItems[roundIdx];
+        final capacity = (item['capacity'] as num).toDouble();
+        final currentStock = (item['stock'] as num).toDouble();
         final newStock = currentStock + roundQty;
-        _inventoryItems[roundIdx]['capacity'] = max(capacity, newStock);
-        _inventoryItems[roundIdx]['stock'] = newStock;
-        _syncInventoryToSupabase(_inventoryItems[roundIdx], action: 'update');
+        item['capacity'] = max(capacity, newStock);
+        item['stock'] = newStock;
+        _syncInventoryToSupabase(item, action: 'update');
+        if (isNewContainerSale) {
+          final logEntry = {
+            'id': 'refund_${DateTime.now().millisecondsSinceEpoch}_${item['id']}',
+            'itemId': item['id'],
+            'itemName': item['name'],
+            'amount': roundQty.toDouble(),
+            'previousStock': currentStock,
+            'newStock': newStock,
+            'unit': item['unit'] ?? 'Units',
+            'timestamp': DateTime.now(),
+            'restockedBy': 'System (Order Refund)',
+            'notes': 'Returned to Brand New stock from cancelled Complete Set order',
+          };
+          _restockLogs.insert(0, logEntry);
+          InventoryStorage.saveRestockLogs(_restockLogs);
+          _syncRestockLogToSupabase(logEntry);
+        }
       }
     }
 

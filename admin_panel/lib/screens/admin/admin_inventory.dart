@@ -3327,9 +3327,23 @@ extension _AdminInventory on _AdminDashboardState {
       return cap > 0 && (stock / cap) < 0.3;
     }
 
+    bool isBrandNewGallonItem(Map<String, dynamic> i) {
+      final id = (i['id'] ?? '').toString().toLowerCase();
+      final name = (i['name'] ?? '').toString().toLowerCase();
+      return id == 'brand_new_slim' ||
+          id == 'brand_new_round' ||
+          name.startsWith('brand new');
+    }
+
     final allItems = orderProvider.inventoryItems.where((i) {
       if (_inventoryCategoryFilter == 'all') return true;
       if (_inventoryCategoryFilter == 'low_stock') return isLowStockItem(i);
+      if (_inventoryCategoryFilter == 'brand_new') {
+        return isBrandNewGallonItem(i);
+      }
+      if (_inventoryCategoryFilter == 'container') {
+        return i['category'] == 'container' && !isBrandNewGallonItem(i);
+      }
       return i['category'] == _inventoryCategoryFilter;
     }).toList();
 
@@ -3367,6 +3381,18 @@ extension _AdminInventory on _AdminDashboardState {
     final scopedItems = _inventorySubTab == 3
         ? allItems.where(isPhysicalContainerItem).toList()
         : allItems.where((i) => !isPhysicalContainerItem(i)).toList();
+
+    final allPhysicalUnfiltered =
+        orderProvider.inventoryItems.where(isPhysicalContainerItem).toList();
+    final brandNewChipCount =
+        allPhysicalUnfiltered.where(isBrandNewGallonItem).length;
+    final circulationChipCount = allPhysicalUnfiltered
+        .where((i) => i['category'] == 'container' && !isBrandNewGallonItem(i))
+        .length;
+    final sealChipCount =
+        allPhysicalUnfiltered.where((i) => i['category'] == 'seal').length;
+    final lowStockPhysicalChipCount =
+        allPhysicalUnfiltered.where(isLowStockItem).length;
 
     // Filter by search query for Sellable / Physical Inventory tabs
     final query = _inventorySearchController.text.trim().toLowerCase();
@@ -4295,28 +4321,35 @@ extension _AdminInventory on _AdminDashboardState {
                         ] else ...[
                           _buildInventoryCategoryFilterChip(
                             'all',
-                            'All Physical (${scopedItems.length})',
+                            'All Physical (${allPhysicalUnfiltered.length})',
                             Icons.grid_view_rounded,
                             isDark,
                           ),
                           const SizedBox(width: 8),
                           _buildInventoryCategoryFilterChip(
+                            'brand_new',
+                            'Brand New ($brandNewChipCount)',
+                            Icons.new_releases_rounded,
+                            isDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildInventoryCategoryFilterChip(
                             'container',
-                            'Containers (${scopedItems.where((i) => i['category'] == 'container').length})',
+                            'Containers ($circulationChipCount)',
                             Icons.inventory_2_rounded,
                             isDark,
                           ),
                           const SizedBox(width: 8),
                           _buildInventoryCategoryFilterChip(
                             'seal',
-                            'Plastic Seals (${scopedItems.where((i) => i['category'] == 'seal').length})',
+                            'Plastic Seals ($sealChipCount)',
                             Icons.verified_rounded,
                             isDark,
                           ),
                           const SizedBox(width: 8),
                           _buildInventoryCategoryFilterChip(
                             'low_stock',
-                            'Low Stock (${scopedItems.where(isLowStockItem).length})',
+                            'Low Stock ($lowStockPhysicalChipCount)',
                             Icons.warning_amber_rounded,
                             isDark,
                           ),
@@ -4394,18 +4427,21 @@ extension _AdminInventory on _AdminDashboardState {
                 ),
               )
             else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: filteredItems.length,
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 420,
-                  mainAxisExtent: 220,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                ),
-                itemBuilder: (context, index) {
-                  final prod = filteredItems[index];
+              ...() {
+                Widget buildInventoryGrid(List<Map<String, dynamic>> items) =>
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: items.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 420,
+                        mainAxisExtent: 220,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                      ),
+                      itemBuilder: (context, index) {
+                        final prod = items[index];
                   final String name = prod['name'] as String;
                   final double stock = (prod['stock'] as num).toDouble();
                   final double capacity = (prod['capacity'] as num).toDouble();
@@ -4682,7 +4718,104 @@ extension _AdminInventory on _AdminDashboardState {
                     ),
                   );
                 },
-              ),
+              );
+
+                if (_inventorySubTab == 3 &&
+                    _inventoryCategoryFilter == 'all') {
+                  final brandNewItems =
+                      filteredItems.where(isBrandNewGallonItem).toList();
+                  final circulationItems = filteredItems
+                      .where(
+                        (i) =>
+                            i['category'] == 'container' &&
+                            !isBrandNewGallonItem(i),
+                      )
+                      .toList();
+                  final otherPhysicalItems = filteredItems
+                      .where((i) => i['category'] != 'container')
+                      .toList();
+
+                  Widget buildSectionHeader(
+                    IconData icon,
+                    Color color,
+                    String title,
+                    String subtitle,
+                  ) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(icon, size: 17, color: color),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.headingOf(context),
+                                  ),
+                                ),
+                                Text(
+                                  subtitle,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: titleTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return <Widget>[
+                    if (brandNewItems.isNotEmpty) ...[
+                      buildSectionHeader(
+                        Icons.new_releases_rounded,
+                        const Color(0xFF0284C7),
+                        'Brand New Gallons — For Complete Set Sales',
+                        'Deducted automatically when customers order a Complete Set',
+                      ),
+                      buildInventoryGrid(brandNewItems),
+                      const SizedBox(height: 24),
+                    ],
+                    if (circulationItems.isNotEmpty) ...[
+                      buildSectionHeader(
+                        Icons.inventory_2_rounded,
+                        Colors.indigo,
+                        'Station Circulation Gallons — For Borrowing / Exchange',
+                        'Separate from Brand New stock; used for borrowed & exchange refills',
+                      ),
+                      buildInventoryGrid(circulationItems),
+                      const SizedBox(height: 24),
+                    ],
+                    if (otherPhysicalItems.isNotEmpty) ...[
+                      buildSectionHeader(
+                        Icons.verified_rounded,
+                        Colors.teal,
+                        'Plastic Seals & Other Physical Stock',
+                        'Cap seals and consumable packaging supplies',
+                      ),
+                      buildInventoryGrid(otherPhysicalItems),
+                    ],
+                  ];
+                }
+
+                return <Widget>[buildInventoryGrid(filteredItems)];
+              }(),
           ] else if (_inventorySubTab == 1) ...[
             // CUSTOMER BORROWED GALLONS LOG VIEW
             Container(

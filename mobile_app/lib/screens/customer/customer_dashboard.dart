@@ -1277,6 +1277,46 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
       pricePerJug = (match['price'] as num?)?.toDouble() ?? 30.0;
       waterTypeName = (match['name'] as String?) ?? 'Purified Water';
+
+      final lowerWaterName = waterTypeName.toLowerCase();
+      final isCompleteSetOrder = lowerWaterName.contains('complete set') ||
+          lowerWaterName.contains('set a') ||
+          lowerWaterName.contains('new container');
+      if (isCompleteSetOrder) {
+        final brandNewSlimIdx = orderProvider.inventoryItems.indexWhere(
+          (i) => i['id'] == 'brand_new_slim',
+        );
+        final brandNewRoundIdx = orderProvider.inventoryItems.indexWhere(
+          (i) => i['id'] == 'brand_new_round',
+        );
+        final brandNewSlimStock = brandNewSlimIdx != -1
+            ? (orderProvider.inventoryItems[brandNewSlimIdx]['stock'] as num?)
+                    ?.toInt() ??
+                0
+            : 0;
+        final brandNewRoundStock = brandNewRoundIdx != -1
+            ? (orderProvider.inventoryItems[brandNewRoundIdx]['stock'] as num?)
+                    ?.toInt() ??
+                0
+            : 0;
+
+        if (_slimQuantity > 0 && _slimQuantity > brandNewSlimStock) {
+          Helpers.showSnackBar(
+            context,
+            'Only $brandNewSlimStock Brand New 5-Gallon Slim container${brandNewSlimStock == 1 ? '' : 's'} available for Complete Set.',
+            isError: true,
+          );
+          return;
+        }
+        if (_roundQuantity > 0 && _roundQuantity > brandNewRoundStock) {
+          Helpers.showSnackBar(
+            context,
+            'Only $brandNewRoundStock Brand New 5-Gallon Round container${brandNewRoundStock == 1 ? '' : 's'} available for Complete Set.',
+            isError: true,
+          );
+          return;
+        }
+      }
     }
 
     final submittedPaymentMethod = _selectedPaymentMethod;
