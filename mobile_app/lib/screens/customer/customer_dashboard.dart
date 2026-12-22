@@ -16,6 +16,7 @@ import '../../services/payment_service.dart';
 import '../../services/psgc_service.dart';
 import '../../services/ai_support_service.dart';
 import '../../services/customer_location_storage.dart';
+import '../../services/reverse_geocoder_service.dart';
 import '../../services/compliance_permit_service.dart';
 import '../../widgets/water_widgets.dart';
 import '../../widgets/google_map_widget.dart';
@@ -110,6 +111,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   final TextEditingController _deliveryNoteController = TextEditingController();
   final TextEditingController _orderAddressController = TextEditingController();
   LatLng? _pinnedLocation;
+  String? _resolvedPlaceLabel;
+  bool _isResolvingPinBarangay = false;
   bool _showManualAddressFields = false;
   String _selectedPaymentMethod = 'Cash on Delivery';
 
@@ -827,6 +830,128 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     super.dispose();
   }
 
+  String _normalizeBarangayKey(String input) {
+    var s = input.toLowerCase().trim();
+    // Strip trailing ", Bacacay" / ", Albay" if present
+    s = s.split(',').first.trim();
+    s = s.replaceAll(RegExp(r'^(brgy\.?|barangay)\s+'), '');
+    s = s.replaceAll(RegExp(r'\s*\(.*?\)\s*'), ' ');
+    s = s.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return s;
+  }
+
+  String? _matchBarangayCodeFromLabel(String? label) {
+    if (label == null || label.trim().isEmpty || _barangays.isEmpty) {
+      return null;
+    }
+    final target = _normalizeBarangayKey(label);
+    if (target.isEmpty) return null;
+
+    // 1. Exact normalized match
+    for (final b in _barangays) {
+      if (_normalizeBarangayKey(b.name) == target) {
+        return b.code;
+      }
+    }
+    // 2. Partial/contains match for hyphenated or alternate names (e.g. "Vinisitahan-Basud")
+    for (final b in _barangays) {
+      final candidate = _normalizeBarangayKey(b.name);
+      if (candidate.length >= 4 &&
+          target.length >= 4 &&
+          (candidate.contains(target) || target.contains(candidate))) {
+        return b.code;
+      }
+    }
+    return null;
+  }
+
+  bool _isGenericPinnedLabel(String? label) {
+    final l = (label ?? '').trim().toLowerCase();
+    return l.isEmpty ||
+        l == 'pinned location' ||
+        l == 'pinned gps delivery' ||
+        l.startsWith('pinned gps delivery') ||
+        l.startsWith('gps pin');
+  }
+
+  String _formatResolvedBarangayLabel({
+    String? matchedCode,
+    String? fallbackLabel,
+  }) {
+    if (matchedCode != null) {
+      final brgyMatch = _barangays.where((b) => b.code == matchedCode);
+      if (brgyMatch.isNotEmpty) {
+        final cityMatch = _cities.where((c) => c.code == _selectedCityCode);
+        final cityName =
+            cityMatch.isNotEmpty ? cityMatch.first.name : 'Bacacay';
+        final brgyName = brgyMatch.first.name;
+        return 'Brgy. $brgyName, $cityName';
+      }
+    }
+    if (fallbackLabel != null && !_isGenericPinnedLabel(fallbackLabel)) {
+      return fallbackLabel.trim();
+    }
+    return '';
+  }
+
+  Future<void> _resolveAndFillBarangayForPin(
+    LatLng coord, {
+    String? landmark,
+    bool saveToStorage = true,
+  }) async {
+    if (mounted) {
+      setState(() => _isResolvingPinBarangay = true);
+    }
+    try {
+      final rawPlace = await ReverseGeocoderService.resolvePlaceName(
+        coord.latitude,
+        coord.longitude,
+      );
+      if (!mounted) return;
+      // Ignore if the pin moved while resolving
+      if (_pinnedLocation == null ||
+          (_pinnedLocation!.latitude - coord.latitude).abs() > 0.0001 ||
+          (_pinnedLocation!.longitude - coord.longitude).abs() > 0.0001) {
+        setState(() => _isResolvingPinBarangay = false);
+        return;
+      }
+
+      final matchedCode = _matchBarangayCodeFromLabel(rawPlace);
+      final formatted = _formatResolvedBarangayLabel(
+        matchedCode: matchedCode,
+        fallbackLabel: rawPlace,
+      );
+
+      setState(() {
+        if (matchedCode != null) {
+          _selectedBarangayCode = matchedCode;
+        }
+        if (formatted.isNotEmpty) {
+          _resolvedPlaceLabel = formatted;
+        }
+        _isResolvingPinBarangay = false;
+      });
+
+      if (saveToStorage && formatted.isNotEmpty) {
+        final auth = Provider.of<AuthProvider>(context, listen: false);
+        await CustomerLocationStorage.savePinnedLocation(
+          latitude: coord.latitude,
+          longitude: coord.longitude,
+          addressLabel: formatted,
+          landmark: landmark ??
+              (_deliveryNoteController.text.trim().isNotEmpty
+                  ? _deliveryNoteController.text.trim()
+                  : null),
+          userId: auth.currentUser?.id,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isResolvingPinBarangay = false);
+      }
+    }
+  }
+
   Future<void> _loadSavedCustomerLocation() async {
     try {
       final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -834,31 +959,60 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         userId: auth.currentUser?.id,
       );
       if (saved != null && mounted) {
+        final coord = LatLng(saved.latitude, saved.longitude);
+        final savedLabel =
+            !_isGenericPinnedLabel(saved.addressLabel)
+                ? saved.addressLabel!.trim()
+                : null;
+        final matchedCode = _matchBarangayCodeFromLabel(savedLabel);
         setState(() {
-          _pinnedLocation = LatLng(saved.latitude, saved.longitude);
+          _pinnedLocation = coord;
+          if (savedLabel != null) {
+            _resolvedPlaceLabel = savedLabel;
+          }
+          if (matchedCode != null) {
+            _selectedBarangayCode = matchedCode;
+          }
           if (saved.landmark != null &&
               saved.landmark!.isNotEmpty &&
               _deliveryNoteController.text.trim().isEmpty) {
             _deliveryNoteController.text = saved.landmark!;
           }
         });
+        if (savedLabel == null || matchedCode == null) {
+          unawaited(
+            _resolveAndFillBarangayForPin(
+              coord,
+              landmark: saved.landmark,
+              saveToStorage: savedLabel == null,
+            ),
+          );
+        }
       }
     } catch (_) {}
   }
 
   Future<void> _updatePinnedLocation(LatLng newCoord, {String? landmark}) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
+    final effectiveLandmark = landmark ??
+        (_deliveryNoteController.text.trim().isNotEmpty
+            ? _deliveryNoteController.text.trim()
+            : null);
     setState(() {
       _pinnedLocation = newCoord;
+      _resolvedPlaceLabel = null;
+      _isResolvingPinBarangay = true;
     });
     await CustomerLocationStorage.savePinnedLocation(
       latitude: newCoord.latitude,
       longitude: newCoord.longitude,
-      landmark: landmark ??
-          (_deliveryNoteController.text.trim().isNotEmpty
-              ? _deliveryNoteController.text.trim()
-              : null),
+      landmark: effectiveLandmark,
       userId: auth.currentUser?.id,
+    );
+    await _resolveAndFillBarangayForPin(
+      newCoord,
+      landmark: effectiveLandmark,
+      saveToStorage: true,
     );
   }
 
@@ -866,6 +1020,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
     final auth = Provider.of<AuthProvider>(context, listen: false);
     setState(() {
       _pinnedLocation = null;
+      _resolvedPlaceLabel = null;
+      _isResolvingPinBarangay = false;
     });
     await CustomerLocationStorage.clearPinnedLocation(
       userId: auth.currentUser?.id,
@@ -941,6 +1097,12 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       setState(() {
         _barangays = barangays;
         _loadingBarangays = false;
+        if (_selectedBarangayCode == null &&
+            _resolvedPlaceLabel != null &&
+            !_isGenericPinnedLabel(_resolvedPlaceLabel)) {
+          _selectedBarangayCode =
+              _matchBarangayCodeFromLabel(_resolvedPlaceLabel);
+        }
       });
     } catch (_) {
       if (!mounted) return;
@@ -977,6 +1139,27 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       final houseOrLandmark = _orderAddressController.text.trim().isNotEmpty
           ? _orderAddressController.text.trim()
           : _deliveryNoteController.text.trim();
+
+      String detectedPlace = _formatResolvedBarangayLabel(
+        matchedCode: _selectedBarangayCode,
+        fallbackLabel: _resolvedPlaceLabel ??
+            ReverseGeocoderService.getCached(
+              _pinnedLocation!.latitude,
+              _pinnedLocation!.longitude,
+            ),
+      );
+
+      if (detectedPlace.isNotEmpty) {
+        final fullPlace =
+            houseOrLandmark.isNotEmpty
+                ? '$houseOrLandmark, $detectedPlace'
+                : detectedPlace;
+        final withProvince =
+            fullPlace.toLowerCase().contains('albay')
+                ? fullPlace
+                : '$fullPlace, Albay';
+        return '$withProvince (GPS: $lat, $lng)';
+      }
 
       if (houseOrLandmark.isNotEmpty) {
         return 'Pinned GPS Delivery ($lat, $lng) — $houseOrLandmark';
@@ -4472,9 +4655,23 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 2),
-                                  const Text(
-                                    'Map pin saved for delivery',
-                                    style: TextStyle(
+                                  Text(
+                                    _isResolvingPinBarangay
+                                        ? 'Detecting barangay...'
+                                        : (_formatResolvedBarangayLabel(
+                                                  matchedCode:
+                                                      _selectedBarangayCode,
+                                                  fallbackLabel:
+                                                      _resolvedPlaceLabel,
+                                                ).isNotEmpty
+                                            ? _formatResolvedBarangayLabel(
+                                                matchedCode:
+                                                    _selectedBarangayCode,
+                                                fallbackLabel:
+                                                    _resolvedPlaceLabel,
+                                              )
+                                            : 'Map pin saved for delivery'),
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF166534),
@@ -4524,17 +4721,44 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xFFBBF7D0)),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF15803D)),
-                              SizedBox(width: 6),
+                              const Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF15803D)),
+                              const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  'Delivery is set to your map pin! No need to fill address dropdowns below.',
-                                  style: TextStyle(
+                                  _isResolvingPinBarangay
+                                      ? 'Auto-filling your barangay from your map pin...'
+                                      : (_formatResolvedBarangayLabel(
+                                                matchedCode:
+                                                    _selectedBarangayCode,
+                                                fallbackLabel:
+                                                    _resolvedPlaceLabel,
+                                              ).isNotEmpty
+                                          ? 'Detected: ${_formatResolvedBarangayLabel(matchedCode: _selectedBarangayCode, fallbackLabel: _resolvedPlaceLabel)}'
+                                          : 'Delivery is set to your map pin! Tap Change to pick barangay.'),
+                                  style: const TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF166534),
                                     fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => setState(
+                                  () => _showManualAddressFields =
+                                      !_showManualAddressFields,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: Text(
+                                    _showManualAddressFields ? 'Done' : 'Change',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF15803D),
+                                      decoration: TextDecoration.underline,
+                                    ),
                                   ),
                                 ),
                               ),
