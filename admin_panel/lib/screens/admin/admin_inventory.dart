@@ -4222,6 +4222,146 @@ extension _AdminInventory on _AdminDashboardState {
 
           // SUBTAB CONTENT
           if (_inventorySubTab == 0 || _inventorySubTab == 3) ...[
+            // Island Area Extra Fee Configuration (Sula & Island Barangays)
+            Builder(
+              builder: (context) {
+                final feeCtrl = TextEditingController(
+                  text: AppConstants.islandAreaFee.toStringAsFixed(0),
+                );
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: cardBgColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withValues(
+                                alpha: 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.waves_rounded,
+                              color: AppTheme.primaryColor,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Island Area Extra Fee (Sula & Island Barangays)',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.headingOf(context),
+                                  ),
+                                ),
+                                Text(
+                                  'Mainland Bacacay = ₱0 delivery fee • Island orders (starting from Sula) add this extra fee.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: titleTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 240,
+                            child: TextField(
+                              controller: feeCtrl,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                labelText: 'Extra Fee per Island Order (₱)',
+                                prefixIcon: const Icon(
+                                  Icons.payments_outlined,
+                                  size: 18,
+                                ),
+                                helperText:
+                                    'Live fee: ₱${AppConstants.islandAreaFee.toStringAsFixed(2)} (synced)',
+                              ),
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await orderProvider.updateIslandAreaFee(
+                                AppConstants.defaultIslandAreaFee,
+                              );
+                              if (!mounted) return;
+                              Helpers.showSnackBar(
+                                this.context,
+                                'Island Area Fee reset to ₱${AppConstants.defaultIslandAreaFee.toStringAsFixed(2)}.',
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.restart_alt_rounded,
+                              size: 16,
+                            ),
+                            label: const Text('Reset ₱10'),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              final parsed = double.tryParse(
+                                feeCtrl.text.trim(),
+                              );
+                              if (parsed == null ||
+                                  parsed < 0 ||
+                                  parsed > 500) {
+                                Helpers.showSnackBar(
+                                  context,
+                                  'Enter a valid fee between ₱0 and ₱500.',
+                                  isError: true,
+                                );
+                                return;
+                              }
+                              await orderProvider.updateIslandAreaFee(parsed);
+                              if (!mounted) return;
+                              Helpers.showSnackBar(
+                                this.context,
+                                'Island Area Fee updated to ₱${parsed.toStringAsFixed(2)} and synced!',
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryColor,
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: const Icon(Icons.save_rounded, size: 16),
+                            label: const Text(
+                              'Save Fee',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             // Recent Restock Quick Alert Banner
             if (orderProvider.restockLogs.isNotEmpty) ...[
               Container(
