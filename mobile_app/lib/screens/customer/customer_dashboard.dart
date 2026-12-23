@@ -1400,18 +1400,16 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         totalStationItemsCount == 0 &&
         (_applySwapCredit && availableSwap > 0);
     final String composedAddress = _composeAddress();
-    final double deliveryFee = AppConstants.calculateDeliveryFee(
-      destLat: _pinnedLocation?.latitude,
-      destLng: _pinnedLocation?.longitude,
+    final double islandFee = AppConstants.calculateIslandAreaFee(
       deliveryAddress: composedAddress,
       isFreeSwap: isFreeSwapOnly,
     );
-    final double grandTotal = subtotal + deliveryFee;
+    final double grandTotal = subtotal + islandFee;
 
     int redeemedSwapCount = 0;
     String finalDeliveryNote = _deliveryNoteController.text.trim();
-    if (deliveryFee > 0) {
-      final feeTag = '[DELIVERY_FEE:${deliveryFee.toStringAsFixed(0)}]';
+    if (islandFee > 0) {
+      final feeTag = '[ISLAND_FEE:${islandFee.toStringAsFixed(0)}]';
       finalDeliveryNote = finalDeliveryNote.isNotEmpty
           ? '$finalDeliveryNote • $feeTag'
           : feeTag;
@@ -5206,23 +5204,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     final subtotal = (waterTotal + addonsTotal)
                         .clamp(0.0, double.infinity);
                     final composedAddress = _composeAddress();
-                    final distanceKm = AppConstants.calculateDistanceKmFromStation(
-                      destLat: _pinnedLocation?.latitude,
-                      destLng: _pinnedLocation?.longitude,
-                      deliveryAddress: composedAddress,
-                    );
-                    final distanceLabel = distanceKm > 0
-                        ? '${distanceKm.toStringAsFixed(1)} km'
-                        : 'Base rate';
-                    final deliveryFee = hasValidOrder
-                        ? AppConstants.calculateDeliveryFee(
-                            destLat: _pinnedLocation?.latitude,
-                            destLng: _pinnedLocation?.longitude,
+                    final islandFee = hasValidOrder
+                        ? AppConstants.calculateIslandAreaFee(
                             deliveryAddress: composedAddress,
                             isFreeSwap: isFreeSwapOnly,
                           )
                         : 0.0;
-                    final grandTotal = subtotal + deliveryFee;
+                    final grandTotal = subtotal + islandFee;
 
                     String breakdownText;
                     if (_totalOrderQuantity > 0 && totalStationItemsCount > 0) {
@@ -5284,34 +5272,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 5),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      isFreeSwapOnly
-                                          ? 'Delivery Fee (Free Swap)'
-                                          : 'Delivery Fee ($distanceLabel)',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.mutedOf(context),
+                                if (islandFee > 0) ...[
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Island Area Fee (Sula / Island)',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.mutedOf(context),
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      deliveryFee > 0
-                                          ? '₱${deliveryFee.toStringAsFixed(2)}'
-                                          : 'FREE',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: deliveryFee > 0
-                                            ? AppTheme.textOf(context)
-                                            : AppTheme.success,
+                                      Text(
+                                        '₱${islandFee.toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.textOf(context),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    ],
+                                  ),
+                                ],
                                 Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 8),
                                   child: Divider(

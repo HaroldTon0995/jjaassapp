@@ -111,10 +111,49 @@ class AppConstants {
     return 12742 * asin(sqrt(a));
   }
 
-  // Distance-based Delivery Fee Configuration (Station HQ → Customer Pin)
-  static double deliveryBaseFee = 10.0;
-  static double deliveryPerKmRate = 5.0;
-  static double deliveryMaxFee = 150.0;
+  // Island Area Extra Fee Configuration (Sula & Island Barangays only; Mainland = ₱0)
+  static const double defaultIslandAreaFee = 10.0;
+  static double islandAreaFee = defaultIslandAreaFee;
+
+  static const List<String> islandBarangays = [
+    'sula',
+    'cabasan',
+    'cagbulacao',
+    'cagraray',
+    'cajogutan',
+    'cawayan',
+    'mataas',
+    'misibis',
+    'namanday',
+    'napao',
+    'pigcobohan',
+    'san pablo',
+    'san pedro',
+    'tambilagao',
+    'tambongon',
+    'tanagan',
+    'vinisitahan-napao',
+  ];
+
+  static bool isIslandAreaAddress(String deliveryAddress) {
+    final lower = deliveryAddress.toLowerCase();
+    if (lower.isEmpty) return false;
+    if (lower.contains('(island)') || lower.contains('cagraray island')) {
+      return true;
+    }
+    for (final brgy in islandBarangays) {
+      if (lower.contains(brgy)) return true;
+    }
+    return false;
+  }
+
+  static void updateIslandAreaFee(double newFee) {
+    islandAreaFee = newFee < 0 ? 0.0 : newFee;
+  }
+
+  static void resetIslandAreaFee() {
+    islandAreaFee = defaultIslandAreaFee;
+  }
 
   static double calculateDistanceKmFromStation({
     double? destLat,
@@ -136,27 +175,19 @@ class AppConstants {
     );
   }
 
-  static double calculateDeliveryFee({
-    double? destLat,
-    double? destLng,
+  static double calculateIslandAreaFee({
     required String deliveryAddress,
     bool isWalkIn = false,
     bool isFreeSwap = false,
   }) {
     if (isWalkIn || isFreeSwap) return 0.0;
-    final km = calculateDistanceKmFromStation(
-      destLat: destLat,
-      destLng: destLng,
-      deliveryAddress: deliveryAddress,
-    );
-    final raw = deliveryBaseFee + (km * deliveryPerKmRate).round();
-    return raw.clamp(deliveryBaseFee, deliveryMaxFee).toDouble();
+    return isIslandAreaAddress(deliveryAddress) ? islandAreaFee : 0.0;
   }
 
-  static double extractDeliveryFeeFromNote(String? note) {
+  static double extractIslandFeeFromNote(String? note) {
     if (note == null || note.isEmpty) return 0.0;
     final match = RegExp(
-      r'\[DELIVERY_FEE:(\d+(?:\.\d+)?)\]',
+      r'\[(?:ISLAND_FEE|DELIVERY_FEE):(\d+(?:\.\d+)?)\]',
     ).firstMatch(note);
     if (match == null) return 0.0;
     return double.tryParse(match.group(1) ?? '') ?? 0.0;

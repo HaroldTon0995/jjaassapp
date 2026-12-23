@@ -1531,6 +1531,29 @@ class OrderProvider extends ChangeNotifier {
     InventoryStorage.saveInventory(_inventoryItems);
   }
 
+  Future<void> updateIslandAreaFee(double newFee) async {
+    AppConstants.updateIslandAreaFee(newFee);
+    notifyListeners();
+    if (_isSupabaseConfigured) {
+      try {
+        await Supabase.instance.client.from('inventory').upsert({
+          'id': 'config_island_fee',
+          'name': 'Island Area Extra Fee Config',
+          'category': 'config',
+          'unit': 'Order',
+          'price': AppConstants.islandAreaFee,
+          'stock': 0,
+          'capacity': 0,
+          'description': 'Admin-configurable extra fee for Sula and Island barangay orders',
+          'is_refill': false,
+          'is_active': false,
+        });
+      } catch (e) {
+        debugPrint('Supabase updateIslandAreaFee error: $e');
+      }
+    }
+  }
+
   Future<void> _syncInventoryToSupabase(Map<String, dynamic> item, {required String action}) async {
     if (!_isSupabaseConfigured) return;
     try {
@@ -1656,6 +1679,13 @@ class OrderProvider extends ChangeNotifier {
     for (final row in response) {
       final id = row['id']?.toString() ?? '';
       if (id.isEmpty) continue;
+      if (id == 'config_island_fee') {
+        final fee = (row['price'] as num?)?.toDouble();
+        if (fee != null && fee >= 0) {
+          AppConstants.updateIslandAreaFee(fee);
+        }
+        continue;
+      }
       if (id == 'item_electric_pump' ||
           id == 'item_manual_pump' ||
           id == 'item_dispenser_caps') {

@@ -1544,6 +1544,13 @@ class OrderProvider extends ChangeNotifier {
     for (final row in response) {
       final id = row['id']?.toString() ?? '';
       if (id.isEmpty) continue;
+      if (id == 'config_island_fee') {
+        final fee = (row['price'] as num?)?.toDouble();
+        if (fee != null && fee >= 0) {
+          AppConstants.updateIslandAreaFee(fee);
+        }
+        continue;
+      }
       if (id == 'item_electric_pump' ||
           id == 'item_manual_pump' ||
           id == 'item_dispenser_caps') {

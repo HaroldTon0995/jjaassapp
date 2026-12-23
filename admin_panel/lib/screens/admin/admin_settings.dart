@@ -1129,6 +1129,131 @@ extension _AdminSettings on _AdminDashboardState {
             ),
           ),
           const SizedBox(height: 16),
+          // Island Area Extra Fee Configuration (Sula & Island Barangays)
+          Builder(
+            builder: (context) {
+              final orderProvider = Provider.of<OrderProvider>(context);
+              final feeCtrl = TextEditingController(
+                text: AppConstants.islandAreaFee.toStringAsFixed(0),
+              );
+              return Container(
+                padding: const EdgeInsets.all(20.0),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.borderSubtleOf(context)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.waves_rounded,
+                            color: AppTheme.primaryColor,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Island Area Extra Fee (Sula & Island Barangays)',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.headingOf(context),
+                                ),
+                              ),
+                              Text(
+                                'Mainland Bacacay orders have ₱0 delivery fee. Island orders (starting from Sula) add this extra fee.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.mutedOf(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: feeCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: 'Extra Fee per Island Order (₱)',
+                              prefixIcon: const Icon(Icons.payments_outlined),
+                              helperText:
+                                  'Current live fee: ₱${AppConstants.islandAreaFee.toStringAsFixed(2)} (synced to Customer App)',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            await orderProvider.updateIslandAreaFee(
+                              AppConstants.defaultIslandAreaFee,
+                            );
+                            if (!mounted) return;
+                            Helpers.showSnackBar(
+                              this.context,
+                              'Island Area Fee reset to ₱${AppConstants.defaultIslandAreaFee.toStringAsFixed(2)}.',
+                            );
+                          },
+                          icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                          label: const Text('Reset ₱10'),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final parsed = double.tryParse(feeCtrl.text.trim());
+                            if (parsed == null || parsed < 0 || parsed > 500) {
+                              Helpers.showSnackBar(
+                                context,
+                                'Enter a valid fee between ₱0 and ₱500.',
+                                isError: true,
+                              );
+                              return;
+                            }
+                            await orderProvider.updateIslandAreaFee(parsed);
+                            if (!mounted) return;
+                            Helpers.showSnackBar(
+                              this.context,
+                              'Island Area Fee updated to ₱${parsed.toStringAsFixed(2)} and synced!',
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryColor,
+                            foregroundColor: Colors.white,
+                          ),
+                          icon: const Icon(Icons.save_rounded, size: 16),
+                          label: const Text(
+                            'Save Fee',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
