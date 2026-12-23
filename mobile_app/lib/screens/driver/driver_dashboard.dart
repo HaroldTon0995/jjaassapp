@@ -5862,7 +5862,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}',
+                                '${msg.createdAt.hour % 12 == 0 ? 12 : msg.createdAt.hour % 12}:${msg.createdAt.minute.toString().padLeft(2, '0')} ${msg.createdAt.hour >= 12 ? 'PM' : 'AM'}',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: isMe

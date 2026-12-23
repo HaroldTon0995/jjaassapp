@@ -664,8 +664,10 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   ? const Color(0xFF2563EB)
                                   : AppTheme.primaryColor);
                           final dt = n.createdAt.toLocal();
+                          final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+                          final ap = dt.hour >= 12 ? 'PM' : 'AM';
                           final timeLabel =
-                              '${dt.month}/${dt.day} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+                              '${dt.month}/${dt.day} $h12:${dt.minute.toString().padLeft(2, '0')} $ap';
 
                           return InkWell(
                             onTap: () {

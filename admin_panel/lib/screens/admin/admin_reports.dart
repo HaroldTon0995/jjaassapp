@@ -718,7 +718,7 @@ extension _AdminReports on _AdminDashboardState {
                                               ),
                                             ),
                                             subtitle: Text(
-                                              '${o.itemsSummary} • ${o.paymentMethod}\nPlaced at: ${o.createdAt.toString().split('.')[0]}',
+                                              '${o.itemsSummary} • ${o.paymentMethod}\nPlaced at: ${o.createdAt.month}/${o.createdAt.day}/${o.createdAt.year} ${o.createdAt.hour % 12 == 0 ? 12 : o.createdAt.hour % 12}:${o.createdAt.minute.toString().padLeft(2, '0')} ${o.createdAt.hour >= 12 ? 'PM' : 'AM'}',
                                               style: const TextStyle(
                                                 fontSize: 10,
                                               ),

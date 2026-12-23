@@ -5432,7 +5432,7 @@ extension _AdminInventory on _AdminDashboardState {
                   final String txn = borrow['txnId'] as String? ?? '';
                   final DateTime? date = borrow['borrowedAt'] as DateTime?;
                   final dateStr = date != null
-                      ? '${date.month}/${date.day}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}'
+                      ? '${date.month}/${date.day}/${date.year} ${date.hour % 12 == 0 ? 12 : date.hour % 12}:${date.minute.toString().padLeft(2, '0')} ${date.hour >= 12 ? 'PM' : 'AM'}'
                       : 'Recent';
 
                   final isSlim = gType.toLowerCase().contains('slim');
@@ -5961,7 +5961,7 @@ extension _AdminInventory on _AdminDashboardState {
                   final notes = log['notes'] ?? '';
                   final DateTime? ts = log['timestamp'] as DateTime?;
                   final dateStr = ts != null
-                      ? '${ts.month}/${ts.day}/${ts.year} ${ts.hour.toString().padLeft(2, '0')}:${ts.minute.toString().padLeft(2, '0')}'
+                      ? '${ts.month}/${ts.day}/${ts.year} ${ts.hour % 12 == 0 ? 12 : ts.hour % 12}:${ts.minute.toString().padLeft(2, '0')} ${ts.hour >= 12 ? 'PM' : 'AM'}'
                       : 'Just now';
 
                   final isReturn = log['id'].toString().startsWith('return');

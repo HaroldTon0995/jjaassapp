@@ -1607,8 +1607,10 @@ extension _AdminHeader on _AdminDashboardState {
                                                                   msg.id,
                                                                 );
                                                         final d = msg.createdAt;
+                                                        final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+                                                        final ap = d.hour >= 12 ? 'PM' : 'AM';
                                                         final timeFormatted =
-                                                            '${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+                                                            '${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}/${d.year} $h12:${d.minute.toString().padLeft(2, '0')} $ap';
                                                         return GestureDetector(
                                                           onLongPress: () {
                                                             setDialogState(() {
