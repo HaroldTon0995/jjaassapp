@@ -290,7 +290,7 @@ class TransactionAuditService {
     );
     for (final log in logs) {
       buf.writeln(
-        '"${formatIsoTimestamp(log.createdAt)}",'
+        '"${formatTimestamp(log.createdAt)}",'
         '"${esc(log.orderId)}",'
         '"${esc(log.txnId)}",'
         '"${esc(log.actionLabel)}",'

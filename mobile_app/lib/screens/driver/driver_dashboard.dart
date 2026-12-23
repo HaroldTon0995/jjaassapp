@@ -4767,9 +4767,9 @@ class _DriverDashboardState extends State<DriverDashboard>
     final statusLabel = isFailed
         ? job.statusDisplayLabel
         : (isCollection ? 'Collected' : 'Delivered');
-    final completedStr = (job.completedAt ?? job.createdAt).toString().split(
-      '.',
-    )[0];
+    final completedStr = Helpers.formatDateTime12h(
+      job.completedAt ?? job.createdAt,
+    );
     final cleanAddress = job.displayAddress;
 
     return InkWell(
@@ -5862,7 +5862,7 @@ class _DriverDashboardState extends State<DriverDashboard>
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                '${msg.createdAt.hour % 12 == 0 ? 12 : msg.createdAt.hour % 12}:${msg.createdAt.minute.toString().padLeft(2, '0')} ${msg.createdAt.hour >= 12 ? 'PM' : 'AM'}',
+                                Helpers.formatDateTime12h(msg.createdAt),
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: isMe

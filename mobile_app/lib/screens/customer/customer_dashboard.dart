@@ -663,11 +663,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                               : (isRefundProcessing
                                   ? const Color(0xFF2563EB)
                                   : AppTheme.primaryColor);
-                          final dt = n.createdAt.toLocal();
-                          final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-                          final ap = dt.hour >= 12 ? 'PM' : 'AM';
-                          final timeLabel =
-                              '${dt.month}/${dt.day} $h12:${dt.minute.toString().padLeft(2, '0')} $ap';
+                          final timeLabel = Helpers.formatDateTime12h(n.createdAt);
 
                           return InkWell(
                             onTap: () {
@@ -7188,7 +7184,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Order: ${tx.id} • ${tx.paymentMethod}\nDate: ${tx.createdAt.toString().split('.')[0]}',
+                  'Order: ${tx.id} • ${tx.paymentMethod}\nDate: ${Helpers.formatDateTime12h(tx.createdAt)}',
                   style: TextStyle(
                     color: AppTheme.mutedOf(context),
                     fontSize: 12,

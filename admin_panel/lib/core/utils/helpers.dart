@@ -11,6 +11,29 @@ class Helpers {
     return '${text[0].toUpperCase()}${text.substring(1)}';
   }
 
+  static const List<String> _monthsShort = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  /// Formats a [DateTime] in 12-hour local format: e.g. `Dec 23, 2026 7:30 PM`.
+  static String formatDateTime12h(DateTime d) {
+    final local = d.toLocal();
+    final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final min = local.minute.toString().padLeft(2, '0');
+    final ap = local.hour >= 12 ? 'PM' : 'AM';
+    return '${_monthsShort[local.month - 1]} ${local.day}, ${local.year} $h12:$min $ap';
+  }
+
+  /// Formats only the time part in 12-hour local format: e.g. `7:30 PM`.
+  static String formatTime12h(DateTime d) {
+    final local = d.toLocal();
+    final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final min = local.minute.toString().padLeft(2, '0');
+    final ap = local.hour >= 12 ? 'PM' : 'AM';
+    return '$h12:$min $ap';
+  }
+
   /// Converts raw backend/network/database errors into friendly JJAASS system messages.
   static String toSystemMessage(
     Object error, {

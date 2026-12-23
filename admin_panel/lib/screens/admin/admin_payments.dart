@@ -564,7 +564,7 @@ extension _AdminPayments on _AdminDashboardState {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Placed: ${pay.createdAt.toString().split('.')[0]}',
+                                    'Placed: ${Helpers.formatDateTime12h(pay.createdAt)}',
                                     style: TextStyle(
                                       fontSize: 10,
                                       color: subtextColor,

@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 import '../models/order_model.dart';
 import '../providers/order_provider.dart';
 import '../core/utils/download_helper.dart' as dh;
+import '../core/utils/helpers.dart';
 import 'reverse_geocoder_service.dart';
 
 class ReportService {
@@ -303,7 +304,9 @@ class ReportService {
       final sanitizedCustomerName = order.customerName.replaceAll('"', '""');
       final sanitizedAddress = order.deliveryAddress.replaceAll('"', '""');
       final sanitizedPhone = order.customerPhone.replaceAll('"', '""');
-      final completedStr = order.completedAt != null ? order.completedAt!.toIso8601String() : 'N/A';
+      final completedStr = order.completedAt != null
+          ? Helpers.formatDateTime12h(order.completedAt!)
+          : 'N/A';
       
       buffer.writeln(
         '"${order.id}",'
@@ -318,7 +321,7 @@ class ReportService {
         '"${order.paymentStatus}",'
         '"${order.orderStatus.displayName}",'
         '"$completedStr",'
-        '"${order.createdAt.toIso8601String()}"'
+        '"${Helpers.formatDateTime12h(order.createdAt)}"'
       );
     }
 
@@ -649,7 +652,7 @@ class ReportService {
                   ),
                   pw.SizedBox(height: 2),
                   pw.Center(
-                    child: pw.Text('Report Generated on ${DateTime.now().toString().split('.')[0]}', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey500)),
+                    child: pw.Text('Report Generated on ${Helpers.formatDateTime12h(DateTime.now())}', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey500)),
                   ),
                 ],
               ),
