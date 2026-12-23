@@ -603,9 +603,10 @@ extension _AdminInventory on _AdminDashboardState {
                       ),
                       const SizedBox(height: 12),
 
-                      // Stock & Capacity Row (shown for Bottled Products, Standalone Water, Containers, and Seals)
+                      // Cost Price & Profit/Margin Row (shown for Containers, Bottled Products, Seals, and Complete Set / Brand New items)
                       if (selectedCategory == 'container' ||
                           selectedCategory == 'bottled' ||
+                          selectedCategory == 'seal' ||
                           (isEditing &&
                               (itemToEdit['id'] == 'prod_set_a' ||
                                   itemToEdit['id'] == 'brand_new_slim' ||
@@ -613,6 +614,7 @@ extension _AdminInventory on _AdminDashboardState {
                         const SizedBox(height: 12),
                         Builder(
                           builder: (_) {
+                            final isSealCategory = selectedCategory == 'seal';
                             final sell =
                                 double.tryParse(priceController.text.trim()) ??
                                 0.0;
@@ -621,9 +623,24 @@ extension _AdminInventory on _AdminDashboardState {
                                   costPriceController.text.trim(),
                                 ) ??
                                 0.0;
+                            final stockQty =
+                                double.tryParse(stockController.text.trim()) ??
+                                0.0;
                             final profit = sell - cost;
                             final margin =
                                 sell > 0 ? (profit / sell) * 100.0 : 0.0;
+                            final badgeColor = isSealCategory
+                                ? (isDark
+                                    ? const Color(0xFF93C5FD)
+                                    : const Color(0xFF1D4ED8))
+                                : (profit >= 0
+                                    ? AppTheme.successTextOf(context)
+                                    : AppTheme.dangerTextOf(context));
+                            final badgeBg = isSealCategory
+                                ? AppTheme.infoBgOf(context)
+                                : (profit >= 0
+                                    ? AppTheme.successBgOf(context)
+                                    : AppTheme.dangerBgOf(context));
                             return Row(
                               children: [
                                 Expanded(
@@ -634,9 +651,11 @@ extension _AdminInventory on _AdminDashboardState {
                                           decimal: true,
                                         ),
                                     onChanged: (_) => setDialogState(() {}),
-                                    decoration: const InputDecoration(
-                                      labelText: 'Purchase Price / Cost (₱)',
-                                      prefixIcon: Icon(
+                                    decoration: InputDecoration(
+                                      labelText: isSealCategory
+                                          ? 'Unit Cost per Seal (₱)'
+                                          : 'Purchase Price / Cost (₱)',
+                                      prefixIcon: const Icon(
                                         Icons.shopping_bag_outlined,
                                       ),
                                     ),
@@ -650,19 +669,12 @@ extension _AdminInventory on _AdminDashboardState {
                                       vertical: 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: profit >= 0
-                                          ? AppTheme.successBgOf(context)
-                                          : AppTheme.dangerBgOf(context),
+                                      color: badgeBg,
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: (profit >= 0
-                                                ? AppTheme.successTextOf(
-                                                    context,
-                                                  )
-                                                : AppTheme.dangerTextOf(
-                                                    context,
-                                                  ))
-                                            .withValues(alpha: 0.30),
+                                        color: badgeColor.withValues(
+                                          alpha: 0.30,
+                                        ),
                                       ),
                                     ),
                                     child: Column(
@@ -670,7 +682,9 @@ extension _AdminInventory on _AdminDashboardState {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Unit Profit / Margin',
+                                          isSealCategory
+                                              ? 'Total Seal Stock Cost'
+                                              : 'Unit Profit / Margin',
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
@@ -678,19 +692,17 @@ extension _AdminInventory on _AdminDashboardState {
                                           ),
                                         ),
                                         Text(
-                                          cost > 0
-                                              ? '₱${profit.toStringAsFixed(0)} (${margin.toStringAsFixed(0)}%)'
-                                              : 'Enter cost price',
+                                          isSealCategory
+                                              ? (cost > 0
+                                                  ? '₱${(cost * stockQty).toStringAsFixed(2)}'
+                                                  : 'Enter unit cost')
+                                              : (cost > 0
+                                                  ? '₱${profit.toStringAsFixed(0)} (${margin.toStringAsFixed(0)}%)'
+                                                  : 'Enter cost price'),
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w800,
-                                            color: profit >= 0
-                                                ? AppTheme.successTextOf(
-                                                    context,
-                                                  )
-                                                : AppTheme.dangerTextOf(
-                                                    context,
-                                                  ),
+                                            color: badgeColor,
                                           ),
                                         ),
                                       ],
@@ -4392,6 +4404,185 @@ extension _AdminInventory on _AdminDashboardState {
             ),
             const SizedBox(height: 20),
 
+            // Stock Value & Profit Summary Strip (Physical Inventory tab)
+            if (_inventorySubTab == 3)
+              ...() {
+                double totalStockCost = 0.0;
+                double totalRetailValue = 0.0;
+                double totalPotentialProfit = 0.0;
+
+                double costById(String id) {
+                  final idx = orderProvider.inventoryItems.indexWhere(
+                    (i) => i['id'] == id,
+                  );
+                  if (idx == -1) return 0.0;
+                  return (orderProvider.inventoryItems[idx]['costPrice'] as num?)
+                          ?.toDouble() ??
+                      0.0;
+                }
+
+                double priceById(String id) {
+                  final idx = orderProvider.inventoryItems.indexWhere(
+                    (i) => i['id'] == id,
+                  );
+                  if (idx == -1) return 0.0;
+                  return (orderProvider.inventoryItems[idx]['price'] as num?)
+                          ?.toDouble() ??
+                      0.0;
+                }
+
+                for (final i in allPhysicalUnfiltered) {
+                  final st = (i['stock'] as num?)?.toDouble() ?? 0.0;
+                  final pr = (i['price'] as num?)?.toDouble() ?? 0.0;
+                  final cp = (i['costPrice'] as num?)?.toDouble() ?? 0.0;
+                  final isSeal = i['category'] == 'seal';
+                  if (cp > 0) {
+                    totalStockCost += st * cp;
+                  }
+                  if (!isSeal && pr > 0) {
+                    totalRetailValue += st * pr;
+                  }
+                  if (!isSeal && cp > 0 && pr > 0) {
+                    totalPotentialProfit += st * (pr - cp);
+                  }
+                }
+
+                final slimSealBundleCost =
+                    costById('seal_faucet') +
+                    costById('seal_big_cap') +
+                    costById('seal_small_cap');
+                final roundSealBundleCost = costById('seal_round_cap');
+                final slimNetProfit =
+                    priceById('brand_new_slim') -
+                    costById('brand_new_slim') -
+                    slimSealBundleCost;
+                final roundNetProfit =
+                    priceById('brand_new_round') -
+                    costById('brand_new_round') -
+                    roundSealBundleCost;
+
+                Widget buildMetricCard(
+                  String label,
+                  String value,
+                  String subtitle,
+                  IconData icon,
+                  Color color,
+                ) {
+                  return Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: cardBgColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(icon, size: 18, color: color),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: titleTextColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  value,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: valueTextColor,
+                                  ),
+                                ),
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: titleTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                final isCompact = MediaQuery.of(context).size.width < 900;
+                final cards = [
+                  buildMetricCard(
+                    'Total Stock Cost',
+                    '₱${totalStockCost.toStringAsFixed(0)}',
+                    'Gallons + Seals capital',
+                    Icons.shopping_bag_outlined,
+                    Colors.indigo,
+                  ),
+                  buildMetricCard(
+                    'Est. Retail Value',
+                    '₱${totalRetailValue.toStringAsFixed(0)}',
+                    'Physical container value',
+                    Icons.payments_outlined,
+                    AppTheme.primaryColor,
+                  ),
+                  buildMetricCard(
+                    'Est. Gross Profit',
+                    '₱${totalPotentialProfit.toStringAsFixed(0)}',
+                    'Items with cost price set',
+                    Icons.trending_up_rounded,
+                    Colors.green,
+                  ),
+                  buildMetricCard(
+                    'Complete Set Net Profit',
+                    'S: ₱${slimNetProfit.toStringAsFixed(0)} • R: ₱${roundNetProfit.toStringAsFixed(0)}',
+                    'After gallon + seal costs',
+                    Icons.new_releases_rounded,
+                    const Color(0xFF0284C7),
+                  ),
+                ];
+
+                return <Widget>[
+                  if (isCompact) ...[
+                    Row(children: [cards[0], const SizedBox(width: 12), cards[1]]),
+                    const SizedBox(height: 12),
+                    Row(children: [cards[2], const SizedBox(width: 12), cards[3]]),
+                  ] else
+                    Row(
+                      children: [
+                        cards[0],
+                        const SizedBox(width: 12),
+                        cards[1],
+                        const SizedBox(width: 12),
+                        cards[2],
+                        const SizedBox(width: 12),
+                        cards[3],
+                      ],
+                    ),
+                  const SizedBox(height: 18),
+                ];
+              }(),
+
             // Container Items Grid
             if (filteredItems.isEmpty)
               Container(
@@ -4436,7 +4627,7 @@ extension _AdminInventory on _AdminDashboardState {
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: 420,
-                        mainAxisExtent: 220,
+                        mainAxisExtent: 256,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
                       ),
@@ -4645,6 +4836,82 @@ extension _AdminInventory on _AdminDashboardState {
                         else
                           const SizedBox(height: 6),
                         const SizedBox(height: 8),
+
+                        // Unit Cost & Profit Visibility Row (when costPrice > 0)
+                        ...() {
+                          final double costPrice =
+                              (prod['costPrice'] as num?)?.toDouble() ?? 0.0;
+                          if (costPrice <= 0) {
+                            return const <Widget>[];
+                          }
+                          final bool isSeal = category == 'seal';
+                          final double unitProfit = price - costPrice;
+                          final double marginPct =
+                              price > 0 ? (unitProfit / price) * 100.0 : 0.0;
+                          final double totalPotential = stock * unitProfit;
+                          final double totalSealCost = stock * costPrice;
+                          final bool isPositive = isSeal || unitProfit >= 0;
+                          final Color chipBg = isSeal
+                              ? AppTheme.infoBgOf(context)
+                              : (isPositive
+                                  ? AppTheme.successBgOf(context)
+                                  : AppTheme.dangerBgOf(context));
+                          final Color chipFg = isSeal
+                              ? (isDark
+                                  ? const Color(0xFF93C5FD)
+                                  : const Color(0xFF1D4ED8))
+                              : (isPositive
+                                  ? AppTheme.successTextOf(context)
+                                  : AppTheme.dangerTextOf(context));
+                          return <Widget>[
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: chipBg,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: chipFg.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      isSeal
+                                          ? 'Cost: ₱${costPrice.toStringAsFixed(2)} / pc'
+                                          : 'Cost ₱${costPrice.toStringAsFixed(0)} • Profit ₱${unitProfit.toStringAsFixed(0)} (${marginPct.toStringAsFixed(0)}%)',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: chipFg,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isSeal
+                                        ? 'Val: ₱${totalSealCost.toStringAsFixed(0)}'
+                                        : 'Est: ₱${totalPotential.toStringAsFixed(0)}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: chipFg,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                          ];
+                        }(),
 
                         // Price and actions row
                         Row(

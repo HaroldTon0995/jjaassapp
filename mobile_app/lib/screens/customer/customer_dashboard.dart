@@ -1316,6 +1316,46 @@ class _CustomerDashboardState extends State<CustomerDashboard>
           );
           return;
         }
+
+        // Also validate required Plastic Seals stock (Slim: Faucet + Big Cap + Small Cap; Round: Round Cap)
+        int stockOfId(String id) {
+          final idx = orderProvider.inventoryItems.indexWhere(
+            (i) => i['id'] == id,
+          );
+          if (idx == -1) return 0;
+          return (orderProvider.inventoryItems[idx]['stock'] as num?)?.toInt() ??
+              0;
+        }
+
+        if (_slimQuantity > 0) {
+          final requiredSeals = [
+            ('seal_faucet', 'Faucet Seal (Slim)'),
+            ('seal_big_cap', 'Big Cap Seal (Slim)'),
+            ('seal_small_cap', 'Small Cap Seal (Slim)'),
+          ];
+          for (final entry in requiredSeals) {
+            final available = stockOfId(entry.$1);
+            if (_slimQuantity > available) {
+              Helpers.showSnackBar(
+                context,
+                'Insufficient ${entry.$2} stock ($available left) for $_slimQuantity Slim Complete Set${_slimQuantity == 1 ? '' : 's'}.',
+                isError: true,
+              );
+              return;
+            }
+          }
+        }
+        if (_roundQuantity > 0) {
+          final available = stockOfId('seal_round_cap');
+          if (_roundQuantity > available) {
+            Helpers.showSnackBar(
+              context,
+              'Insufficient Round Jug Cap Seal stock ($available left) for $_roundQuantity Round Complete Set${_roundQuantity == 1 ? '' : 's'}.',
+              isError: true,
+            );
+            return;
+          }
+        }
       }
     }
 

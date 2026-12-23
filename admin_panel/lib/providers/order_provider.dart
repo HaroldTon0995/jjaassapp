@@ -2895,15 +2895,37 @@ class OrderProvider extends ChangeNotifier {
     return (slim: slimQty, round: roundQty);
   }
 
-  void _adjustSealStock(String sealId, int delta) {
+  void _adjustSealStock(String sealId, int delta, {String? orderId}) {
     final idx = _inventoryItems.indexWhere((p) => p['id'] == sealId);
     if (idx == -1) return;
-    final currentStock = (_inventoryItems[idx]['stock'] as num).toDouble();
-    final capacity = (_inventoryItems[idx]['capacity'] as num).toDouble();
+    final item = _inventoryItems[idx];
+    final currentStock = (item['stock'] as num).toDouble();
+    final capacity = (item['capacity'] as num).toDouble();
     final newStock = max(0.0, currentStock + delta);
-    _inventoryItems[idx]['stock'] = newStock;
-    _inventoryItems[idx]['capacity'] = max(capacity, newStock);
-    _syncInventoryToSupabase(_inventoryItems[idx], action: 'update');
+    item['stock'] = newStock;
+    item['capacity'] = max(capacity, newStock);
+    _syncInventoryToSupabase(item, action: 'update');
+    if (delta != 0) {
+      final isRefund = delta > 0;
+      final logEntry = {
+        'id':
+            '${isRefund ? 'seal_refund' : 'seal_use'}_${DateTime.now().millisecondsSinceEpoch}_$sealId',
+        'itemId': item['id'],
+        'itemName': item['name'],
+        'amount': delta.toDouble(),
+        'previousStock': currentStock,
+        'newStock': newStock,
+        'unit': item['unit'] ?? 'Pieces',
+        'timestamp': DateTime.now(),
+        'restockedBy': isRefund ? 'System (Order Refund)' : 'System (Order Seal)',
+        'notes': isRefund
+            ? 'Returned seal from cancelled order${orderId != null ? ' $orderId' : ''}'
+            : 'Used for order${orderId != null ? ' $orderId' : ''}',
+      };
+      _restockLogs.insert(0, logEntry);
+      InventoryStorage.saveRestockLogs(_restockLogs);
+      _syncRestockLogToSupabase(logEntry);
+    }
   }
 
   /// Consumes plastic seals when water preparation is completed (order confirmed/dispatched):
@@ -2916,12 +2938,12 @@ class OrderProvider extends ChangeNotifier {
 
     _consumedSealOrderIds.add(order.id);
     if (counts.slim > 0) {
-      _adjustSealStock('seal_faucet', -counts.slim);
-      _adjustSealStock('seal_big_cap', -counts.slim);
-      _adjustSealStock('seal_small_cap', -counts.slim);
+      _adjustSealStock('seal_faucet', -counts.slim, orderId: order.id);
+      _adjustSealStock('seal_big_cap', -counts.slim, orderId: order.id);
+      _adjustSealStock('seal_small_cap', -counts.slim, orderId: order.id);
     }
     if (counts.round > 0) {
-      _adjustSealStock('seal_round_cap', -counts.round);
+      _adjustSealStock('seal_round_cap', -counts.round, orderId: order.id);
     }
     InventoryStorage.saveInventory(_inventoryItems);
     notifyListeners();
@@ -2931,12 +2953,12 @@ class OrderProvider extends ChangeNotifier {
     if (!_consumedSealOrderIds.remove(order.id)) return;
     final counts = _parseSlimAndRoundCounts(order);
     if (counts.slim > 0) {
-      _adjustSealStock('seal_faucet', counts.slim);
-      _adjustSealStock('seal_big_cap', counts.slim);
-      _adjustSealStock('seal_small_cap', counts.slim);
+      _adjustSealStock('seal_faucet', counts.slim, orderId: order.id);
+      _adjustSealStock('seal_big_cap', counts.slim, orderId: order.id);
+      _adjustSealStock('seal_small_cap', counts.slim, orderId: order.id);
     }
     if (counts.round > 0) {
-      _adjustSealStock('seal_round_cap', counts.round);
+      _adjustSealStock('seal_round_cap', counts.round, orderId: order.id);
     }
     InventoryStorage.saveInventory(_inventoryItems);
     notifyListeners();
