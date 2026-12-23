@@ -357,7 +357,7 @@ extension _AdminOrders on _AdminDashboardState {
                                       ),
                                       Text('Products: ${order.itemsSummary}'),
                                       Text(
-                                        'Delivery Address: ${order.deliveryAddress}',
+                                        'Delivery Address: ${order.displayAddress}',
                                       ),
                                       if (order.deliveryNote != null)
                                         Container(

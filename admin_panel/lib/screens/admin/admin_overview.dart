@@ -868,7 +868,7 @@ extension _AdminOverview on _AdminDashboardState {
                           ),
                           DataCell(
                             Text(
-                              data.deliveryAddress,
+                              data.displayAddress,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.mutedOf(context),

@@ -108,7 +108,6 @@ class CustomerLocationStorage {
     if (_isSupabaseConfigured && userId != null && userId.isNotEmpty) {
       try {
         final client = Supabase.instance.client;
-        final coordSuffix = '(${locationData.formattedCoordinates})';
         var rawLabel = (addressLabel ?? '').trim();
         if (rawLabel.isEmpty ||
             rawLabel.toLowerCase() == 'pinned gps delivery' ||
@@ -121,11 +120,19 @@ class CustomerLocationStorage {
             rawLabel = resolved.trim();
           }
         }
-        final profileAddress = rawLabel.isEmpty
-            ? 'Pinned GPS Delivery $coordSuffix'
-            : rawLabel.contains(coordSuffix)
-                ? rawLabel
-                : '$rawLabel $coordSuffix';
+        // Strip any embedded coordinates before saving to profiles.address
+        final cleanedLabel = rawLabel
+            .replaceAll(
+              RegExp(
+                r'\s*\((?:GPS:\s*)?-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\)',
+                caseSensitive: false,
+              ),
+              '',
+            )
+            .trim();
+        final profileAddress = cleanedLabel.isNotEmpty
+            ? cleanedLabel
+            : 'Bacacay, Albay';
         await client
             .from('profiles')
             .update({'address': profileAddress})

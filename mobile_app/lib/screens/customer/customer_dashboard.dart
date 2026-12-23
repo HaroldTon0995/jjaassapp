@@ -1116,26 +1116,27 @@ class _CustomerDashboardState extends State<CustomerDashboard>
   }
 
   String _composeAddress() {
-    // If manual address fields are fully filled, format standard address
+    // Coordinates are stored strictly in orders.latitude / orders.longitude
+    // so Admin views always display the clean Barangay / Place name.
     if (_selectedProvince != null &&
         _selectedCityCode != null &&
-        _selectedBarangayCode != null &&
-        _orderAddressController.text.trim().isNotEmpty) {
+        _selectedBarangayCode != null) {
       final cityMatch = _cities.where((c) => c.code == _selectedCityCode);
-      final cityName = cityMatch.isNotEmpty ? cityMatch.first.name : _selectedCityCode!;
+      final cityName =
+          cityMatch.isNotEmpty ? cityMatch.first.name : 'Bacacay';
       final brgyMatch = _barangays.where((b) => b.code == _selectedBarangayCode);
-      final barangayName = brgyMatch.isNotEmpty ? brgyMatch.first.name : _selectedBarangayCode!;
-      final base = '${_orderAddressController.text.trim()}, Brgy. $barangayName, $cityName, $_selectedProvince';
-      if (_pinnedLocation != null) {
-        return '$base (GPS: ${_pinnedLocation!.latitude.toStringAsFixed(6)}, ${_pinnedLocation!.longitude.toStringAsFixed(6)})';
+      final barangayName =
+          brgyMatch.isNotEmpty ? brgyMatch.first.name : _selectedBarangayCode!;
+      final houseOrLandmark = _orderAddressController.text.trim();
+      final brgyPart = 'Brgy. $barangayName, $cityName, $_selectedProvince';
+      if (houseOrLandmark.isNotEmpty) {
+        return '$houseOrLandmark, $brgyPart';
       }
-      return base;
+      return brgyPart;
     }
 
-    // If customer used map pin without filling manual address dropdowns
+    // If customer used map pin and PSGC barangay wasn't matched yet
     if (_pinnedLocation != null) {
-      final lat = _pinnedLocation!.latitude.toStringAsFixed(6);
-      final lng = _pinnedLocation!.longitude.toStringAsFixed(6);
       final houseOrLandmark = _orderAddressController.text.trim().isNotEmpty
           ? _orderAddressController.text.trim()
           : _deliveryNoteController.text.trim();
@@ -1150,21 +1151,18 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       );
 
       if (detectedPlace.isNotEmpty) {
-        final fullPlace =
-            houseOrLandmark.isNotEmpty
-                ? '$houseOrLandmark, $detectedPlace'
-                : detectedPlace;
-        final withProvince =
-            fullPlace.toLowerCase().contains('albay')
-                ? fullPlace
-                : '$fullPlace, Albay';
-        return '$withProvince (GPS: $lat, $lng)';
+        final fullPlace = houseOrLandmark.isNotEmpty
+            ? '$houseOrLandmark, $detectedPlace'
+            : detectedPlace;
+        return fullPlace.toLowerCase().contains('albay')
+            ? fullPlace
+            : '$fullPlace, Albay';
       }
 
       if (houseOrLandmark.isNotEmpty) {
-        return 'Pinned GPS Delivery ($lat, $lng) — $houseOrLandmark';
+        return '$houseOrLandmark, Bacacay, Albay';
       }
-      return 'Pinned GPS Delivery ($lat, $lng)';
+      return 'Bacacay, Albay';
     }
 
     return 'Pending Delivery Pin';
@@ -4990,8 +4988,9 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   ),
                 ],
 
-                // Manual address fields: Auto-locked to Bacacay, Albay (Mainland & Island Barangays)
-                if (_pinnedLocation == null || _showManualAddressFields) ...[
+                // Always show Barangay dropdown so customers immediately see their
+                // auto-filled Barangay after dropping a pin (and can adjust it anytime).
+                if (true) ...[
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
@@ -5036,14 +5035,16 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     key: ValueKey(
-                      'brgy_${_selectedCityCode}_${_barangays.length}',
+                      'brgy_${_selectedCityCode}_${_barangays.length}_$_selectedBarangayCode',
                     ),
                     initialValue: _selectedBarangayCode,
                     isExpanded: true,
                     decoration: _boxedInputDecoration(
                       hint: _loadingBarangays
                           ? 'Loading barangays...'
-                          : 'Select Barangay',
+                          : (_isResolvingPinBarangay
+                              ? 'Detecting barangay from pin...'
+                              : 'Select Barangay'),
                     ),
                     items: _barangays
                         .map(
@@ -5057,6 +5058,19 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         ? null
                         : (val) => setState(() => _selectedBarangayCode = val),
                   ),
+                  if (_pinnedLocation != null &&
+                      _selectedBarangayCode == null &&
+                      !_isResolvingPinBarangay) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Could not auto-match your pin to a Bacacay barangay — please select it above once.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.warningTextOf(context),
+                      ),
+                    ),
+                  ],
                   if (_pinnedLocation == null) ...[
                     const SizedBox(height: 12),
                     Text(

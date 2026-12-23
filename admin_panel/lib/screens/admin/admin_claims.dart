@@ -544,7 +544,7 @@ extension _AdminClaims on _AdminDashboardState {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              relatedOrder.deliveryAddress,
+                              relatedOrder.displayAddress,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: isDark

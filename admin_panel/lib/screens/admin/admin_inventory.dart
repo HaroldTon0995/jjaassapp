@@ -2527,7 +2527,9 @@ extension _AdminInventory on _AdminDashboardState {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              borrow['deliveryAddress'].toString(),
+                              OrderModel.formatFriendlyAddress(
+                                borrow['deliveryAddress'].toString(),
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -5276,10 +5278,12 @@ extension _AdminInventory on _AdminDashboardState {
                   }
                   final String address =
                       borrow['deliveryAddress'] as String? ?? 'No address';
-                  final String displayAddress = address
-                      .replaceAll(RegExp(r'\[BORROWED_[A-Z]+:\d+\]'), '')
-                      .replaceAll('[GALLONS_RETURNED]', '')
-                      .trim();
+                  final String displayAddress = OrderModel.formatFriendlyAddress(
+                    address
+                        .replaceAll(RegExp(r'\[BORROWED_[A-Z]+:\d+\]'), '')
+                        .replaceAll('[GALLONS_RETURNED]', '')
+                        .trim(),
+                  );
                   final String gType =
                       borrow['gallonType'] as String? ?? '5-Gallon Container';
                   final int qty = (borrow['quantity'] as num?)?.toInt() ?? 1;
