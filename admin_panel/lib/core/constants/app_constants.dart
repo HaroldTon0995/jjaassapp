@@ -106,9 +106,20 @@ class AppConstants {
     return 12742 * asin(sqrt(a));
   }
 
-  // Island Area Extra Fee Configuration (Sula & Island Barangays only; Mainland = ₱0)
+  // Delivery & Island Area Fee Configuration (both editable from Admin → Inventory)
+  static const double defaultMainlandDeliveryFee = 0.0;
+  static double mainlandDeliveryFee = defaultMainlandDeliveryFee;
+
   static const double defaultIslandAreaFee = 10.0;
   static double islandAreaFee = defaultIslandAreaFee;
+
+  static void updateMainlandDeliveryFee(double newFee) {
+    mainlandDeliveryFee = newFee < 0 ? 0.0 : newFee;
+  }
+
+  static void resetMainlandDeliveryFee() {
+    mainlandDeliveryFee = defaultMainlandDeliveryFee;
+  }
 
   static const List<String> islandBarangays = [
     'sula',

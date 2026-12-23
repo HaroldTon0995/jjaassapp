@@ -4222,9 +4222,12 @@ extension _AdminInventory on _AdminDashboardState {
 
           // SUBTAB CONTENT
           if (_inventorySubTab == 0 || _inventorySubTab == 3) ...[
-            // Island Area Extra Fee Configuration (Sula & Island Barangays)
+            // Delivery & Island Area Fees Configuration (Mainland Bacacay + Sula/Island)
             Builder(
               builder: (context) {
+                final mainlandCtrl = TextEditingController(
+                  text: AppConstants.mainlandDeliveryFee.toStringAsFixed(0),
+                );
                 final feeCtrl = TextEditingController(
                   text: AppConstants.islandAreaFee.toStringAsFixed(0),
                 );
@@ -4250,7 +4253,7 @@ extension _AdminInventory on _AdminDashboardState {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(
-                              Icons.waves_rounded,
+                              Icons.local_shipping_rounded,
                               color: AppTheme.primaryColor,
                               size: 18,
                             ),
@@ -4261,7 +4264,7 @@ extension _AdminInventory on _AdminDashboardState {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Island Area Extra Fee (Sula & Island Barangays)',
+                                  'Delivery & Island Area Fees',
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
@@ -4269,7 +4272,7 @@ extension _AdminInventory on _AdminDashboardState {
                                   ),
                                 ),
                                 Text(
-                                  'Mainland Bacacay = ₱0 delivery fee • Island orders (starting from Sula) add this extra fee.',
+                                  'Mainland Bacacay orders pay the delivery fee • Island orders (starting from Sula) also add the Island Area extra fee.',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: titleTextColor,
@@ -4289,6 +4292,26 @@ extension _AdminInventory on _AdminDashboardState {
                           SizedBox(
                             width: 240,
                             child: TextField(
+                              controller: mainlandCtrl,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                labelText: 'Mainland Bacacay Fee (₱)',
+                                prefixIcon: const Icon(
+                                  Icons.location_city_rounded,
+                                  size: 18,
+                                ),
+                                helperText:
+                                    'Live: ₱${AppConstants.mainlandDeliveryFee.toStringAsFixed(2)} (synced)',
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 240,
+                            child: TextField(
                               controller: feeCtrl,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
@@ -4296,53 +4319,64 @@ extension _AdminInventory on _AdminDashboardState {
                                   ),
                               decoration: InputDecoration(
                                 isDense: true,
-                                labelText: 'Extra Fee per Island Order (₱)',
+                                labelText: 'Island Extra Fee — Sula+ (₱)',
                                 prefixIcon: const Icon(
-                                  Icons.payments_outlined,
+                                  Icons.waves_rounded,
                                   size: 18,
                                 ),
                                 helperText:
-                                    'Live fee: ₱${AppConstants.islandAreaFee.toStringAsFixed(2)} (synced)',
+                                    'Live: ₱${AppConstants.islandAreaFee.toStringAsFixed(2)} (synced)',
                               ),
                             ),
                           ),
                           OutlinedButton.icon(
                             onPressed: () async {
-                              await orderProvider.updateIslandAreaFee(
-                                AppConstants.defaultIslandAreaFee,
+                              await orderProvider.updateDeliveryFees(
+                                mainlandFee:
+                                    AppConstants.defaultMainlandDeliveryFee,
+                                islandFee: AppConstants.defaultIslandAreaFee,
                               );
                               if (!mounted) return;
                               Helpers.showSnackBar(
                                 this.context,
-                                'Island Area Fee reset to ₱${AppConstants.defaultIslandAreaFee.toStringAsFixed(2)}.',
+                                'Fees reset to Mainland ₱0 / Island +₱10.',
                               );
                             },
                             icon: const Icon(
                               Icons.restart_alt_rounded,
                               size: 16,
                             ),
-                            label: const Text('Reset ₱10'),
+                            label: const Text('Reset Defaults'),
                           ),
                           ElevatedButton.icon(
                             onPressed: () async {
-                              final parsed = double.tryParse(
+                              final parsedMainland = double.tryParse(
+                                mainlandCtrl.text.trim(),
+                              );
+                              final parsedIsland = double.tryParse(
                                 feeCtrl.text.trim(),
                               );
-                              if (parsed == null ||
-                                  parsed < 0 ||
-                                  parsed > 500) {
+                              if (parsedMainland == null ||
+                                  parsedMainland < 0 ||
+                                  parsedMainland > 500 ||
+                                  parsedIsland == null ||
+                                  parsedIsland < 0 ||
+                                  parsedIsland > 500) {
                                 Helpers.showSnackBar(
                                   context,
-                                  'Enter a valid fee between ₱0 and ₱500.',
+                                  'Enter valid fees between ₱0 and ₱500.',
                                   isError: true,
                                 );
                                 return;
                               }
-                              await orderProvider.updateIslandAreaFee(parsed);
+                              await orderProvider.updateDeliveryFees(
+                                mainlandFee: parsedMainland,
+                                islandFee: parsedIsland,
+                              );
                               if (!mounted) return;
                               Helpers.showSnackBar(
                                 this.context,
-                                'Island Area Fee updated to ₱${parsed.toStringAsFixed(2)} and synced!',
+                                'Fees saved: Mainland ₱${parsedMainland.toStringAsFixed(0)} • Island +₱${parsedIsland.toStringAsFixed(0)} (synced)!',
                               );
                             },
                             style: ElevatedButton.styleFrom(
@@ -4351,7 +4385,7 @@ extension _AdminInventory on _AdminDashboardState {
                             ),
                             icon: const Icon(Icons.save_rounded, size: 16),
                             label: const Text(
-                              'Save Fee',
+                              'Save Fees',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),

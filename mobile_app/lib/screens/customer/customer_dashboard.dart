@@ -1398,14 +1398,23 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         totalStationItemsCount == 0 &&
         (_applySwapCredit && availableSwap > 0);
     final String composedAddress = _composeAddress();
+    final double mainlandFee = isFreeSwapOnly
+        ? 0.0
+        : AppConstants.mainlandDeliveryFee;
     final double islandFee = AppConstants.calculateIslandAreaFee(
       deliveryAddress: composedAddress,
       isFreeSwap: isFreeSwapOnly,
     );
-    final double grandTotal = subtotal + islandFee;
+    final double grandTotal = subtotal + mainlandFee + islandFee;
 
     int redeemedSwapCount = 0;
     String finalDeliveryNote = _deliveryNoteController.text.trim();
+    if (mainlandFee > 0) {
+      final feeTag = '[DELIVERY_FEE:${mainlandFee.toStringAsFixed(0)}]';
+      finalDeliveryNote = finalDeliveryNote.isNotEmpty
+          ? '$finalDeliveryNote • $feeTag'
+          : feeTag;
+    }
     if (islandFee > 0) {
       final feeTag = '[ISLAND_FEE:${islandFee.toStringAsFixed(0)}]';
       finalDeliveryNote = finalDeliveryNote.isNotEmpty
@@ -5202,13 +5211,16 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     final subtotal = (waterTotal + addonsTotal)
                         .clamp(0.0, double.infinity);
                     final composedAddress = _composeAddress();
+                    final mainlandFee = (hasValidOrder && !isFreeSwapOnly)
+                        ? AppConstants.mainlandDeliveryFee
+                        : 0.0;
                     final islandFee = hasValidOrder
                         ? AppConstants.calculateIslandAreaFee(
                             deliveryAddress: composedAddress,
                             isFreeSwap: isFreeSwapOnly,
                           )
                         : 0.0;
-                    final grandTotal = subtotal + islandFee;
+                    final grandTotal = subtotal + mainlandFee + islandFee;
 
                     String breakdownText;
                     if (_totalOrderQuantity > 0 && totalStationItemsCount > 0) {
@@ -5270,6 +5282,31 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                     ),
                                   ],
                                 ),
+                                if (mainlandFee > 0) ...[
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Delivery Fee (Bacacay)',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.mutedOf(context),
+                                        ),
+                                      ),
+                                      Text(
+                                        '₱${mainlandFee.toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.textOf(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                                 if (islandFee > 0) ...[
                                   const SizedBox(height: 5),
                                   Row(
