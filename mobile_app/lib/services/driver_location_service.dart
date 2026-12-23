@@ -134,6 +134,7 @@ class DriverLocationService {
   String _broadcastDriverName = '';
   String? _activeOrderId;
   DateTime? _lastUpsertAt;
+  DateTime? _lastGpsFixAt;
   Position? _lastPosition;
   bool _isStarting = false;
 
@@ -186,35 +187,83 @@ class DriverLocationService {
       _activeOrderId = activeOrderId;
 
       // Require a fresh, accurate GPS fix (ignore stale getLastKnownPosition and
-      // coarse cell-tower fixes > 120m that often resolve to distant hubs).
+      // coarse cell-tower fixes > 80m that often jump to distant hubs).
       try {
         final initial = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 10),
+            accuracy: LocationAccuracy.best,
+            timeLimit: Duration(seconds: 12),
           ),
         );
         if (_isAccurateFix(initial)) {
           _lastPosition = initial;
+          _lastGpsFixAt = DateTime.now();
           await _upsertPosition(initial, isOnline: true, force: true);
+        } else {
+          broadcastStatusNotifier.value = (
+            ok: false,
+            message: 'Weak GPS (±${initial.accuracy.round()}m) — move outdoors',
+          );
         }
-      } catch (_) {}
+      } catch (_) {
+        broadcastStatusNotifier.value = (
+          ok: false,
+          message: 'Acquiring accurate GPS signal...',
+        );
+      }
 
       _positionSub =
           Geolocator.getPositionStream(
             locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.high,
+              accuracy: LocationAccuracy.best,
               distanceFilter: 3,
             ),
           ).listen((pos) {
-            if (!_isAccurateFix(pos)) return;
+            if (!_isAccurateFix(pos)) {
+              broadcastStatusNotifier.value = (
+                ok: false,
+                message: 'Weak GPS (±${pos.accuracy.round()}m)',
+              );
+              return;
+            }
+            if (!_isPlausibleFix(pos)) return;
             _lastPosition = pos;
+            _lastGpsFixAt = DateTime.now();
             _upsertPosition(pos, isOnline: true);
           }, onError: (e) => debugPrint('Driver GPS stream error: $e'));
 
       _heartbeatTimer?.cancel();
-      _heartbeatTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+      _heartbeatTimer = Timer.periodic(const Duration(seconds: 8), (_) async {
         if (_broadcastDriverId == null) return;
+        final stale = _lastGpsFixAt == null ||
+            DateTime.now().difference(_lastGpsFixAt!).inSeconds >= 12;
+        if (stale) {
+          // Re-query the GPS sensor instead of re-stamping an old coordinate.
+          try {
+            final fresh = await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.best,
+                timeLimit: Duration(seconds: 8),
+              ),
+            );
+            if (_isAccurateFix(fresh) && _isPlausibleFix(fresh)) {
+              _lastPosition = fresh;
+              _lastGpsFixAt = DateTime.now();
+              await _upsertPosition(fresh, isOnline: true, force: true);
+            } else {
+              broadcastStatusNotifier.value = (
+                ok: false,
+                message: 'Weak GPS (±${fresh.accuracy.round()}m)',
+              );
+            }
+          } catch (_) {
+            broadcastStatusNotifier.value = (
+              ok: false,
+              message: 'GPS signal stale — retrying...',
+            );
+          }
+          return;
+        }
         if (_lastPosition != null && _isAccurateFix(_lastPosition!)) {
           await _upsertPosition(_lastPosition!, isOnline: true, force: true);
         }
@@ -225,11 +274,31 @@ class DriverLocationService {
   }
 
   static bool _isAccurateFix(Position pos) =>
-      pos.accuracy <= 0 || pos.accuracy <= 120.0;
+      pos.accuracy <= 0 || pos.accuracy <= 80.0;
+
+  bool _isPlausibleFix(Position pos) {
+    final prev = _lastPosition;
+    final prevAt = _lastGpsFixAt;
+    if (prev == null || prevAt == null) return true;
+    final secs = DateTime.now().difference(prevAt).inSeconds;
+    if (secs <= 0 || secs > 5) return true;
+    final meters = Geolocator.distanceBetween(
+      prev.latitude,
+      prev.longitude,
+      pos.latitude,
+      pos.longitude,
+    );
+    // Reject impossible cell-tower teleports (> 500m in <= 5s with worse accuracy)
+    if (meters > 500 && pos.accuracy >= prev.accuracy) {
+      return false;
+    }
+    return true;
+  }
 
   void reportPosition(Position pos, {String? activeOrderId}) {
-    if (!_isAccurateFix(pos)) return;
+    if (!_isAccurateFix(pos) || !_isPlausibleFix(pos)) return;
     _lastPosition = pos;
+    _lastGpsFixAt = DateTime.now();
     if (activeOrderId != null && activeOrderId.isNotEmpty) {
       _activeOrderId = activeOrderId;
     }
@@ -288,15 +357,26 @@ class DriverLocationService {
 
     if (markOffline && prevId != null && AppConstants.isSupabaseConfigured) {
       try {
-        await Supabase.instance.client.from('driver_locations').upsert({
-          'driver_id': prevId,
-          'driver_name': _broadcastDriverName,
-          'lat': prevPos?.latitude ?? AppConstants.stationLat,
-          'lng': prevPos?.longitude ?? AppConstants.stationLng,
-          'is_online': false,
-          'active_order_id': null,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        });
+        if (prevPos != null) {
+          await Supabase.instance.client.from('driver_locations').upsert({
+            'driver_id': prevId,
+            'driver_name': _broadcastDriverName,
+            'lat': prevPos.latitude,
+            'lng': prevPos.longitude,
+            'is_online': false,
+            'active_order_id': null,
+            'updated_at': prevPos.timestamp.toUtc().toIso8601String(),
+          });
+        } else {
+          // Never overwrite a real stored location with Station HQ coordinates.
+          await Supabase.instance.client
+              .from('driver_locations')
+              .update({
+                'is_online': false,
+                'active_order_id': null,
+              })
+              .eq('driver_id', prevId);
+        }
       } catch (_) {}
     }
     _broadcastDriverId = null;
@@ -318,6 +398,8 @@ class DriverLocationService {
     }
     _lastUpsertAt = now;
 
+    final fixTime = pos.timestamp.toUtc().toIso8601String();
+    final accLabel = pos.accuracy > 0 ? ' (±${pos.accuracy.round()}m)' : '';
     try {
       await Supabase.instance.client.from('driver_locations').upsert({
         'driver_id': _broadcastDriverId,
@@ -328,11 +410,11 @@ class DriverLocationService {
         'speed': pos.speed.isFinite ? pos.speed : 0.0,
         'is_online': isOnline,
         'active_order_id': _activeOrderId,
-        'updated_at': now.toUtc().toIso8601String(),
+        'updated_at': fixTime,
       });
       broadcastStatusNotifier.value = (
         ok: true,
-        message: 'Synced to Admin',
+        message: 'Live GPS$accLabel',
       );
     } catch (e) {
       debugPrint('driver_locations upsert skipped: $e');

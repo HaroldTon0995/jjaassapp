@@ -24,6 +24,8 @@ class LiveRiderTrackerCard extends StatefulWidget {
 class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   DriverLocationRecord? _driverLoc;
   RouteEtaEstimate? _eta;
+  final ValueNotifier<({DriverLocationRecord? loc, RouteEtaEstimate? eta})>
+      _liveStateNotifier = ValueNotifier((loc: null, eta: null));
   StreamSubscription<List<DriverLocationRecord>>? _sub;
   Timer? _pollTimer;
 
@@ -166,6 +168,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   Future<void> _onDriverLoc(DriverLocationRecord? rec) async {
     if (!mounted || rec == null) return;
     setState(() => _driverLoc = rec);
+    _liveStateNotifier.value = (loc: rec, eta: _eta);
     final est = await DriverLocationService.instance.computeRouteEta(
       fromLat: rec.lat,
       fromLng: rec.lng,
@@ -174,6 +177,7 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
     );
     if (!mounted) return;
     setState(() => _eta = est);
+    _liveStateNotifier.value = (loc: _driverLoc, eta: est);
   }
 
   void _disposeTracking() {
@@ -186,90 +190,106 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
   @override
   void dispose() {
     _disposeTracking();
+    _liveStateNotifier.dispose();
     super.dispose();
+  }
+
+  bool _isGpsFresh(DateTime? dt) {
+    if (dt == null) return false;
+    return DateTime.now().difference(dt).inSeconds < 45;
   }
 
   String _updatedAgoText(DateTime? dt) {
     if (dt == null) return 'Waiting for rider GPS...';
     final secs = DateTime.now().difference(dt).inSeconds;
     if (secs < 10) return 'Live GPS • Just now';
-    if (secs < 60) return 'Live GPS • ${secs}s ago';
+    if (secs < 45) return 'Live GPS • ${secs}s ago';
+    if (secs < 60) return 'Signal stale • ${secs}s ago';
     final mins = (secs / 60).floor();
-    return 'Live GPS • ${mins}m ago';
+    return 'Signal stale • ${mins}m ago';
   }
 
   void _openExpandedMap() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (ctx) => Scaffold(
-          backgroundColor: AppTheme.bgOf(ctx),
-          appBar: AppBar(
-            backgroundColor: AppTheme.surfaceOf(ctx),
-            foregroundColor: AppTheme.headingOf(ctx),
-            iconTheme: IconThemeData(color: AppTheme.headingOf(ctx)),
-            elevation: 0.5,
-            titleSpacing: 0,
-            leading: IconButton(
-              onPressed: () => Navigator.pop(ctx),
-              icon: Icon(
-                Icons.close_rounded,
-                color: AppTheme.headingOf(ctx),
-              ),
-              tooltip: 'Close Map',
-            ),
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _eta?.formattedEta ?? 'Live Rider Map',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+        builder: (ctx) => ValueListenableBuilder<
+          ({DriverLocationRecord? loc, RouteEtaEstimate? eta})
+        >(
+          valueListenable: _liveStateNotifier,
+          builder: (ctx, live, _) {
+            final loc = live.loc;
+            final eta = live.eta;
+            return Scaffold(
+              backgroundColor: AppTheme.bgOf(ctx),
+              appBar: AppBar(
+                backgroundColor: AppTheme.surfaceOf(ctx),
+                foregroundColor: AppTheme.headingOf(ctx),
+                iconTheme: IconThemeData(color: AppTheme.headingOf(ctx)),
+                elevation: 0.5,
+                titleSpacing: 0,
+                leading: IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: Icon(
+                    Icons.close_rounded,
                     color: AppTheme.headingOf(ctx),
                   ),
+                  tooltip: 'Close Map',
                 ),
-                Text(
-                  '${_eta?.formattedDistance ?? 'Calculating distance...'} • ${_updatedAgoText(_driverLoc?.updatedAt)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.mutedOf(ctx),
-                  ),
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      eta?.formattedEta ?? 'Live Rider Map',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.headingOf(ctx),
+                      ),
+                    ),
+                    Text(
+                      '${eta?.formattedDistance ?? 'Calculating distance...'} • ${_updatedAgoText(loc?.updatedAt)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.mutedOf(ctx),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          body: Column(
-            children: [
-              _buildStopPositionBadge(
-                ctx,
-                margin: const EdgeInsets.fromLTRB(14, 10, 14, 8),
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: SafeArea(
-                    top: false,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: _MiniMapboxView(
-                        driverLat: _driverLoc?.lat ?? AppConstants.stationLat,
-                        driverLng: _driverLoc?.lng ?? AppConstants.stationLng,
-                        destLat: _destLat,
-                        destLng: _destLng,
-                        destAddressLabel: widget.order.displayAddress,
-                        driverName: widget.order.driverName ??
-                            _driverLoc?.driverName ??
-                            'Rider',
-                        polylinePoints: _eta?.polylinePoints ?? const [],
-                        hasLiveGps: _driverLoc != null,
+              body: Column(
+                children: [
+                  _buildStopPositionBadge(
+                    ctx,
+                    margin: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: SafeArea(
+                        top: false,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: _MiniMapboxView(
+                            driverLat: loc?.lat ?? _destLat,
+                            driverLng: loc?.lng ?? _destLng,
+                            destLat: _destLat,
+                            destLng: _destLng,
+                            destAddressLabel: widget.order.displayAddress,
+                            driverName: widget.order.driverName ??
+                                loc?.driverName ??
+                                'Rider',
+                            polylinePoints: eta?.polylinePoints ?? const [],
+                            hasLiveGps: loc != null,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -326,12 +346,32 @@ class _LiveRiderTrackerCardState extends State<LiveRiderTrackerCard> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${widget.order.driverName ?? 'Assigned Rider'} • ${_updatedAgoText(_driverLoc?.updatedAt)}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppTheme.mutedOf(context),
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _driverLoc == null
+                                ? Colors.grey
+                                : (_isGpsFresh(_driverLoc?.updatedAt)
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFFD97706)),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            '${widget.order.driverName ?? 'Assigned Rider'} • ${_updatedAgoText(_driverLoc?.updatedAt)}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: AppTheme.mutedOf(context),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
