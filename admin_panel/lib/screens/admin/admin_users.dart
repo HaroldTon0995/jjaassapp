@@ -1,6 +1,66 @@
 part of 'admin_dashboard.dart';
 
+final Map<String, String> _resolvedUserAddressCache = {};
+final Set<String> _resolvingUserAddressIds = {};
+
 extension _AdminUsers on _AdminDashboardState {
+  String _displayUserAddress(UserModel user) {
+    final cached = _resolvedUserAddressCache[user.id];
+    if (cached != null && cached.isNotEmpty) return cached;
+
+    final raw = user.address.trim();
+    if (raw.isEmpty) return 'Not provided';
+
+    final coords = OrderModel.parseCoordsFromAddress(raw);
+    if (coords != null) {
+      final geoCached = ReverseGeocoderService.getCached(
+        coords.lat,
+        coords.lng,
+      );
+      if (geoCached != null && geoCached.isNotEmpty) {
+        final clean = geoCached.toLowerCase().contains('albay')
+            ? geoCached
+            : '$geoCached, Albay';
+        _resolvedUserAddressCache[user.id] = clean;
+        return clean;
+      }
+
+      if (_resolvingUserAddressIds.add(user.id)) {
+        ReverseGeocoderService.resolvePlaceName(
+          coords.lat,
+          coords.lng,
+        ).then((place) async {
+          if (place == null || place.trim().isEmpty) return;
+          final clean = place.trim().toLowerCase().contains('albay')
+              ? place.trim()
+              : '${place.trim()}, Albay';
+          _resolvedUserAddressCache[user.id] = clean;
+          try {
+            if (AppConstants.isSupabaseConfigured) {
+              await Supabase.instance.client
+                  .from('profiles')
+                  .update({'address': clean})
+                  .eq('id', user.id);
+            }
+          } catch (_) {}
+          if (mounted) {
+            setState(() {});
+          }
+        });
+      }
+
+      final stripped = OrderModel.formatFriendlyAddress(raw);
+      if (stripped.isNotEmpty &&
+          stripped.toLowerCase() != 'pin delivery' &&
+          stripped.toLowerCase() != 'pinned location') {
+        return stripped;
+      }
+      return 'Resolving barangay...';
+    }
+
+    final friendly = OrderModel.formatFriendlyAddress(raw);
+    return friendly.isNotEmpty ? friendly : 'Not provided';
+  }
   // TAB 3: USERS & REGISTERED USER DATABASE
   Widget _buildCustomersTab(bool isDark) {
     if (_allUsers.isEmpty && _isLoading) {
@@ -520,9 +580,7 @@ extension _AdminUsers on _AdminDashboardState {
                                           _buildUserDetailItem(
                                             icon: Icons.location_on_outlined,
                                             label: 'Registered Address',
-                                            value: cust.address.isNotEmpty
-                                                ? cust.address
-                                                : 'Not provided',
+                                            value: _displayUserAddress(cust),
                                             isDark: isDark,
                                           ),
                                           _buildUserDetailItem(
@@ -1331,9 +1389,7 @@ extension _AdminUsers on _AdminDashboardState {
                                           _buildUserDetailItem(
                                             icon: Icons.location_on_outlined,
                                             label: 'Registered Address',
-                                            value: user.address.isNotEmpty
-                                                ? user.address
-                                                : 'Not provided',
+                                            value: _displayUserAddress(user),
                                             isDark: isDark,
                                           ),
                                           _buildUserDetailItem(
