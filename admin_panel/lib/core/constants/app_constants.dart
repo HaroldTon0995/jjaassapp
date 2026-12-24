@@ -193,9 +193,31 @@ class AppConstants {
   static double extractIslandFeeFromNote(String? note) {
     if (note == null || note.isEmpty) return 0.0;
     final match = RegExp(
-      r'\[(?:ISLAND_FEE|DELIVERY_FEE):(\d+(?:\.\d+)?)\]',
+      r'\[ISLAND_FEE:(\d+(?:\.\d+)?)\]',
     ).firstMatch(note);
     if (match == null) return 0.0;
     return double.tryParse(match.group(1) ?? '') ?? 0.0;
+  }
+
+  static ({double mainlandFee, double islandFee}) extractFeeBreakdownFromNote(
+    String? note,
+  ) {
+    if (note == null || note.isEmpty) {
+      return (mainlandFee: 0.0, islandFee: 0.0);
+    }
+    final mainlandMatch = RegExp(
+      r'\[DELIVERY_FEE:(\d+(?:\.\d+)?)\]',
+    ).firstMatch(note);
+    final islandMatch = RegExp(
+      r'\[ISLAND_FEE:(\d+(?:\.\d+)?)\]',
+    ).firstMatch(note);
+    return (
+      mainlandFee: mainlandMatch != null
+          ? (double.tryParse(mainlandMatch.group(1) ?? '') ?? 0.0)
+          : 0.0,
+      islandFee: islandMatch != null
+          ? (double.tryParse(islandMatch.group(1) ?? '') ?? 0.0)
+          : 0.0,
+    );
   }
 }

@@ -1546,15 +1546,17 @@ class OrderProvider extends ChangeNotifier {
       if (id.isEmpty) continue;
       if (id == 'config_mainland_fee') {
         final fee = (row['price'] as num?)?.toDouble();
-        if (fee != null && fee >= 0) {
+        if (fee != null && fee >= 0 && fee != AppConstants.mainlandDeliveryFee) {
           AppConstants.updateMainlandDeliveryFee(fee);
+          notifyListeners();
         }
         continue;
       }
       if (id == 'config_island_fee') {
         final fee = (row['price'] as num?)?.toDouble();
-        if (fee != null && fee >= 0) {
+        if (fee != null && fee >= 0 && fee != AppConstants.islandAreaFee) {
           AppConstants.updateIslandAreaFee(fee);
+          notifyListeners();
         }
         continue;
       }

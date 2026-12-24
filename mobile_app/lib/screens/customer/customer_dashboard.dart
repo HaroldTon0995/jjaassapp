@@ -4848,6 +4848,71 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ],
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        Builder(
+                          builder: (context) {
+                            final addr = _composeAddress();
+                            final isIsland =
+                                AppConstants.isIslandAreaAddress(addr);
+                            final mainland = AppConstants.mainlandDeliveryFee;
+                            final island = isIsland
+                                ? AppConstants.islandAreaFee
+                                : 0.0;
+                            final totalFee = mainland + island;
+                            final feeLabel = totalFee <= 0
+                                ? 'FREE'
+                                : (isIsland && mainland > 0
+                                    ? '₱${mainland.toStringAsFixed(0)} + ₱${island.toStringAsFixed(0)} Island = ₱${totalFee.toStringAsFixed(2)}'
+                                    : '₱${totalFee.toStringAsFixed(2)}');
+                            return Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isIsland
+                                    ? AppTheme.warningBgOf(context)
+                                    : AppTheme.infoBgOf(context),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: (isIsland
+                                          ? const Color(0xFFD97706)
+                                          : AppTheme.primaryColor)
+                                      .withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    isIsland
+                                        ? Icons.waves_rounded
+                                        : Icons.local_shipping_rounded,
+                                    size: 14,
+                                    color: isIsland
+                                        ? AppTheme.warningTextOf(context)
+                                        : AppTheme.infoTextOf(context),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      isIsland
+                                          ? 'Island Area (Sula+) • Fee: $feeLabel'
+                                          : 'Mainland Bacacay • Delivery Fee: $feeLabel',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: isIsland
+                                            ? AppTheme.warningTextOf(context)
+                                            : AppTheme.infoTextOf(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),

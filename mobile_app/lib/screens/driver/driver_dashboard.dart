@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
@@ -2917,6 +2918,47 @@ class _DriverDashboardState extends State<DriverDashboard>
                               ),
                             ),
                           ),
+                          if (!job.isCollectionJob) ...() {
+                            final fees =
+                                AppConstants.extractFeeBreakdownFromNote(
+                              job.deliveryNote,
+                            );
+                            if (fees.mainlandFee <= 0 && fees.islandFee <= 0) {
+                              return const <Widget>[];
+                            }
+                            final parts = <String>[];
+                            if (fees.mainlandFee > 0) {
+                              parts.add(
+                                'Delivery: ₱${fees.mainlandFee.toStringAsFixed(0)}',
+                              );
+                            }
+                            if (fees.islandFee > 0) {
+                              parts.add(
+                                'Island: ₱${fees.islandFee.toStringAsFixed(0)}',
+                              );
+                            }
+                            return <Widget>[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.infoBgOf(context),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.sm),
+                                ),
+                                child: Text(
+                                  parts.join(' • '),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.infoTextOf(context),
+                                  ),
+                                ),
+                              ),
+                            ];
+                          }(),
                           if (!job.isCollectionJob)
                             Container(
                               padding: const EdgeInsets.symmetric(

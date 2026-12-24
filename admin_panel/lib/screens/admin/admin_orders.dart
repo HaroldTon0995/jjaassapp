@@ -359,6 +359,61 @@ extension _AdminOrders on _AdminDashboardState {
                                       Text(
                                         'Delivery Address: ${order.displayAddress}',
                                       ),
+                                      ...() {
+                                        final fees = AppConstants
+                                            .extractFeeBreakdownFromNote(
+                                          order.deliveryNote,
+                                        );
+                                        if (fees.mainlandFee <= 0 &&
+                                            fees.islandFee <= 0) {
+                                          return const <Widget>[];
+                                        }
+                                        final parts = <String>[];
+                                        if (fees.mainlandFee > 0) {
+                                          parts.add(
+                                            'Delivery: ₱${fees.mainlandFee.toStringAsFixed(0)}',
+                                          );
+                                        }
+                                        if (fees.islandFee > 0) {
+                                          parts.add(
+                                            'Island Fee: ₱${fees.islandFee.toStringAsFixed(0)}',
+                                          );
+                                        }
+                                        return <Widget>[
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 4,
+                                              bottom: 2,
+                                            ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppTheme.infoBgOf(
+                                                  context,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                parts.join(' • '),
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Theme.of(context)
+                                                              .brightness ==
+                                                          Brightness.dark
+                                                      ? const Color(0xFF93C5FD)
+                                                      : const Color(0xFF1D4ED8),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ];
+                                      }(),
                                       if (order.deliveryNote != null)
                                         Container(
                                           margin: const EdgeInsets.symmetric(
