@@ -82,6 +82,8 @@ class TransactionAuditLog {
         return 'Driver Assigned';
       case 'ORDER_CANCELLED':
         return 'Order Cancelled';
+      case 'UNSUCCESSFUL_DELIVERY':
+        return 'Unsuccessful Delivery';
       case 'ORDER_DELETED':
         return 'Order Deleted';
       case 'STATUS_CHANGED':
@@ -111,9 +113,15 @@ class TransactionAuditLog {
         parts.add(qty.isNotEmpty ? '$qty × $water' : water);
       }
     }
-    final reason = details['cancellationReason']?.toString() ?? '';
-    if (reason.isNotEmpty && action == 'ORDER_CANCELLED') {
-      parts.add('Reason: $reason');
+    final reason = (details['unsuccessfulReason'] ??
+            details['cancellationReason'] ??
+            details['reason'] ??
+            '')
+        .toString();
+    final note = (details['unsuccessfulNote'] ?? details['note'] ?? '').toString();
+    if (reason.isNotEmpty &&
+        (action == 'ORDER_CANCELLED' || action == 'UNSUCCESSFUL_DELIVERY')) {
+      parts.add(note.isNotEmpty ? 'Reason: $reason — $note' : 'Reason: $reason');
     }
     return parts.isEmpty ? actionLabel : parts.join(' • ');
   }

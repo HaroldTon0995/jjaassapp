@@ -29,6 +29,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
     'STATUS_CHANGED': 'Status Changed',
     'PAYMENT_UPDATED': 'Payment Updated',
     'DRIVER_ASSIGNED': 'Driver Assigned',
+    'UNSUCCESSFUL_DELIVERY': 'Unsuccessful',
     'ORDER_CANCELLED': 'Cancelled',
     'ORDER_DELETED': 'Deleted',
   };
@@ -97,6 +98,8 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
         return const Color(0xFF10B981);
       case 'DRIVER_ASSIGNED':
         return const Color(0xFF6366F1);
+      case 'UNSUCCESSFUL_DELIVERY':
+        return const Color(0xFFEA580C);
       case 'ORDER_CANCELLED':
         return const Color(0xFFF59E0B);
       case 'ORDER_DELETED':
@@ -115,6 +118,8 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
         return Icons.payments_rounded;
       case 'DRIVER_ASSIGNED':
         return Icons.local_shipping_rounded;
+      case 'UNSUCCESSFUL_DELIVERY':
+        return Icons.report_problem_outlined;
       case 'ORDER_CANCELLED':
         return Icons.cancel_outlined;
       case 'ORDER_DELETED':
@@ -143,7 +148,9 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
     final cancelDeleteCount = filtered
         .where(
           (l) =>
-              l.action == 'ORDER_CANCELLED' || l.action == 'ORDER_DELETED',
+              l.action == 'UNSUCCESSFUL_DELIVERY' ||
+              l.action == 'ORDER_CANCELLED' ||
+              l.action == 'ORDER_DELETED',
         )
         .length;
     final uniqueOrderAmounts = <String, double>{};
@@ -345,7 +352,7 @@ class _TransactionAuditViewState extends State<TransactionAuditView> {
               isDark,
             ),
             _buildKpiTile(
-              'Cancelled / Deleted',
+              'Unsuccessful / Cancelled',
               '$cancelDeleteCount',
               Icons.warning_amber_rounded,
               const Color(0xFFEF4444),

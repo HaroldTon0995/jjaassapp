@@ -2467,6 +2467,30 @@ class OrderProvider extends ChangeNotifier {
               'completedAt': DateTime.now().toIso8601String(),
             })
             .eq('id', orderId);
+        // Log explicit UNSUCCESSFUL_DELIVERY audit event for Admin Transaction Audit Log
+        try {
+          final order = _orders[index];
+          await client.from('transaction_audit_logs').insert({
+            'order_id': order.id,
+            'txn_id': order.txnId,
+            'action': 'UNSUCCESSFUL_DELIVERY',
+            'actor_id': client.auth.currentUser?.id ?? driverId,
+            'actor_role': 'driver',
+            'actor_name': order.driverName ?? 'Driver',
+            'customer_name': order.customerName,
+            'driver_name': order.driverName ?? 'Driver',
+            'old_status': OrderStatus.onDelivery.name,
+            'new_status': OrderStatus.cancelled.name,
+            'amount': order.totalAmount,
+            'details': {
+              'unsuccessfulReason': cleanReason,
+              if (cleanNote.isNotEmpty) 'unsuccessfulNote': cleanNote,
+              'deliveryAddress': order.displayAddress,
+            },
+          });
+        } catch (auditErr) {
+          debugPrint('Unsuccessful audit log skipped: $auditErr');
+        }
         await fetchSupabaseOrders(silent: true);
       } catch (e) {
         debugPrint('Supabase unsuccessful order update error: $e');
