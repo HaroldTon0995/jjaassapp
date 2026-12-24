@@ -883,7 +883,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         final cityName =
             cityMatch.isNotEmpty ? cityMatch.first.name : 'Bacacay';
         final brgyName = brgyMatch.first.name;
-        return 'Brgy. $brgyName, $cityName';
+        final formattedBrgy = RegExp(
+          r'^(brgy\.?|barangay)\s+',
+          caseSensitive: false,
+        ).hasMatch(brgyName)
+            ? brgyName
+            : 'Brgy. $brgyName';
+        return '$formattedBrgy, $cityName';
       }
     }
     if (fallbackLabel != null && !_isGenericPinnedLabel(fallbackLabel)) {
@@ -1126,7 +1132,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
       final barangayName =
           brgyMatch.isNotEmpty ? brgyMatch.first.name : _selectedBarangayCode!;
       final houseOrLandmark = _orderAddressController.text.trim();
-      final brgyPart = 'Brgy. $barangayName, $cityName, $_selectedProvince';
+      final formattedBrgy = RegExp(
+        r'^(brgy\.?|barangay)\s+',
+        caseSensitive: false,
+      ).hasMatch(barangayName)
+          ? barangayName
+          : 'Brgy. $barangayName';
+      final brgyPart = '$formattedBrgy, $cityName, $_selectedProvince';
       if (houseOrLandmark.isNotEmpty) {
         return '$houseOrLandmark, $brgyPart';
       }

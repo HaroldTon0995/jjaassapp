@@ -4722,32 +4722,40 @@ extension _AdminInventory on _AdminDashboardState {
                   );
                 }
 
+                String fmtPeso(double v) {
+                  final s = v.round().toString();
+                  return s.replaceAllMapped(
+                    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+                    (_) => ',',
+                  );
+                }
+
                 final isCompact = MediaQuery.of(context).size.width < 900;
                 final cards = [
                   buildMetricCard(
                     'Total Stock Cost',
-                    '₱${totalStockCost.toStringAsFixed(0)}',
+                    '₱${fmtPeso(totalStockCost)}',
                     'Gallons + Seals capital',
                     Icons.shopping_bag_outlined,
                     Colors.indigo,
                   ),
                   buildMetricCard(
                     'Est. Retail Value',
-                    '₱${totalRetailValue.toStringAsFixed(0)}',
+                    '₱${fmtPeso(totalRetailValue)}',
                     'Physical container value',
                     Icons.payments_outlined,
                     AppTheme.primaryColor,
                   ),
                   buildMetricCard(
                     'Est. Gross Profit',
-                    '₱${totalPotentialProfit.toStringAsFixed(0)}',
+                    '₱${fmtPeso(totalPotentialProfit)}',
                     'Items with cost price set',
                     Icons.trending_up_rounded,
                     Colors.green,
                   ),
                   buildMetricCard(
                     'Complete Set Net Profit',
-                    'S: ₱${slimNetProfit.toStringAsFixed(0)} • R: ₱${roundNetProfit.toStringAsFixed(0)}',
+                    'S: ₱${fmtPeso(slimNetProfit)} • R: ₱${fmtPeso(roundNetProfit)}',
                     'After gallon + seal costs',
                     Icons.new_releases_rounded,
                     const Color(0xFF0284C7),
@@ -5090,8 +5098,8 @@ extension _AdminInventory on _AdminDashboardState {
                                   const SizedBox(width: 6),
                                   Text(
                                     isSeal
-                                        ? 'Val: ₱${totalSealCost.toStringAsFixed(0)}'
-                                        : 'Est: ₱${totalPotential.toStringAsFixed(0)}',
+                                        ? 'Val: ₱${totalSealCost.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}'
+                                        : 'Est: ₱${totalPotential.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}',
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,

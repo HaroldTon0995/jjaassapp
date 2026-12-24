@@ -516,7 +516,12 @@ class OrderProvider extends ChangeNotifier {
   // Gallon remaining stock getters
   double get remainingSlimGallons {
     final item = _inventoryItems.firstWhere(
-      (i) => i['id'] == 'item_slim_gallon' || i['name'].toString().toLowerCase().contains('slim'),
+      (i) =>
+          i['id'] == 'item_slim_gallon' ||
+          (i['id'] != 'brand_new_slim' &&
+              i['category'] == 'container' &&
+              i['name'].toString().toLowerCase().contains('slim') &&
+              !i['name'].toString().toLowerCase().startsWith('brand new')),
       orElse: () => {'stock': 0.0},
     );
     return (item['stock'] as num).toDouble();
@@ -524,7 +529,12 @@ class OrderProvider extends ChangeNotifier {
 
   double get remainingRoundGallons {
     final item = _inventoryItems.firstWhere(
-      (i) => i['id'] == 'item_round_gallon' || i['name'].toString().toLowerCase().contains('round'),
+      (i) =>
+          i['id'] == 'item_round_gallon' ||
+          (i['id'] != 'brand_new_round' &&
+              i['category'] == 'container' &&
+              i['name'].toString().toLowerCase().contains('round') &&
+              !i['name'].toString().toLowerCase().startsWith('brand new')),
       orElse: () => {'stock': 0.0},
     );
     return (item['stock'] as num).toDouble();
@@ -532,7 +542,12 @@ class OrderProvider extends ChangeNotifier {
 
   double get slimGallonCapacity {
     final item = _inventoryItems.firstWhere(
-      (i) => i['id'] == 'item_slim_gallon' || i['name'].toString().toLowerCase().contains('slim'),
+      (i) =>
+          i['id'] == 'item_slim_gallon' ||
+          (i['id'] != 'brand_new_slim' &&
+              i['category'] == 'container' &&
+              i['name'].toString().toLowerCase().contains('slim') &&
+              !i['name'].toString().toLowerCase().startsWith('brand new')),
       orElse: () => {'capacity': 100.0},
     );
     final cap = (item['capacity'] as num).toDouble();
@@ -541,7 +556,12 @@ class OrderProvider extends ChangeNotifier {
 
   double get roundGallonCapacity {
     final item = _inventoryItems.firstWhere(
-      (i) => i['id'] == 'item_round_gallon' || i['name'].toString().toLowerCase().contains('round'),
+      (i) =>
+          i['id'] == 'item_round_gallon' ||
+          (i['id'] != 'brand_new_round' &&
+              i['category'] == 'container' &&
+              i['name'].toString().toLowerCase().contains('round') &&
+              !i['name'].toString().toLowerCase().startsWith('brand new')),
       orElse: () => {'capacity': 100.0},
     );
     final cap = (item['capacity'] as num).toDouble();

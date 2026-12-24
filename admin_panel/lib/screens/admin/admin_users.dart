@@ -58,7 +58,10 @@ extension _AdminUsers on _AdminDashboardState {
       return 'Resolving barangay...';
     }
 
-    final friendly = OrderModel.formatFriendlyAddress(raw);
+    final friendly = OrderModel.formatFriendlyAddress(raw).replaceAll(
+      RegExp(r'\bBrgy\.?\s+(Barangay\b)', caseSensitive: false),
+      'Barangay',
+    );
     return friendly.isNotEmpty ? friendly : 'Not provided';
   }
   // TAB 3: USERS & REGISTERED USER DATABASE
