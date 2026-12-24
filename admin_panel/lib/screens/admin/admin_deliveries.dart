@@ -29,6 +29,12 @@ extension _AdminDeliveries on _AdminDashboardState {
     final completedCount = allOrders
         .where((o) => o.orderStatus == OrderStatus.completed)
         .length;
+    final unsuccessfulCount = allOrders
+        .where(
+          (o) =>
+              o.isUnsuccessful || o.orderStatus == OrderStatus.cancelled,
+        )
+        .length;
     final totalDriversCount = driversList.length;
 
     // Filter by tab selection
@@ -52,6 +58,13 @@ extension _AdminDeliveries on _AdminDashboardState {
     } else if (_deliveriesFilter == 'Completed') {
       categoryFiltered = allOrders
           .where((o) => o.orderStatus == OrderStatus.completed)
+          .toList();
+    } else if (_deliveriesFilter == 'Unsuccessful') {
+      categoryFiltered = allOrders
+          .where(
+            (o) =>
+                o.isUnsuccessful || o.orderStatus == OrderStatus.cancelled,
+          )
           .toList();
     } else if (_deliveriesFilter == 'Today') {
       categoryFiltered = allOrders
@@ -582,6 +595,11 @@ extension _AdminDeliveries on _AdminDashboardState {
                       icon: Icons.check_circle_outline_rounded,
                     ),
                     _buildDeliveryFilterChip(
+                      label: 'Unsuccessful ($unsuccessfulCount)',
+                      value: 'Unsuccessful',
+                      icon: Icons.cancel_outlined,
+                    ),
+                    _buildDeliveryFilterChip(
                       label: 'Today\'s Feed',
                       value: 'Today',
                       icon: Icons.today_rounded,
@@ -717,7 +735,9 @@ extension _AdminDeliveries on _AdminDashboardState {
                                                   BorderRadius.circular(8),
                                             ),
                                             child: Text(
-                                              o.orderStatus.displayName,
+                                              o.isUnsuccessful
+                                                  ? o.statusDisplayLabel
+                                                  : o.orderStatus.displayName,
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.bold,
@@ -763,6 +783,48 @@ extension _AdminDeliveries on _AdminDashboardState {
                                         o.customerId,
                                         _resolveCustomerDisplayName(o),
                                       ),
+                                      if (o.isUnsuccessful &&
+                                          (o.unsuccessfulReason != null ||
+                                              o.unsuccessfulNote != null))
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.red.withValues(
+                                                alpha: 0.10,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              [
+                                                if (o.unsuccessfulReason !=
+                                                        null &&
+                                                    o.unsuccessfulReason!
+                                                        .trim()
+                                                        .isNotEmpty)
+                                                  'Reason: ${o.unsuccessfulReason}',
+                                                if (o.unsuccessfulNote !=
+                                                        null &&
+                                                    o.unsuccessfulNote!
+                                                        .trim()
+                                                        .isNotEmpty)
+                                                  o.unsuccessfulNote!,
+                                              ].join(' — '),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.redAccent,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       const SizedBox(height: 2),
                                       Row(
                                         children: [
