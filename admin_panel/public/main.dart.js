@@ -13261,7 +13261,7 @@ s=p}for(;;)switch(s){case 0:a8="pk.eyJ1IjoiaGFyb2xkYm9yYm8wOTA4IiwiYSI6ImNtd2cwM
 s=J.aY(a8)!==0?3:4
 break
 case 3:p=6
-n=A.dm("https://api.mapbox.com/geocoding/v5/mapbox.places/"+B.o.L(b1,5)+","+B.o.L(b0,5)+".json?types=neighborhood,locality,place&limit=3&access_token="+A.e(a8),0,null)
+n=A.dm("https://api.mapbox.com/geocoding/v5/mapbox.places/"+B.o.L(b1,5)+","+B.o.L(b0,5)+".json?types=neighborhood,locality,place&access_token="+A.e(a8),0,null)
 s=9
 return A.n(A.a9R(n,null).m2(B.nb),$async$avY)
 case 9:m=b4

@@ -43,7 +43,7 @@ class ReverseGeocoderService {
         final uri = Uri.parse(
           'https://api.mapbox.com/geocoding/v5/mapbox.places/'
           '${lng.toStringAsFixed(5)},${lat.toStringAsFixed(5)}.json'
-          '?types=neighborhood,locality,place&limit=3&access_token=$token',
+          '?types=neighborhood,locality,place&access_token=$token',
         );
         final res = await http.get(uri).timeout(const Duration(seconds: 5));
         if (res.statusCode == 200) {
