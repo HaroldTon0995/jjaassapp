@@ -4331,16 +4331,24 @@ extension _AdminInventory on _AdminDashboardState {
                           ),
                           OutlinedButton.icon(
                             onPressed: () async {
-                              await orderProvider.updateDeliveryFees(
+                              final err = await orderProvider.updateDeliveryFees(
                                 mainlandFee:
                                     AppConstants.defaultMainlandDeliveryFee,
                                 islandFee: AppConstants.defaultIslandAreaFee,
                               );
                               if (!mounted) return;
-                              Helpers.showSnackBar(
-                                this.context,
-                                'Fees reset to Mainland ₱0 / Island +₱10.',
-                              );
+                              if (err != null) {
+                                Helpers.showSnackBar(
+                                  this.context,
+                                  'Failed to sync fees to server. Please try again.',
+                                  isError: true,
+                                );
+                              } else {
+                                Helpers.showSnackBar(
+                                  this.context,
+                                  'Fees reset to Mainland ₱0 / Island +₱10 and synced!',
+                                );
+                              }
                             },
                             icon: const Icon(
                               Icons.restart_alt_rounded,
@@ -4369,15 +4377,23 @@ extension _AdminInventory on _AdminDashboardState {
                                 );
                                 return;
                               }
-                              await orderProvider.updateDeliveryFees(
+                              final err = await orderProvider.updateDeliveryFees(
                                 mainlandFee: parsedMainland,
                                 islandFee: parsedIsland,
                               );
                               if (!mounted) return;
-                              Helpers.showSnackBar(
-                                this.context,
-                                'Fees saved: Mainland ₱${parsedMainland.toStringAsFixed(0)} • Island +₱${parsedIsland.toStringAsFixed(0)} (synced)!',
-                              );
+                              if (err != null) {
+                                Helpers.showSnackBar(
+                                  this.context,
+                                  'Failed to sync fees to server. Please try again.',
+                                  isError: true,
+                                );
+                              } else {
+                                Helpers.showSnackBar(
+                                  this.context,
+                                  'Fees saved: Mainland ₱${parsedMainland.toStringAsFixed(0)} • Island +₱${parsedIsland.toStringAsFixed(0)} (synced)!',
+                                );
+                              }
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.primaryColor,

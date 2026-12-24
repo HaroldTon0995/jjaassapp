@@ -1531,43 +1531,66 @@ class OrderProvider extends ChangeNotifier {
     InventoryStorage.saveInventory(_inventoryItems);
   }
 
-  Future<void> updateDeliveryFees({
+  Future<String?> updateDeliveryFees({
     required double mainlandFee,
     required double islandFee,
   }) async {
     AppConstants.updateMainlandDeliveryFee(mainlandFee);
     AppConstants.updateIslandAreaFee(islandFee);
     notifyListeners();
-    if (_isSupabaseConfigured) {
+    if (!_isSupabaseConfigured) return null;
+
+    final client = Supabase.instance.client;
+    final rows = [
+      {
+        'id': 'config_mainland_fee',
+        'name': 'Mainland Bacacay Delivery Fee Config',
+        'category': 'config',
+        'unit': 'Order',
+        'price': AppConstants.mainlandDeliveryFee,
+        'stock': 0,
+        'capacity': 0,
+        'description':
+            'Admin-configurable flat delivery fee for Mainland Bacacay orders',
+      },
+      {
+        'id': 'config_island_fee',
+        'name': 'Island Area Extra Fee Config',
+        'category': 'config',
+        'unit': 'Order',
+        'price': AppConstants.islandAreaFee,
+        'stock': 0,
+        'capacity': 0,
+        'description':
+            'Admin-configurable extra fee for Sula and Island barangay orders',
+      },
+    ];
+
+    try {
+      await client.from('inventory').upsert(
+        rows
+            .map((r) => {...r, 'is_refill': false, 'is_active': false})
+            .toList(),
+      );
+      return null;
+    } catch (e1) {
+      debugPrint('Supabase updateDeliveryFees attempt 1 failed: $e1');
       try {
-        await Supabase.instance.client.from('inventory').upsert([
-          {
-            'id': 'config_mainland_fee',
-            'name': 'Mainland Bacacay Delivery Fee Config',
-            'category': 'config',
-            'unit': 'Order',
-            'price': AppConstants.mainlandDeliveryFee,
-            'stock': 0,
-            'capacity': 0,
-            'description': 'Admin-configurable flat delivery fee for Mainland Bacacay orders',
-            'is_refill': false,
-            'is_active': false,
-          },
-          {
-            'id': 'config_island_fee',
-            'name': 'Island Area Extra Fee Config',
-            'category': 'config',
-            'unit': 'Order',
-            'price': AppConstants.islandAreaFee,
-            'stock': 0,
-            'capacity': 0,
-            'description': 'Admin-configurable extra fee for Sula and Island barangay orders',
-            'is_refill': false,
-            'is_active': false,
-          },
-        ]);
-      } catch (e) {
-        debugPrint('Supabase updateDeliveryFees error: $e');
+        // Fallback if remote inventory table lacks is_refill / is_active columns
+        await client.from('inventory').upsert(rows);
+        return null;
+      } catch (e2) {
+        debugPrint('Supabase updateDeliveryFees attempt 2 failed: $e2');
+        try {
+          // Fallback if remote inventory table restricts category values
+          await client.from('inventory').upsert(
+            rows.map((r) => {...r, 'category': 'water'}).toList(),
+          );
+          return null;
+        } catch (e3) {
+          debugPrint('Supabase updateDeliveryFees attempt 3 failed: $e3');
+          return e3.toString();
+        }
       }
     }
   }
