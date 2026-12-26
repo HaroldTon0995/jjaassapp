@@ -23,6 +23,7 @@ import '../../widgets/appearance_settings_card.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../widgets/profile_avatar_widgets.dart';
 import '../../widgets/draggable_chat_fab.dart';
+import '../../widgets/past_delivery_detail_sheet.dart';
 import 'driver_styles.dart';
 
 class DriverDashboard extends StatefulWidget {
@@ -4816,44 +4817,10 @@ class _DriverDashboardState extends State<DriverDashboard>
 
     return InkWell(
       onTap: () {
-        showDialog(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text('${job.customerName} (${job.id})'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Status: $statusLabel'),
-                if (job.isUnsuccessful) ...[
-                  const SizedBox(height: 6),
-                  Text('Reason: ${job.unsuccessfulReason}'),
-                  if (job.unsuccessfulNote != null)
-                    Text('Note: ${job.unsuccessfulNote}'),
-                ],
-                const SizedBox(height: 6),
-                Text(
-                  'Type: ${isCollection ? "Gallon Collection" : "Delivery"}',
-                ),
-                const SizedBox(height: 6),
-                Text('Items: ${job.itemsSummary}'),
-                const SizedBox(height: 6),
-                Text('Payment: ${job.paymentMethod}'),
-                const SizedBox(height: 6),
-                Text(
-                  'Destination: ${cleanAddress.isEmpty ? "Pinned GPS Location" : cleanAddress}',
-                ),
-                const SizedBox(height: 6),
-                Text('${isFailed ? "Updated" : "Completed"}: $completedStr'),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
+        PastDeliveryDetailSheet.show(
+          context,
+          order: job,
+          isDriver: true,
         );
       },
       borderRadius: BorderRadius.circular(16),

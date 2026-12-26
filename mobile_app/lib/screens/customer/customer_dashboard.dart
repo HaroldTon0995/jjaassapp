@@ -36,6 +36,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/report_delivery_issue_modal.dart';
 import '../../widgets/app_download_qr_card.dart';
 import '../../widgets/live_rider_tracker_card.dart';
+import '../../widgets/past_delivery_detail_sheet.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'customer_styles.dart';
 
@@ -2928,7 +2929,18 @@ class _CustomerDashboardState extends State<CustomerDashboard>
 
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6.0),
-                      child: Container(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => PastDeliveryDetailSheet.show(
+                          context,
+                          order: tx,
+                          isDriver: false,
+                          onOrderAgain: () => setState(() {
+                            _selectedTab = 1;
+                            _activeSidebarMenu = 1;
+                          }),
+                        ),
+                        child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: isDark
@@ -2979,7 +2991,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${tx.id.startsWith('#') ? tx.id : 'Order #${tx.id}'} • ${tx.createdAt.toString().split(' ')[0]}',
+                                    '${tx.id.startsWith('#') ? tx.id : 'Order #${tx.id}'} • ${Helpers.formatDateTime12h(tx.createdAt)}',
                                     style: TextStyle(
                                       color: isDark
                                           ? const Color(0xFF94A3B8)
@@ -3063,6 +3075,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                             ),
                           ],
                         ),
+                      ),
                       ),
                     );
                   },
@@ -7254,7 +7267,18 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         ? 'Cancelled'
         : tx.paymentStatus;
 
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      onTap: () => PastDeliveryDetailSheet.show(
+        context,
+        order: tx,
+        isDriver: false,
+        onOrderAgain: () => setState(() {
+          _selectedTab = 1;
+          _activeSidebarMenu = 1;
+        }),
+      ),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -7386,6 +7410,7 @@ class _CustomerDashboardState extends State<CustomerDashboard>
             ],
           ),
         ],
+      ),
       ),
     );
   }
