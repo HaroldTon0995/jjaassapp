@@ -1416,6 +1416,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
         : AppConstants.mainlandDeliveryFee;
     final double islandFee = AppConstants.calculateIslandAreaFee(
       deliveryAddress: composedAddress,
+      lat: _pinnedLocation?.latitude,
+      lng: _pinnedLocation?.longitude,
       isFreeSwap: isFreeSwapOnly,
     );
     final double grandTotal = subtotal + mainlandFee + islandFee;
@@ -4877,8 +4879,13 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                         Builder(
                           builder: (context) {
                             final addr = _composeAddress();
-                            final isIsland =
-                                AppConstants.isIslandAreaAddress(addr);
+                            final isIsland = AppConstants.isIslandAreaLocation(
+                              deliveryAddress: addr,
+                              lat: _pinnedLocation?.latitude,
+                              lng: _pinnedLocation?.longitude,
+                            );
+                            final detectingZone =
+                                _isResolvingPinBarangay && !isIsland;
                             final mainland = AppConstants.mainlandDeliveryFee;
                             final island = isIsland
                                 ? AppConstants.islandAreaFee
@@ -4921,9 +4928,11 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      isIsland
-                                          ? 'Island Area (Sula+) • Fee: $feeLabel'
-                                          : 'Mainland Bacacay • Delivery Fee: $feeLabel',
+                                      detectingZone
+                                          ? 'Detecting zone & delivery fee...'
+                                          : (isIsland
+                                              ? 'Island Area (Sula+) • Fee: $feeLabel'
+                                              : 'Mainland Bacacay • Delivery Fee: $feeLabel'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -5307,6 +5316,8 @@ class _CustomerDashboardState extends State<CustomerDashboard>
                     final islandFee = hasValidOrder
                         ? AppConstants.calculateIslandAreaFee(
                             deliveryAddress: composedAddress,
+                            lat: _pinnedLocation?.latitude,
+                            lng: _pinnedLocation?.longitude,
                             isFreeSwap: isFreeSwapOnly,
                           )
                         : 0.0;

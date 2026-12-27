@@ -137,18 +137,47 @@ class AppConstants {
     'san pedro',
     'tambilagao',
     'tambongon',
+    'tambognon',
     'tanagan',
     'vinisitahan-napao',
+    'vinisitahan napao',
+    'batan',
   ];
+
+  /// Eastern longitude threshold starting at Sula, Bacacay (bbox min lng: 123.846958).
+  static const double sulaIslandMinLng = 123.847;
 
   static bool isIslandAreaAddress(String deliveryAddress) {
     final lower = deliveryAddress.toLowerCase();
     if (lower.isEmpty) return false;
-    if (lower.contains('(island)') || lower.contains('cagraray island')) {
+    if (lower.contains('vinisitahan-basud') && !lower.contains('napao')) {
+      return false;
+    }
+    if (lower.contains('(island)') ||
+        lower.contains('cagraray island') ||
+        lower.contains('batan island')) {
       return true;
     }
     for (final brgy in islandBarangays) {
       if (lower.contains(brgy)) return true;
+    }
+    return false;
+  }
+
+  /// Checks BOTH the resolved Barangay name and the raw pin coordinates
+  /// (Sula, Bacacay starts at lng >= 123.847) so Island fees apply immediately.
+  static bool isIslandAreaLocation({
+    String deliveryAddress = '',
+    double? lat,
+    double? lng,
+  }) {
+    if (isIslandAreaAddress(deliveryAddress)) return true;
+    if (lat != null &&
+        lng != null &&
+        lat >= 13.20 &&
+        lat <= 13.38 &&
+        lng >= sulaIslandMinLng) {
+      return true;
     }
     return false;
   }
@@ -183,11 +212,19 @@ class AppConstants {
 
   static double calculateIslandAreaFee({
     required String deliveryAddress,
+    double? lat,
+    double? lng,
     bool isWalkIn = false,
     bool isFreeSwap = false,
   }) {
     if (isWalkIn || isFreeSwap) return 0.0;
-    return isIslandAreaAddress(deliveryAddress) ? islandAreaFee : 0.0;
+    return isIslandAreaLocation(
+      deliveryAddress: deliveryAddress,
+      lat: lat,
+      lng: lng,
+    )
+        ? islandAreaFee
+        : 0.0;
   }
 
   static double extractIslandFeeFromNote(String? note) {
